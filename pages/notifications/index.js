@@ -4,8 +4,8 @@ import {
   markNotificationRead,
   readDeviceNotificationState,
   readNotificationInbox
-} from '../../js/notification-client.js?v=1.3.413';
-import { escapeHtml as e } from '../../js/utils.js?v=1.3.413';
+} from '../../js/notification-client.js?v=1.3.414';
+import { escapeHtml as e } from '../../js/utils.js?v=1.3.414';
 
 const number = value => Number(value || 0).toLocaleString('th-TH');
 const duration = value => {
@@ -55,7 +55,13 @@ function dateLabel(value) {
   return new Intl.DateTimeFormat('th-TH', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Bangkok' }).format(date);
 }
 
-function safeRoute(route, row, context) {
+export function safeRoute(route, row, context) {
+  // Existing RFID inbox rows point back here. Resolve their actual destination
+  // by kind; the normal route guard and backend still enforce access.
+  if (row?.kind === 'attendance_scan') {
+    const role = context?.user?.role || context?.role;
+    return ['admin', 'executive'].includes(role) ? '#/executive/attendance' : '#/employee/attendance';
+  }
   if (row?.kind === 'daily_report' || row?.kind === 'weekly_report') {
     const role = context?.user?.role || context?.role;
     return role === 'executive' ? '#/executive/reports' : '#/employee/reports';

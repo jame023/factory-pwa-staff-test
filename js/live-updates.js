@@ -1,6 +1,6 @@
-import { subscribeStore } from './state.js?v=1.3.413';
-import { APP_MODE } from './config.js?v=1.3.413';
-import { showActionPopup } from '../components/action-popup.js?v=1.3.413';
+import { subscribeStore } from './state.js?v=1.3.414';
+import { APP_MODE } from './config.js?v=1.3.414';
+import { showActionPopup } from '../components/action-popup.js?v=1.3.414';
 
 // Serial, coalesced refreshes. A write/confirmation in progress keeps its controls.
 export function watchChanges(refresh, { signal, busy = () => false, subscribe = subscribeStore,
