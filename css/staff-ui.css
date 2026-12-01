@@ -392,3 +392,132 @@
   .sip-ui .sip-header-layout .brand-title { font-size:.9rem; }
   .sip-ui .sip-header-layout .header-action-icon { display:none; }
 }
+
+/* Compact mobile navigation; retain full labels and natural height for larger text. */
+@media (max-width: 739px) {
+  .sip-ui #page-root :is(.workspace-menu, .admin-hub-grid, .module-grid, .admin-module-grid) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .sip-ui #page-root :is(.workspace-card, .module-card, .admin-module-button, .admin-hub-card) {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) 20px;
+    grid-template-rows: auto;
+    align-items: center;
+    column-gap: 12px;
+    row-gap: 3px;
+    min-height: 88px;
+    padding: 12px;
+    border-radius: 12px;
+  }
+  .sip-ui #page-root :is(.workspace-card-icon, .module-icon, .admin-module-icon) {
+    grid-column: 1;
+    grid-row: 1;
+    width: 44px;
+    height: 44px;
+    min-width: 0;
+    border-radius: 10px;
+  }
+  .sip-ui #page-root :is(.workspace-card-copy, .module-copy, .admin-module-copy) {
+    display: flex;
+    flex-direction: column;
+    grid-column: 2;
+    grid-row: 1;
+    align-self: center;
+    min-width: 0;
+    gap: 3px;
+    padding: 0;
+  }
+  .sip-ui #page-root :is(.workspace-card-arrow, .module-arrow, .admin-module-chevron, .admin-hub-arrow) {
+    grid-column: 3;
+    grid-row: 1;
+    width: 20px;
+    height: 20px;
+    min-width: 0;
+    margin: 0;
+    justify-self: end;
+    background: transparent;
+  }
+  .sip-ui #page-root :is(.workspace-card-icon, .module-icon, .admin-module-icon, .admin-hub-icon) .sip-icon {
+    width: 26px;
+    height: 26px;
+  }
+  .sip-ui #page-root :is(.workspace-card-arrow, .module-arrow, .admin-module-chevron, .admin-hub-arrow) .sip-icon {
+    width: 18px;
+    height: 18px;
+  }
+  .sip-ui #page-root :is(.workspace-card-copy strong, .module-title, .admin-hub-card-title, .admin-module-copy strong) {
+    font-size: 1rem;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+  }
+  .sip-ui #page-root :is(.workspace-card-copy > span, .module-hint, .admin-hub-card-hint, .admin-module-copy span) {
+    font-size: .875rem;
+    line-height: 1.5;
+    margin: 0;
+    color: #465e6c;
+    overflow-wrap: anywhere;
+  }
+  .sip-ui #page-root :is(.workspace-card-state, .admin-hub-pending) {
+    font-size: .75rem;
+    line-height: 1.5;
+    margin-top: 2px;
+    color: #465e6c;
+  }
+  .sip-ui #page-root :is(.workspace-kicker, .admin-hub-kicker) { color: #465e6c; }
+  .sip-ui #page-root .admin-hub-card { grid-template-rows: auto auto; }
+  .sip-ui #page-root .admin-hub-card-top {
+    display: contents;
+    position: static;
+    width: auto;
+    margin: 0;
+  }
+  .sip-ui #page-root .admin-hub-icon {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+  }
+  .sip-ui #page-root .admin-hub-arrow { grid-row: 1 / span 2; }
+  .sip-ui #page-root .admin-hub-card-title { grid-column: 2; grid-row: 1; align-self: end; padding: 0; }
+  .sip-ui #page-root .admin-hub-card-hint { grid-column: 2; grid-row: 2; align-self: start; padding: 0; }
+  .sip-ui #page-root .admin-hub-pending { grid-column: 2; grid-row: 3; justify-self: start; }
+  .sip-ui #page-root :is(.workspace-heading, .admin-hub-heading) {
+    padding: 14px;
+    margin-bottom: 16px;
+    gap: 12px;
+  }
+  .sip-ui #page-root :is(.workspace-heading, .admin-hub-heading) > div { min-width: 0; }
+  .sip-ui #page-root .workspace-heading-icon { width: 44px; height: 44px; border-radius: 10px; margin: 0; }
+  .sip-ui #page-root .workspace-heading-icon .sip-icon { width: 26px; height: 26px; }
+  .sip-ui #page-root :is(.workspace-heading, .admin-hub-heading) h1 {
+    font-size: clamp(1.25rem, 5vw, 1.5rem);
+    line-height: 1.4;
+    margin: 3px 0 6px;
+  }
+  .sip-ui #page-root :is(.workspace-heading, .admin-hub-heading) p { font-size: .875rem; line-height: 1.55; }
+  .sip-ui #page-root .workspace-section-title { margin: 16px 0 10px; }
+  .sip-ui #page-root nav.route-context-actions { margin: 0 0 12px; }
+  .sip-ui #page-root nav.route-context-actions .route-return-primary {
+    flex: 0 1 auto;
+    width: auto;
+    max-width: 100%;
+    min-height: 44px;
+    padding: 8px 12px;
+    font-size: .9375rem;
+  }
+  .sip-ui .bottom-nav { padding: 6px 12px calc(6px + env(safe-area-inset-bottom)); }
+  .sip-ui .bottom-nav .nav-item {
+    flex-direction: row;
+    justify-self: center;
+    min-width: 140px;
+    min-height: 44px;
+    padding: 6px 16px;
+    gap: 8px;
+    font-size: .875rem;
+  }
+  .sip-ui .bottom-nav .nav-icon { width: 28px; height: 28px; min-width: 28px; min-height: 28px; border-radius: 8px; }
+  .sip-ui .bottom-nav .nav-icon .sip-icon { width: 22px; height: 22px; }
+  .sip-ui .main-shell { padding-bottom: calc(5rem + env(safe-area-inset-bottom)); }
+}

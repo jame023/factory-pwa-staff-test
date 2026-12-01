@@ -1,9 +1,9 @@
-import { subscribeStore } from "../../js/state.js?v=1.3.412";
-import { APP_MODE } from "../../js/config.js?v=1.3.412";
-import { renderManagerAttendance } from "./manager.js?v=1.3.412";
-import * as attendanceApi from "../../adapters/package10.js?v=1.3.412";
-import { statCard, attendanceToneClass } from "../../components/app-card.js?v=1.3.412";
-import { bangkokToday, escapeHtml, thaiDate } from "../../js/utils.js?v=1.3.412";
+import { subscribeStore } from "../../js/state.js?v=1.3.413";
+import { APP_MODE } from "../../js/config.js?v=1.3.413";
+import { renderManagerAttendance } from "./manager.js?v=1.3.413";
+import * as attendanceApi from "../../adapters/package10.js?v=1.3.413";
+import { statCard, attendanceToneClass } from "../../components/app-card.js?v=1.3.413";
+import { bangkokToday, escapeHtml, thaiDate } from "../../js/utils.js?v=1.3.413";
 
 const labels = {
   "present-full":"เต็มวัน", "present-half":"ครึ่งวัน", "in-progress":"กำลังทำงาน",
