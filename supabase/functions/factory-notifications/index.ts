@@ -198,7 +198,53 @@ function notificationText(value: unknown, limit: number): string {
     : "";
 }
 
-function safeWorkerPayload(kind: string, id: string, details?: { title?: unknown; body?: unknown }): Uint8Array {
+type PushDetails = { title?: unknown; body?: unknown; data?: Record<string, unknown> };
+
+function displayDate(value: unknown): string {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return "";
+  const date = new Date(value + "T00:00:00Z");
+  if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== value) return "";
+  return value.slice(8, 10) + "/" + value.slice(5, 7) + "/" + value.slice(0, 4);
+}
+
+function displayRange(from: unknown, to: unknown): string {
+  const start = displayDate(from), end = displayDate(to);
+  if (start && end && String(from) > String(to)) return "";
+  return start && end && start !== end ? start + " – " + end : start || end;
+}
+
+function displayTime(value: unknown): string {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(value) || !displayDate(value.slice(0,10))) return "";
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return "";
+  const local = new Date(date.getTime() + 7 * 60 * 60 * 1000).toISOString();
+  return displayDate(local.slice(0,10)) + " " + local.slice(11,16);
+}
+
+function notificationBody(kind: string, details?: PushDetails): string {
+  const data = details?.data && typeof details.data === "object" && !Array.isArray(details.data) ? details.data : {};
+  const name = notificationText(data.employee_name, 80);
+  let parts: string[] = [];
+  if (["leave_submitted", "leave_approved", "leave_rejected"].includes(kind)) {
+    const periods: Record<string,string> = { full:"เต็มวัน",morning:"ครึ่งวันเช้า",afternoon:"ครึ่งวันบ่าย","เต็มวัน":"เต็มวัน","ครึ่งวันเช้า":"ครึ่งวันเช้า","ครึ่งวันบ่าย":"ครึ่งวันบ่าย" };
+    const period = typeof data.period === "string" && Object.hasOwn(periods, data.period) ? periods[data.period] : "";
+    parts = [name, displayRange(data.start_date, data.end_date), period];
+  } else if (kind === "calendar") {
+    const group = notificationText(data.group, 80);
+    parts = [group ? "กลุ่ม" + group : "", displayDate(data.date), notificationText(data.status, 50)];
+  } else if (kind === "registration") {
+    const group = notificationText(data.group, 80);
+    parts = [name, group ? "กลุ่ม" + group : "", displayTime(data.created_at)];
+  } else if (kind === "daily_report" || kind === "weekly_report") {
+    const report = data.report as { categories?: { attendance?: { present?: unknown; late?: unknown } }; source?: {from?:unknown;to?:unknown} } | undefined;
+    const attendance = report?.categories?.attendance;
+    const count = (value: unknown, label: string) => typeof value === "number" && Number.isSafeInteger(value) && value >= 0 ? label + " " + value + " รายการ" : "";
+    parts = [displayRange(data.from ?? report?.source?.from, data.to ?? report?.source?.to), count(attendance?.present, "มาทำงาน"), count(attendance?.late, "มาสาย")];
+  }
+  return notificationText(parts.filter(Boolean).join(" • ") || details?.body, 300);
+}
+
+function safeWorkerPayload(kind: string, id: string, details?: PushDetails): Uint8Array {
   const permittedKinds = new Set([
     "daily_report",
     "weekly_report",
@@ -209,10 +255,10 @@ function safeWorkerPayload(kind: string, id: string, details?: { title?: unknown
     "registration",
     "attendance_scan",
   ]);
-  // Only attendance text from the claimed, recipient-specific inbox row may
-  // appear on the lock screen. Other kinds retain generic notifications.
-  const title = kind === "attendance_scan" ? notificationText(details?.title, 120) : "";
-  const body = kind === "attendance_scan" ? notificationText(details?.body, 300) : "";
+  // Only allowlisted summaries from the recipient's inbox may reach the device.
+  // Full records, leave reasons, phone numbers and report snapshots stay server-side.
+  const title = permittedKinds.has(kind) ? notificationText(details?.title, 120) : "";
+  const body = permittedKinds.has(kind) ? notificationBody(kind, details) : "";
   return encoder.encode(JSON.stringify({
     kind: permittedKinds.has(kind) ? kind : "event",
     eventId: id,
@@ -228,7 +274,7 @@ async function sendPush(
   kind: string,
   eventId: string,
   keys: { public_key: string; private_jwk: JsonWebKey },
-  details?: { title?: unknown; body?: unknown },
+  details?: PushDetails,
 ): Promise<number> {
   const parsed = validateEndpoint(endpoint);
   const body = await encryptedPushBody(keys.public_key, keys.private_jwk, { p256dh, auth_key: authKey }, safeWorkerPayload(kind, eventId, details));
@@ -249,11 +295,44 @@ async function sendPush(
   return result.status;
 }
 
+async function readPushRows(table: "factory_notification_inbox" | "registration_requests", params: URLSearchParams): Promise<Array<Record<string, unknown>>> {
+  requireService();
+  const headers: Record<string, string> = { apikey: SERVICE_KEY, Accept: "application/json" };
+  if (LEGACY_SERVICE_KEY) headers.Authorization = `Bearer ${LEGACY_SERVICE_KEY}`;
+  const result = await fetch(`${SUPABASE_URL}/rest/v1/${table}?${params}`, {
+    headers, redirect: "error", signal: AbortSignal.timeout(10000), cache: "no-store",
+  });
+  if (!result.ok) throw new Error("PUSH_DETAILS_UNAVAILABLE");
+  const rows = await result.json();
+  if (!Array.isArray(rows)) throw new Error("PUSH_DETAILS_UNAVAILABLE");
+  return rows;
+}
+
+type PushJob = { inbox_id: string; recipient_id: string; kind: string; title?: string; body?: string };
+
+async function loadPushDetails(job: PushJob): Promise<PushDetails> {
+  if (!["daily_report","weekly_report","leave_submitted","leave_approved","leave_rejected","calendar","registration"].includes(job.kind)) return {title:job.title,body:job.body};
+  const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  if (!uuid.test(job.inbox_id) || !uuid.test(job.recipient_id)) throw new Error("PUSH_DETAILS_UNAVAILABLE");
+  // Re-read the immutable event snapshot, scoped to the claimed recipient.
+  const rows = await readPushRows("factory_notification_inbox", new URLSearchParams({select:"id,recipient_id,kind,title,body,data",id:"eq."+job.inbox_id,recipient_id:"eq."+job.recipient_id,kind:"eq."+job.kind,limit:"1"}));
+  const row = rows[0];
+  if (rows.length !== 1 || row.id !== job.inbox_id || row.recipient_id !== job.recipient_id || row.kind !== job.kind) throw new Error("PUSH_DETAILS_UNAVAILABLE");
+  const data = row.data && typeof row.data === "object" && !Array.isArray(row.data) ? {...row.data as Record<string,unknown>} : {};
+  if (job.kind === "registration" && typeof data.request_id === "string" && uuid.test(data.request_id)) {
+    const applicants = await readPushRows("registration_requests",new URLSearchParams({select:"employee_name,requested_main_group,created_at",id:"eq."+data.request_id,limit:"1"}));
+    const applicant = applicants[0];
+    if (applicant) Object.assign(data,{employee_name:applicant.employee_name,group:applicant.requested_main_group,created_at:applicant.created_at});
+  }
+  return {title:row.title,body:row.body,data};
+}
+
 async function dispatch(): Promise<{ processed: number }> {
   const privateKey = await loadOrCreateVapidKeys();
   const jobs = await rpc<Array<{
     queue_id: string;
     inbox_id: string;
+    recipient_id: string;
     kind: string;
     title?: string;
     body?: string;
@@ -261,13 +340,21 @@ async function dispatch(): Promise<{ processed: number }> {
   }>>("factory_notification_claim_push_batch", { p_limit: 5 });
   let processed = 0;
   await Promise.all((Array.isArray(jobs) ? jobs : []).map(async job => {
+    let details: PushDetails;
+    try {
+      details = await loadPushDetails(job);
+    } catch {
+      await rpc("factory_notification_finish_push", {p_queue_id:job.queue_id,p_result:"retry",p_error_code:"PUSH_DETAILS_UNAVAILABLE",p_dead_endpoints:[],p_success_endpoints:[]});
+      processed += 1;
+      return;
+    }
     const dead: string[] = [];
     const succeeded: string[] = [];
     let retry = false;
     let permanentFailure = false;
     for (const sub of job.subscriptions || []) {
       try {
-        const status = await sendPush(sub.endpoint, sub.p256dh, sub.auth_key, job.kind, job.inbox_id, privateKey, { title: job.title, body: job.body });
+        const status = await sendPush(sub.endpoint, sub.p256dh, sub.auth_key, job.kind, job.inbox_id, privateKey, details);
         if (status >= 200 && status < 300) succeeded.push(sub.endpoint);
         else if (status === 404 || status === 410) dead.push(sub.endpoint);
         else if (status === 408 || status === 429 || status >= 500) retry = true;

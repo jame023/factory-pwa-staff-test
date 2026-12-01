@@ -1,5 +1,4 @@
-// Reports stay generic. Attendance may display the cardholder name and scan
-// time supplied by the trusted backend, as requested for device notifications.
+// Display concise, recipient-specific summaries supplied by the trusted backend.
 function notificationText(value, limit) {
   return typeof value === 'string'
     ? value.replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g, ' ').trim().slice(0, limit)
@@ -20,13 +19,14 @@ self.addEventListener('push', event => {
     attendance_scan: ['มีการบันทึกเวลาเข้า–ออก', 'เปิดแอปเพื่อตรวจสอบเวลา สถานะมาสาย และ OT']
   };
   if (!payload || typeof payload !== 'object' || Array.isArray(payload)) payload = {};
-  let [title, body] = messages[payload.kind] || ['มีแจ้งเตือนใหม่', 'เปิดแอปเพื่อดูรายละเอียด'];
-  if (payload.kind === 'attendance_scan') {
-    const attendanceTitle = notificationText(payload.title, 120);
-    const attendanceBody = notificationText(payload.body, 300);
-    if (attendanceTitle && attendanceBody) {
-      title = attendanceTitle;
-      body = attendanceBody;
+  const knownKind = Object.hasOwn(messages, payload.kind);
+  let [title, body] = knownKind ? messages[payload.kind] : ['มีแจ้งเตือนใหม่', 'เปิดแอปเพื่อดูรายละเอียด'];
+  if (knownKind) {
+    const eventTitle = notificationText(payload.title, 120);
+    const eventBody = notificationText(payload.body, 300);
+    if (eventTitle && eventBody) {
+      title = eventTitle;
+      body = eventBody;
     }
   }
   const eventId = typeof payload.eventId === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(payload.eventId) ? payload.eventId : '';

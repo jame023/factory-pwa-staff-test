@@ -1,5 +1,5 @@
-import { APP_MODE, API_BASE_URL } from "./config.js?v=1.3.415";
-import { normalizeAttendanceQuery } from "./attendance-contract.js?v=1.3.415";
+import { APP_MODE, API_BASE_URL } from "./config.js?v=1.3.416";
+import { normalizeAttendanceQuery } from "./attendance-contract.js?v=1.3.416";
 
 const messages = {
   UNAUTHENTICATED: "เซสชันหมดอายุ กรุณาเปิดแอปใหม่", FORBIDDEN: "บัญชีนี้ไม่มีสิทธิ์อ่านข้อมูลนี้",
