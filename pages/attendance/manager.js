@@ -1,19 +1,19 @@
-import { subscribeStore } from "../../js/state.js?v=1.3.414";
-import { APP_MODE } from "../../js/config.js?v=1.3.414";
-import { readAttendanceDashboard } from "../../adapters/package03.js?v=1.3.414";
-import { showStatusModal } from "../../components/status-modal.js?v=1.3.414";
-import { bangkokToday, escapeHtml, thaiDate } from "../../js/utils.js?v=1.3.414";
-import { formatMinuteDuration, normalizeExecutiveAttendanceRows, summarizeExecutiveAttendance, validateAttendanceRange } from "../../js/executive-attendance-rules.js?v=1.3.414";
+import { subscribeStore } from "../../js/state.js?v=1.3.415";
+import { APP_MODE } from "../../js/config.js?v=1.3.415";
+import { readAttendanceDashboard } from "../../adapters/package03.js?v=1.3.415";
+import { showStatusModal } from "../../components/status-modal.js?v=1.3.415";
+import { bangkokToday, escapeHtml, thaiDate } from "../../js/utils.js?v=1.3.415";
+import { formatMinuteDuration, normalizeExecutiveAttendanceRows, summarizeExecutiveAttendance, validateAttendanceRange } from "../../js/executive-attendance-rules.js?v=1.3.415";
 
 const esc = value => escapeHtml(value == null ? "" : String(value));
 const groupsText = groups => Array.isArray(groups) && groups.length ? groups.join(", ") : "—";
 const metric = (label, value, hint, unit = "") => {
   const available = value !== null && value !== undefined;
-  return '<div class="attendance-summary-metric"><span>' + esc(label) + '</span><strong>' +
+  return '<div class="attendance-summary-detail-row"><dt>' + esc(label) + '</dt><dd><strong>' +
     (available ? esc(value) + (unit ? " " + esc(unit) : "") : "—") +
-    '</strong><small>' + esc(available ? hint : hint || "ยังไม่คำนวณ") + '</small></div>';
+    '</strong><small>' + esc(available ? hint : hint || "ยังไม่คำนวณ") + '</small></dd></div>';
 };
-const rangeLabel = (start, end) => thaiDate(start) + " – " + thaiDate(end) + " (รวมวันเริ่มและวันสิ้นสุด · Asia/Bangkok)";
+const rangeLabel = (start, end) => start === end ? thaiDate(start) : thaiDate(start) + " – " + thaiDate(end);
 
 export function localFixtureShape(data, range) {
   if (data?.source?.kind === "real") return data;
@@ -73,13 +73,24 @@ export function renderSummaries(data, filters) {
   });
   if (!rows.length) return '<p class="empty-state">' + (data?.employees?.length ? "ไม่พบพนักงานตามตัวกรอง" : "ไม่มีพนักงานในขอบเขตสิทธิ์ปัจจุบัน") + '</p>';
   const noAttendance = data.attendanceRowCount === 0;
-  const notice = noAttendance ? '<p class="notice notice-warning">ยังไม่มีข้อมูลเพียงพอสำหรับคำนวณ attendance ในช่วงนี้</p>' : '';
+  const notice = noAttendance ? '<p class="notice notice-warning">ยังไม่มีข้อมูลลงเวลาในช่วงวันที่เลือก</p>' : '';
   const cards = rows.map(row => {
     const attendanceHint = row.attendanceDays == null ? "ยังไม่มีข้อมูลครบสำหรับคำนวณวัน" :
       (row.inProgressDays ? `มีรายการยังไม่จบ ${row.inProgressDays} วัน` : "ตามรายการลงเวลาที่คำนวณได้");
-    return '<article class="attendance-person-card"><div class="attendance-person-card__head"><div><h3>' + esc(row.name) + '</h3>' +
-      (row.employeeCode ? '<span class="attendance-person-card__group">รหัส ' + esc(row.employeeCode) + '</span>' : '') +
-      '<span class="attendance-person-card__group">' + esc(groupsText(row.groups)) + '</span></div></div><div class="attendance-summary-metrics">' +
+    const hasSummary = [row.attendanceDays, row.inProgressDays, row.lateDays, row.earlyDays, row.overtimeDays].some(value => value != null);
+    const overview = !noAttendance && row.attendanceDays != null ? "มาทำงาน " + row.attendanceDays + " วัน" :
+      hasSummary ? "ยังสรุปวันทำงานไม่ได้" : "ยังไม่มีข้อมูลลงเวลา";
+    const highlights = [
+      ["ยังไม่จบงาน", row.inProgressDays], ["มาสาย", row.lateDays],
+      ["ออกก่อนเวลา", row.earlyDays], ["OT", row.overtimeDays]
+    ].filter(([, value]) => value > 0);
+    return '<article class="attendance-person-card attendance-person-summary"><div class="attendance-person-card__head"><h3>' + esc(row.name) + '</h3></div>' +
+      '<p class="attendance-summary-overview">' + esc(overview) + '</p>' +
+      (highlights.length ? '<ul class="attendance-summary-highlights">' + highlights.map(([label, value]) =>
+        '<li>' + esc(label) + ' <strong>' + esc(value) + ' วัน</strong></li>').join("") + '</ul>' : '') +
+      '<details class="attendance-summary-details"><summary>ดูรายละเอียด<span class="sr-only">ของ ' + esc(row.name) + '</span></summary>' +
+      '<p class="attendance-summary-identity">' + (row.employeeCode ? 'รหัส ' + esc(row.employeeCode) + ' · ' : '') + 'กลุ่มงาน: ' + esc(groupsText(row.groups)) + '</p>' +
+      '<dl class="attendance-summary-detail-list">' +
       metric("วันทำงาน", null, "ไม่มีปฏิทิน") +
       metric("มาทำงาน", noAttendance ? null : row.attendanceDays, attendanceHint, "วัน") +
       metric("ยังไม่จบงาน", row.inProgressDays, "มีเวลาเข้าแต่ยังไม่มีเวลาออก", "วัน") +
@@ -87,7 +98,7 @@ export function renderSummaries(data, filters) {
       metric("ขาดงาน", null, "ไม่มีปฏิทิน/เกณฑ์") +
       metric("มาสาย", row.lateDays, row.lateMinutes == null ? "ยังไม่มีข้อมูล RFID" : `รวม ${formatMinuteDuration(row.lateMinutes)}`, "วัน") +
       metric("ออกก่อนเวลา", row.earlyDays, row.earlyMinutes == null ? "ยังไม่มีข้อมูล RFID" : `รวม ${formatMinuteDuration(row.earlyMinutes)}`, "วัน") +
-      metric("OT", row.overtimeDays, row.overtimeMinutes == null ? "ยังไม่มีข้อมูล RFID" : `สุทธิรวม ${formatMinuteDuration(row.overtimeMinutes)}`, "วัน") + '</div></article>';
+      metric("OT", row.overtimeDays, row.overtimeMinutes == null ? "ยังไม่มีข้อมูล RFID" : `สุทธิรวม ${formatMinuteDuration(row.overtimeMinutes)}`, "วัน") + '</dl></details></article>';
   }).join("");
   return notice + '<div class="attendance-mobile-list attendance-mobile-list--summary">' + cards + '</div>';
 }
@@ -130,7 +141,7 @@ export async function renderManagerAttendance(root, { signal, showToast, onDataC
       '<div class="field"><label for="manager-end">วันที่สิ้นสุด</label><input id="manager-end" name="endDate" type="date" required></div>' +
       '<div class="manager-filter-action"><button class="button button-primary" type="submit">แสดงผล</button> <button class="button" type="button" data-clear-filters>ล้างตัวกรอง</button></div>' +
     '</div><p class="help-text">ค่าเริ่มต้นคือวันที่ 1 ของเดือนนี้ถึงวันนี้ รวมวันเริ่มและวันสิ้นสุด; จำกัดไม่เกิน 366 วันต่อคำค้นหา</p></form></section>' +
-    '<section class="attendance-section attendance-summary-section"><div class="section-title"><div><h2>ตารางสรุปแต่ละคน</h2><p class="small-muted" data-summary-range></p></div></div><p class="small-muted">กลุ่มบนการ์ดและตัวกรองอ้างอิง main_group กับ employee_groups ที่ active ในปัจจุบัน; หนึ่งการ์ดต่อ employee_id</p><div data-summary-status role="status" aria-live="polite"></div><div data-summary-results></div></section>';
+    '<section class="attendance-section attendance-summary-section"><div class="section-title"><div><h2>ตารางสรุปแต่ละคน</h2><p class="small-muted" data-summary-range></p></div></div><p class="attendance-summary-help">กด “ดูรายละเอียด” ใต้ชื่อเพื่อดูตัวเลขทั้งหมด</p><div data-summary-status role="status" aria-live="polite"></div><div data-summary-results></div></section>';
 
   const form = root.querySelector("form");
   const dailyDateLabel = root.querySelector("[data-today-date]");
@@ -228,7 +239,7 @@ export async function renderManagerAttendance(root, { signal, showToast, onDataC
       const availableGroups = Array.isArray(shaped.availableGroups) ? shaped.availableGroups : [];
       updateGroupOptions(availableGroups, query.group);
       summaryResults.innerHTML = renderSummaries(shaped, filterState);
-      summaryStatus.textContent = shaped.source.kind === "real" ? "สรุปจากเวลาเข้าออกเดิมและ RFID ตามขอบเขตสิทธิ์ที่บัญชีนี้อ่านได้; ยังไม่คำนวณวันลา/ขาดงานจากวันที่ไม่มีการสแกน" : "ข้อมูล Fixture สำหรับตรวจหน้าจอเท่านั้น";
+      summaryStatus.textContent = shaped.source.kind === "real" ? "วันลาและขาดงานยังไม่คำนวณ · — หมายถึงข้อมูลไม่เพียงพอ" : "ข้อมูล Fixture สำหรับตรวจหน้าจอเท่านั้น";
     } catch (error) {
       if (version !== summaryVersion || requestSignal.aborted || signal?.aborted || error?.name === "AbortError") return;
       summaryResults.replaceChildren();

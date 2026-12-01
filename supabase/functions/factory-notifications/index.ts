@@ -192,7 +192,13 @@ async function encryptedPushBody(
   return concat(header, ciphertext);
 }
 
-function safeWorkerPayload(kind: string, id: string): Uint8Array {
+function notificationText(value: unknown, limit: number): string {
+  return typeof value === "string"
+    ? value.replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g, " ").trim().slice(0, limit)
+    : "";
+}
+
+function safeWorkerPayload(kind: string, id: string, details?: { title?: unknown; body?: unknown }): Uint8Array {
   const permittedKinds = new Set([
     "daily_report",
     "weekly_report",
@@ -203,10 +209,15 @@ function safeWorkerPayload(kind: string, id: string): Uint8Array {
     "registration",
     "attendance_scan",
   ]);
+  // Only attendance text from the claimed, recipient-specific inbox row may
+  // appear on the lock screen. Other kinds retain generic notifications.
+  const title = kind === "attendance_scan" ? notificationText(details?.title, 120) : "";
+  const body = kind === "attendance_scan" ? notificationText(details?.body, 300) : "";
   return encoder.encode(JSON.stringify({
     kind: permittedKinds.has(kind) ? kind : "event",
     eventId: id,
     route: "#/notifications",
+    ...(title && body ? { title, body } : {}),
   }));
 }
 
@@ -217,9 +228,10 @@ async function sendPush(
   kind: string,
   eventId: string,
   keys: { public_key: string; private_jwk: JsonWebKey },
+  details?: { title?: unknown; body?: unknown },
 ): Promise<number> {
   const parsed = validateEndpoint(endpoint);
-  const body = await encryptedPushBody(keys.public_key, keys.private_jwk, { p256dh, auth_key: authKey }, safeWorkerPayload(kind, eventId));
+  const body = await encryptedPushBody(keys.public_key, keys.private_jwk, { p256dh, auth_key: authKey }, safeWorkerPayload(kind, eventId, details));
   const vapid = await signVapid(keys.private_jwk, parsed.origin);
   const result = await fetch(parsed.href, {
     signal: AbortSignal.timeout(8000),
@@ -243,6 +255,8 @@ async function dispatch(): Promise<{ processed: number }> {
     queue_id: string;
     inbox_id: string;
     kind: string;
+    title?: string;
+    body?: string;
     subscriptions: Array<{ id: string; endpoint: string; p256dh: string; auth_key: string }>;
   }>>("factory_notification_claim_push_batch", { p_limit: 5 });
   let processed = 0;
@@ -253,7 +267,7 @@ async function dispatch(): Promise<{ processed: number }> {
     let permanentFailure = false;
     for (const sub of job.subscriptions || []) {
       try {
-        const status = await sendPush(sub.endpoint, sub.p256dh, sub.auth_key, job.kind, job.inbox_id, privateKey);
+        const status = await sendPush(sub.endpoint, sub.p256dh, sub.auth_key, job.kind, job.inbox_id, privateKey, { title: job.title, body: job.body });
         if (status >= 200 && status < 300) succeeded.push(sub.endpoint);
         else if (status === 404 || status === 410) dead.push(sub.endpoint);
         else if (status === 408 || status === 429 || status >= 500) retry = true;

@@ -591,21 +591,31 @@ a:focus-visible, button:focus-visible, .leave-page .button:focus-visible {
  .attendance-summary-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 
-/* Pass 6.2 manager summary: keep one compact card per employee on every screen. */
-.attendance-mobile-list--summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:.75rem;margin:.75rem 0 0;align-items:start}
-.attendance-mobile-list--summary>.attendance-person-card{min-width:0;padding:.85rem 1rem;border:1px solid #d9e5ed;border-radius:14px;background:#fff;box-shadow:0 3px 12px rgba(0,0,0,.045)}
-.attendance-mobile-list--summary .attendance-person-card__head{display:flex;justify-content:space-between;align-items:flex-start;gap:.65rem}
-.attendance-mobile-list--summary .attendance-person-card__head h3{margin:0;color:var(--navy);font-size:1rem;line-height:1.35;overflow-wrap:anywhere}
-.attendance-mobile-list--summary .attendance-person-card__group{display:block;margin-top:.12rem;color:var(--muted);font-size:.78rem;line-height:1.35;overflow-wrap:anywhere}
-.attendance-mobile-list--summary .attendance-summary-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.42rem;margin-top:.6rem}
-.attendance-mobile-list--summary .attendance-summary-metrics>div{display:flex;flex-direction:column;gap:.12rem;min-width:0;min-height:60px;padding:.42rem;border-radius:10px;background:#f4f7fa}
-.attendance-mobile-list--summary .attendance-summary-metrics span{color:var(--muted);font-size:.75rem;line-height:1.3;overflow-wrap:anywhere}
-.attendance-mobile-list--summary .attendance-summary-metrics strong{color:var(--navy);font-size:.95rem;line-height:1.25;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-.attendance-mobile-list--summary .attendance-summary-metrics small{color:var(--muted);font-size:.68rem;line-height:1.3;overflow-wrap:anywhere}
+/* Manager summaries: show the essentials, expand each person for all metrics. */
+.attendance-mobile-list--summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;margin:1rem 0 0;align-items:start}
+.attendance-mobile-list--summary>.attendance-person-card{min-width:0;padding:1.15rem 1.25rem;border:1px solid #d9e5ed;border-radius:14px;background:#fff;box-shadow:none}
+.attendance-mobile-list--summary .attendance-person-card__head{display:flex;justify-content:space-between;align-items:flex-start;gap:.75rem}
+.attendance-mobile-list--summary .attendance-person-card__head h3{margin:0;color:var(--navy);font-size:1.05rem;line-height:1.5;overflow-wrap:anywhere}
+.attendance-summary-overview{margin:.35rem 0 0;color:var(--muted);font-size:.9rem;line-height:1.6}
+.attendance-summary-highlights{display:flex;flex-wrap:wrap;gap:.35rem 1.15rem;list-style:none;margin:.65rem 0 0;padding:0;color:var(--ink);font-size:.88rem;line-height:1.65}
+.attendance-summary-highlights strong{color:var(--navy);font-variant-numeric:tabular-nums}
+.attendance-summary-details{margin-top:.65rem}
+.attendance-summary-details>summary{width:fit-content;max-width:100%;min-height:44px;padding:.6rem 0;color:var(--teal);font-size:.88rem;font-weight:600;cursor:pointer;overflow-wrap:anywhere}
+.attendance-summary-details>summary:hover{color:var(--navy);text-decoration:underline;text-underline-offset:3px}
+.attendance-summary-details>summary:focus-visible{outline:2px solid var(--focus);outline-offset:3px;border-radius:3px}
+.attendance-summary-identity{margin:.25rem 0 .8rem;color:var(--muted);font-size:.85rem;line-height:1.65;overflow-wrap:anywhere}
+.attendance-summary-detail-list{margin:0}
+.attendance-summary-detail-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:.75rem;padding:.65rem 0;border-top:1px solid var(--line);font-size:.88rem;line-height:1.5}
+.attendance-summary-detail-row dt{color:var(--ink);overflow-wrap:anywhere}
+.attendance-summary-detail-row dd{margin:0;min-width:0;text-align:right;overflow-wrap:anywhere}
+.attendance-summary-detail-row strong{display:block;color:var(--navy);font-variant-numeric:tabular-nums}
+.attendance-summary-detail-row small{display:block;margin-top:.15rem;color:var(--muted);font-size:.8rem;line-height:1.5}
+.attendance-summary-help,.attendance-summary-section [data-summary-status]{color:var(--muted);font-size:.85rem;line-height:1.6}
+.attendance-summary-help{margin:.5rem 0}
 .attendance-latest table.attendance-table--daily{min-width:760px}
 .attendance-latest table.attendance-table--daily th:nth-child(5),.attendance-latest table.attendance-table--daily td:nth-child(5){min-width:160px;white-space:normal}
-@media(max-width:1050px){.attendance-mobile-list--summary{grid-template-columns:1fr}.attendance-mobile-list--summary .attendance-summary-metrics{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media(max-width:600px){.attendance-mobile-list--summary .attendance-summary-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:900px){.attendance-mobile-list--summary{grid-template-columns:1fr}}
+@media(max-width:600px){.attendance-mobile-list--summary>.attendance-person-card{padding:1rem}}
 
 /* Authentication entry: no workspace chrome appears until a session is verified. */
 .login-screen { width: min(100%, 620px); margin: clamp(1.5rem, 8vh, 5rem) auto; }

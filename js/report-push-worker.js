@@ -1,5 +1,11 @@
-// A push must not contain private report details. The signed-in application
-// loads the actual report after the user opens it.
+// Reports stay generic. Attendance may display the cardholder name and scan
+// time supplied by the trusted backend, as requested for device notifications.
+function notificationText(value, limit) {
+  return typeof value === 'string'
+    ? value.replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g, ' ').trim().slice(0, limit)
+    : '';
+}
+
 self.addEventListener('push', event => {
   let payload = {};
   try { payload = event.data?.json() || {}; } catch (_) { /* use generic text */ }
@@ -13,7 +19,16 @@ self.addEventListener('push', event => {
     registration: ['มีคำขอสมัครเข้าใช้งาน', 'เปิดแอปเพื่อตรวจสอบคำขอ'],
     attendance_scan: ['มีการบันทึกเวลาเข้า–ออก', 'เปิดแอปเพื่อตรวจสอบเวลา สถานะมาสาย และ OT']
   };
-  const [title, body] = messages[payload.kind] || ['มีแจ้งเตือนใหม่', 'เปิดแอปเพื่อดูรายละเอียด'];
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) payload = {};
+  let [title, body] = messages[payload.kind] || ['มีแจ้งเตือนใหม่', 'เปิดแอปเพื่อดูรายละเอียด'];
+  if (payload.kind === 'attendance_scan') {
+    const attendanceTitle = notificationText(payload.title, 120);
+    const attendanceBody = notificationText(payload.body, 300);
+    if (attendanceTitle && attendanceBody) {
+      title = attendanceTitle;
+      body = attendanceBody;
+    }
+  }
   const eventId = typeof payload.eventId === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(payload.eventId) ? payload.eventId : '';
   event.waitUntil(self.registration.showNotification(title, {
     body,
