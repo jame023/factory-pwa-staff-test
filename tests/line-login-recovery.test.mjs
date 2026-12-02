@@ -21,7 +21,7 @@ function pkceHarness() {
   return {startPkceOAuth,events,storage,location};
 }
 
-test('manual LINE retry keeps PKCE and passes only the auto-login opt-out to Supabase', async () => {
+test('LINE SSO confirmation keeps PKCE and disables auto-login', async () => {
   const h = pkceHarness();
   await h.startPkceOAuth({supabaseUrl:'https://example.supabase.co',provider:'custom:factory-pwa-line',
     redirectTo:'https://example.invalid/factory-pwa/',disableAutoLogin:true});
@@ -36,33 +36,35 @@ test('manual LINE retry keeps PKCE and passes only the auto-login opt-out to Sup
   assert.deepEqual(h.events, ['saved','redirect']);
 });
 
-test('normal LINE login remains an automatic login request', async () => {
+test('PKCE helper does not opt out of auto-login unless requested', async () => {
   const h = pkceHarness();
   await h.startPkceOAuth({supabaseUrl:'https://example.supabase.co',provider:'custom:factory-pwa-line',
     redirectTo:'https://example.invalid/factory-pwa/'});
   assert.equal(new URL(h.location.assigned).searchParams.has('disable_auto_login'), false);
 });
 
-test('provider forwards manual retry to the existing OAuth flow without changing the callback', async () => {
+test('provider defaults to LINE account confirmation without changing the callback', async () => {
   let options;
   const context=vm.createContext({APP_MODE:'supabase-line',SUPABASE_URL:'https://example.supabase.co',
     SUPABASE_PUBLISHABLE_KEY:'public-test',SUPABASE_LINE_PROVIDER:'custom:factory-pwa-line',
     location:{origin:'https://example.invalid',pathname:'/factory-pwa/'},
     startPkceOAuth:async value=>{options=value;}});
   const {authProvider}=vm.runInContext(`(function(){${source('js/auth.js')};return {authProvider};})()`,context);
-  await authProvider.login({disableAutoLogin:true});
+  await authProvider.login();
   assert.equal(options.disableAutoLogin,true);
   assert.equal(options.redirectTo,'https://example.invalid/factory-pwa/');
 });
 
-test('login screen gives a clearly labeled manual retry only for Supabase LINE', () => {
+test('login screen offers one LINE confirmation action and no password form', () => {
   function render(mode) {
     const context=vm.createContext({APP_MODE:mode,escapeHtml:s=>s});
     return vm.runInContext(`(function(){${source('components/login-screen.js')};return renderLoginScreen;})()`,context)('');
   }
   const real=render('supabase-line');
-  assert.match(real, /data-auth-manual>เข้าสู่ระบบ LINE แบบไม่อัตโนมัติ/);
-  assert.match(real, /กรอกข้อมูลบัญชีบนหน้า LINE เท่านั้น/);
+  assert.match(real, /data-auth-login>ยืนยันบัญชี LINE/);
+  assert.match(real, /ดำเนินการต่อในชื่อ/);
+  assert.match(real, /หากไม่มีบัญชีให้เลือก LINE อาจให้ลงชื่อเข้าใช้ก่อน/);
+  assert.doesNotMatch(real, /data-auth-manual|type="password"|type="email"/);
   assert.match(real, /data-auth-login/);
-  assert.doesNotMatch(render('mock'), /data-auth-manual/);
+  assert.doesNotMatch(render('mock'), /ยืนยันบัญชี LINE/);
 });

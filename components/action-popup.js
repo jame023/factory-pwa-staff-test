@@ -99,10 +99,6 @@ export function installActionFeedback() {
     if (!control || control.disabled || control.dataset.choice === "cancel" || control.dataset.actionFeedback === "false") return;
     announce(actionMessage(control));
   }, true);
-  document.addEventListener("click", event => {
-    const link = event.target.closest?.("a[href^='#/']");
-    if (link) announce("กำลังเปิดหน้า…");
-  }, true);
   document.addEventListener("submit", event => {
     if (event.defaultPrevented) return;
     const form = event.target;

@@ -1,4 +1,4 @@
-import { request } from '../js/api.js?v=1.3.422';
+import { request } from '../js/api.js?v=1.3.423';
 
 export const listLeaveRequests = (scope = 'self') => request("package09", "leave.read", {scope});
 export const readLeaveHistoryPage = filters => request("package09", "leave.history", filters);

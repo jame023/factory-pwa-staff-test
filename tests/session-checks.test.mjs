@@ -9,8 +9,8 @@ import path from 'node:path';
 const root = process.env.SIP_SOURCE_ROOT || path.resolve(import.meta.dirname, '..');
 const flush = async () => { for (let i = 0; i < 8; i++) await new Promise(setImmediate); };
 const deferred = () => { let resolve, reject; const promise = new Promise((a,b) => { resolve=a; reject=b; }); return {promise,resolve,reject}; };
-async function harness({app=false}={}) {
-  let now=Date.UTC(2026,10,28), nextId=0, stored=true, expiry=now+3600000;
+async function harness({app=false,storedInitially=true}={}) {
+  let now=Date.UTC(2026,10,28), nextId=0, stored=storedInitially, expiry=now+3600000;
   const timers=new Map(), listeners=new Map(), docListeners=new Map(), storage=new Map();
   const calls=[], loginCalls=[], events=[], modals=[], toasts=[], roots=new Map(), returnStorage=new Map();
   let invalidations=0, starts=0, stops=0, notificationReads=0, headerRenders=0, beforeRoute, nextResult;
@@ -140,7 +140,9 @@ test('identity/role changes remain visible and expired context is not usable',as
 });
 test('boot remains visible but idle app does not recheck every ten seconds',async()=>{
   const h=await harness({app:true});h.entry.startSessionApp();await flush();
-  assert.ok(h.modals.length>0);assert.equal(h.roots.get('page-root').hidden,false);
+  assert.equal(h.modals.filter(modal=>modal.open).length,0,'normal boot should not leave a status popup open');
+  assert.equal(h.roots.get('page-root').hidden,false);
+  assert.equal(h.roots.get('page-loading').hidden,true,'page loader is hidden after boot completes');
   const before=h.calls.length;await h.advance(30000);
   assert.equal(h.calls.length,before,'no repeated idle checks during the first 30 seconds');
 });
@@ -240,24 +242,23 @@ test('expired session restores the same notification target after a fresh sign-i
  h.restoreStoredSession();h.entry.startSessionApp();await flush();await h.advance(1000);assert.equal(h.location.hash,'#'+target);assert.equal(h.returnStorage.size,0);
 });
 
-test('manual login action requests a LINE flow without auto login while the normal action stays unchanged',async()=>{
-  const h=await harness({app:true});
+test('sign-in and registration actions both request LINE SSO confirmation',async()=>{
+  const h=await harness({app:true,storedInitially:false});
   const page=h.document.getElementById('page-root');
-  const buttons=['data-auth-login','data-auth-register','data-auth-manual'].map(name=>({name,disabled:false,
+  const buttons=['data-auth-login','data-auth-register'].map(name=>({name,disabled:false,dataset:{},
     hasAttribute(value){return value===name;},setAttribute(){},addEventListener(type,listener){if(type==='click')this.onClick=listener;},
     click(){this.onClick?.({currentTarget:this});}}));
   page.querySelectorAll=()=>buttons;
   h.setResult(()=>null);
   h.entry.startSessionApp();await flush();
-  buttons[2].click();await flush();
+  buttons[0].click();await flush();
   assert.equal(h.loginCalls[0]?.disableAutoLogin,true);
-  // A fresh login screen gets new action buttons after an attempted redirect.
-  const standard=await harness({app:true}),standardButtons=['data-auth-login','data-auth-register','data-auth-manual'].map(name=>({name,disabled:false,
+  const registration=await harness({app:true,storedInitially:false}),registrationButtons=['data-auth-login','data-auth-register'].map(name=>({name,disabled:false,dataset:{},
     hasAttribute(value){return value===name;},setAttribute(){},addEventListener(type,listener){if(type==='click')this.onClick=listener;},
     click(){this.onClick?.({currentTarget:this});}}));
-  standard.document.getElementById('page-root').querySelectorAll=()=>standardButtons;
-  standard.setResult(()=>null);standard.entry.startSessionApp();await flush();standardButtons[0].click();await flush();
-  assert.equal(standard.loginCalls[0]?.disableAutoLogin,false);
+  registration.document.getElementById('page-root').querySelectorAll=()=>registrationButtons;
+  registration.setResult(()=>null);registration.entry.startSessionApp();await flush();registrationButtons[1].click();await flush();
+  assert.equal(registration.loginCalls[0]?.disableAutoLogin,true);
 });
 
 test('page changes preserve the enabled device notification switch without reloading its state',async()=>{

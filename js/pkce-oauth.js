@@ -1,4 +1,4 @@
-import {saveOAuthAttempt,loadOAuthAttempt,deleteOAuthAttempt,withOAuthLock} from './session-vault.js?v=1.3.422';
+import {saveOAuthAttempt,loadOAuthAttempt,deleteOAuthAttempt,withOAuthLock} from './session-vault.js?v=1.3.423';
 const VERIFIER_KEY = 'factory-pwa-p18-pkce-verifier';
 const CALLBACK_CODE_KEY='factory-pwa-machine-oauth-code-v1';
 const ATTEMPT_TTL_MS=10*60*1000;
@@ -26,8 +26,8 @@ export async function startPkceOAuth({ supabaseUrl, provider, redirectTo, disabl
   authorize.searchParams.set('redirect_to', redirectTo);
   authorize.searchParams.set('code_challenge', challenge);
   authorize.searchParams.set('code_challenge_method', 's256');
-  // LINE recommends a manual sign-in retry when its automatic login fails.
-  // Supabase forwards this non-reserved parameter to the LINE authorize URL.
+  // Ask LINE to prefer its SSO "Continue as" confirmation screen over silent auto-login.
+  // LINE may still show email login if this browser has no available LINE SSO session.
   if (disableAutoLogin) authorize.searchParams.set('disable_auto_login', 'true');
   location.assign(authorize.href);
 }
