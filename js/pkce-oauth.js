@@ -1,4 +1,4 @@
-import {saveOAuthAttempt,loadOAuthAttempt,deleteOAuthAttempt,withOAuthLock} from './session-vault.js?v=1.3.423';
+import {saveOAuthAttempt,loadOAuthAttempt,deleteOAuthAttempt,withOAuthLock} from './session-vault.js?v=1.3.424';
 const VERIFIER_KEY = 'factory-pwa-p18-pkce-verifier';
 const CALLBACK_CODE_KEY='factory-pwa-machine-oauth-code-v1';
 const ATTEMPT_TTL_MS=10*60*1000;
@@ -26,8 +26,8 @@ export async function startPkceOAuth({ supabaseUrl, provider, redirectTo, disabl
   authorize.searchParams.set('redirect_to', redirectTo);
   authorize.searchParams.set('code_challenge', challenge);
   authorize.searchParams.set('code_challenge_method', 's256');
-  // Ask LINE to prefer its SSO "Continue as" confirmation screen over silent auto-login.
-  // LINE may still show email login if this browser has no available LINE SSO session.
+  // Automatic LINE app login is the default. Only an explicit manual retry
+  // should disable it; a browser SSO session is different from the LINE app session.
   if (disableAutoLogin) authorize.searchParams.set('disable_auto_login', 'true');
   location.assign(authorize.href);
 }

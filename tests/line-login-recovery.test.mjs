@@ -43,7 +43,7 @@ test('PKCE helper does not opt out of auto-login unless requested', async () => 
   assert.equal(new URL(h.location.assigned).searchParams.has('disable_auto_login'), false);
 });
 
-test('provider defaults to LINE account confirmation without changing the callback', async () => {
+test('provider defaults to automatic LINE login without changing the callback', async () => {
   let options;
   const context=vm.createContext({APP_MODE:'supabase-line',SUPABASE_URL:'https://example.supabase.co',
     SUPABASE_PUBLISHABLE_KEY:'public-test',SUPABASE_LINE_PROVIDER:'custom:factory-pwa-line',
@@ -51,7 +51,7 @@ test('provider defaults to LINE account confirmation without changing the callba
     startPkceOAuth:async value=>{options=value;}});
   const {authProvider}=vm.runInContext(`(function(){${source('js/auth.js')};return {authProvider};})()`,context);
   await authProvider.login();
-  assert.equal(options.disableAutoLogin,true);
+  assert.equal(options.disableAutoLogin,false);
   assert.equal(options.redirectTo,'https://example.invalid/factory-pwa/');
 });
 
@@ -62,8 +62,8 @@ test('login screen offers one LINE confirmation action and no password form', ()
   }
   const real=render('supabase-line');
   assert.match(real, /data-auth-login>ยืนยันบัญชี LINE/);
-  assert.match(real, /ดำเนินการต่อในชื่อ/);
-  assert.match(real, /หากไม่มีบัญชีให้เลือก LINE อาจให้ลงชื่อเข้าใช้ก่อน/);
+  assert.match(real, /เปิดแอป LINE/);
+  assert.doesNotMatch(real, /ดำเนินการต่อในชื่อ/);
   assert.doesNotMatch(real, /data-auth-manual|type="password"|type="email"/);
   assert.match(real, /data-auth-login/);
   assert.doesNotMatch(render('mock'), /ยืนยันบัญชี LINE/);

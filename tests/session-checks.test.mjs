@@ -242,7 +242,7 @@ test('expired session restores the same notification target after a fresh sign-i
  h.restoreStoredSession();h.entry.startSessionApp();await flush();await h.advance(1000);assert.equal(h.location.hash,'#'+target);assert.equal(h.returnStorage.size,0);
 });
 
-test('sign-in and registration actions both request LINE SSO confirmation',async()=>{
+test('sign-in and registration allow opening the signed-in LINE app',async()=>{
   const h=await harness({app:true,storedInitially:false});
   const page=h.document.getElementById('page-root');
   const buttons=['data-auth-login','data-auth-register'].map(name=>({name,disabled:false,dataset:{},
@@ -252,13 +252,13 @@ test('sign-in and registration actions both request LINE SSO confirmation',async
   h.setResult(()=>null);
   h.entry.startSessionApp();await flush();
   buttons[0].click();await flush();
-  assert.equal(h.loginCalls[0]?.disableAutoLogin,true);
+  assert.equal(h.loginCalls[0]?.disableAutoLogin,false);
   const registration=await harness({app:true,storedInitially:false}),registrationButtons=['data-auth-login','data-auth-register'].map(name=>({name,disabled:false,dataset:{},
     hasAttribute(value){return value===name;},setAttribute(){},addEventListener(type,listener){if(type==='click')this.onClick=listener;},
     click(){this.onClick?.({currentTarget:this});}}));
   registration.document.getElementById('page-root').querySelectorAll=()=>registrationButtons;
   registration.setResult(()=>null);registration.entry.startSessionApp();await flush();registrationButtons[1].click();await flush();
-  assert.equal(registration.loginCalls[0]?.disableAutoLogin,true);
+  assert.equal(registration.loginCalls[0]?.disableAutoLogin,false);
 });
 
 test('page changes preserve the enabled device notification switch without reloading its state',async()=>{
