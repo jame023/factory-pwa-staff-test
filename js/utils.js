@@ -1,3 +1,7 @@
+export const attendanceCheckInLabel = row => row?.checkIn ||
+  (row?.checkOut && (row?.entryStatus === 'MISSED_IN' || row?.attendanceStatus === 'MISSED_IN')
+    ? 'ไม่มีเวลาเข้า / อาจลืมสแกนเข้า' : '—');
+
 export const escapeHtml = (value = "") => String(value).replace(/[&<>"']/g, char => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"
 }[char]));

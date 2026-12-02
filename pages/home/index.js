@@ -1,10 +1,10 @@
-import * as attendanceApi from "../../adapters/package10.js?v=1.3.416";
-import * as workApi from "../../adapters/package07.js?v=1.3.416";
-import * as leaveApi from "../../adapters/package09.js?v=1.3.416";
-import { appCard, statCard } from "../../components/app-card.js?v=1.3.416";
-import { bangkokToday, escapeHtml, thaiDate } from "../../js/utils.js?v=1.3.416";
-import { APP_MODE } from "../../js/config.js?v=1.3.416";
-import { canAccessModule } from "../../js/permissions.js?v=1.3.416";
+import * as attendanceApi from "../../adapters/package10.js?v=1.3.417";
+import * as workApi from "../../adapters/package07.js?v=1.3.417";
+import * as leaveApi from "../../adapters/package09.js?v=1.3.417";
+import { appCard, statCard } from "../../components/app-card.js?v=1.3.417";
+import { attendanceCheckInLabel, bangkokToday, escapeHtml, thaiDate } from "../../js/utils.js?v=1.3.417";
+import { APP_MODE } from "../../js/config.js?v=1.3.417";
+import { canAccessModule } from "../../js/permissions.js?v=1.3.417";
 
 const employeeModules = [
   { route:"attendance", icon:"🪪", title:"ข้อมูลของฉัน", hint:"ดูเวลาเข้าออกและสถานะ" },
@@ -59,7 +59,7 @@ export async function render(root, { user, signal, workspace }) {
     '<section class="card hero-card"><div class="hero-date">' + escapeHtml(thaiDate(bangkokToday())) +
     '</div><h1>' + escapeHtml(title) + '</h1><p>' + escapeHtml(description) + '</p></section>' +
     (role === "employee" ? '<div class="grid grid-3" style="margin-top:.8rem">' +
-      statCard("เวลาเข้าของฉัน", attendance.checkIn || "—", attendance.checkOut ? "ออก " + attendance.checkOut : "วันนี้") +
+      statCard("เวลาเข้าของฉัน", attendanceCheckInLabel(attendance), attendance.checkOut ? "ออก " + attendance.checkOut : "วันนี้") +
       (canAccessModule(user, "work-session") ? statCard("งานที่กำลังทำ", String(work.filter(item => !item.endedAt).length), active ? active.machine : "ยังไม่มีงาน") : "") +
       statCard("คำขอลารออนุมัติ", String(pending), "รายการตามสิทธิ์บัญชี") +
     '</div>' : '') +

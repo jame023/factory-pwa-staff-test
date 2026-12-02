@@ -1,9 +1,9 @@
-import { subscribeStore } from "../../js/state.js?v=1.3.416";
-import { APP_MODE } from "../../js/config.js?v=1.3.416";
-import { readAttendanceDashboard } from "../../adapters/package03.js?v=1.3.416";
-import { showStatusModal } from "../../components/status-modal.js?v=1.3.416";
-import { bangkokToday, escapeHtml, thaiDate } from "../../js/utils.js?v=1.3.416";
-import { formatMinuteDuration, normalizeExecutiveAttendanceRows, summarizeExecutiveAttendance, validateAttendanceRange } from "../../js/executive-attendance-rules.js?v=1.3.416";
+import { subscribeStore } from "../../js/state.js?v=1.3.417";
+import { APP_MODE } from "../../js/config.js?v=1.3.417";
+import { readAttendanceDashboard } from "../../adapters/package03.js?v=1.3.417";
+import { showStatusModal } from "../../components/status-modal.js?v=1.3.417";
+import { attendanceCheckInLabel, bangkokToday, escapeHtml, thaiDate } from "../../js/utils.js?v=1.3.417";
+import { formatMinuteDuration, normalizeExecutiveAttendanceRows, summarizeExecutiveAttendance, validateAttendanceRange } from "../../js/executive-attendance-rules.js?v=1.3.417";
 
 const esc = value => escapeHtml(value == null ? "" : String(value));
 const groupsText = groups => Array.isArray(groups) && groups.length ? groups.join(", ") : "—";
@@ -54,11 +54,11 @@ export function renderDaily(data, date) {
   ].filter(Boolean).join(" · ");
   const mobile = '<div class="attendance-mobile-list attendance-mobile-list--daily">' + rows.map(row =>
     '<article class="attendance-person-card"><div class="attendance-person-card__head"><div><h3>' + esc(row.name) + '</h3><span class="attendance-person-card__group">' + esc(row.group || "—") + '</span></div><span class="attendance-pill attendance-pill--neutral">' + esc(row.status) + '</span></div>' +
-    '<div class="attendance-person-card__times"><div><span>เวลาเข้า</span><strong>' + esc(row.checkIn || "—") + '</strong></div><div><span>เวลาออก</span><strong>' + esc(row.checkOut || "—") + '</strong></div></div>' +
+    '<div class="attendance-person-card__times"><div><span>เวลาเข้า</span><strong>' + esc(attendanceCheckInLabel(row)) + '</strong></div><div><span>เวลาออก</span><strong>' + esc(row.checkOut || "—") + '</strong></div></div>' +
     (detailFor(row) ? '<p class="small-muted">' + esc(detailFor(row)) + '</p>' : '') + '</article>'
   ).join("") + '</div>';
   const table = '<div class="table-wrap attendance-table-wrap" tabindex="0" role="region" aria-label="รายละเอียดรายวัน เลื่อนแนวนอนเพื่อดูทุกคอลัมน์"><table class="attendance-table--daily"><thead><tr><th scope="col">ชื่อพนักงาน</th><th scope="col">กลุ่มงาน</th><th scope="col">เวลาเข้า</th><th scope="col">เวลาออก</th><th scope="col">สถานะ</th></tr></thead><tbody>' + rows.map(row =>
-    '<tr><td>' + esc(row.name) + '</td><td>' + esc(row.group || "—") + '</td><td>' + esc(row.checkIn || "—") + '</td><td>' + esc(row.checkOut || "—") + '</td><td><strong>' + esc(row.status) + '</strong>' + (detailFor(row) ? '<small class="small-muted">' + esc(detailFor(row)) + '</small>' : '') + '</td></tr>'
+    '<tr><td>' + esc(row.name) + '</td><td>' + esc(row.group || "—") + '</td><td>' + esc(attendanceCheckInLabel(row)) + '</td><td>' + esc(row.checkOut || "—") + '</td><td><strong>' + esc(row.status) + '</strong>' + (detailFor(row) ? '<small class="small-muted">' + esc(detailFor(row)) + '</small>' : '') + '</td></tr>'
   ).join("") + '</tbody></table></div>';
   return mobile + table;
 }

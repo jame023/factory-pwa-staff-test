@@ -1,8 +1,8 @@
-import { APP_MODE } from "../../js/config.js?v=1.3.416";
-import * as attendanceApi from "../../adapters/package10.js?v=1.3.416";
-import { statCard } from "../../components/app-card.js?v=1.3.416";
-import { bangkokToday, escapeHtml, thaiDate } from "../../js/utils.js?v=1.3.416";
-import { renderManagerAttendance } from "./manager.js?v=1.3.416";
+import { APP_MODE } from "../../js/config.js?v=1.3.417";
+import * as attendanceApi from "../../adapters/package10.js?v=1.3.417";
+import { statCard } from "../../components/app-card.js?v=1.3.417";
+import { attendanceCheckInLabel, bangkokToday, escapeHtml, thaiDate } from "../../js/utils.js?v=1.3.417";
+import { renderManagerAttendance } from "./manager.js?v=1.3.417";
 
 export const attendancePeriodForDay = day => Number(day) <= 15 ? "first" : "second";
 export function attendancePeriodRange(month, period) {
@@ -35,7 +35,7 @@ function renderHistory(data, profile) {
   const range = attendancePeriodRange(data.month, data.period);
   const rows = data.history.map(row => '<article class="list-row"><div class="list-main">' +
     '<div class="list-title">' + safeText(thaiDate(row.date)) + '</div>' +
-    '<div class="list-meta">เวลาเข้า ' + safeText(row.checkIn) + ' · เวลาออก ' + safeText(row.checkOut) + '</div>' +
+    '<div class="list-meta">เวลาเข้า ' + safeText(attendanceCheckInLabel(row)) + ' · เวลาออก ' + safeText(row.checkOut) + '</div>' +
     (row.status ? '<div class="list-meta">สถานะ: ' + safeText(attendanceStatusLabel(row)) + '</div>' : '') +
     (row.detail ? '<div class="list-meta">' + safeText(row.detail) + '</div>' : '') +
     '</div></article>').join("");

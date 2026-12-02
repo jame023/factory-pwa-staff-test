@@ -1,5 +1,5 @@
-import * as api from '../../adapters/package06.js?v=1.3.416';
-import { escapeHtml as e } from '../../js/utils.js?v=1.3.416';
+import * as api from '../../adapters/package06.js?v=1.3.417';
+import { escapeHtml as e } from '../../js/utils.js?v=1.3.417';
 
 const periods=[['today','วันนี้'],['week','สัปดาห์นี้'],['month','เดือนนี้']];
 const number=value=>Number(value||0).toLocaleString('th-TH');
