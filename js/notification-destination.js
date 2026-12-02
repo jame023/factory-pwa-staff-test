@@ -9,7 +9,7 @@ const calendarDate = value => {
 export function readNotificationTarget(hash = '') {
   const params = new URLSearchParams(String(hash).split('?')[1] || '');
   const date = calendarDate(params.get('date'));
-  return {leaveId: uuid(params.get('leave')), group: groups.has(params.get('group')) ? params.get('group') : '', date, month: date.slice(0, 7)};
+  return {reportId: uuid(params.get('report')), reportRequested: params.has('report'), leaveId: uuid(params.get('leave')), group: groups.has(params.get('group')) ? params.get('group') : '', date, month: date.slice(0, 7)};
 }
 
 // Keep only parameters consumed by these pages after an allowed, same-path
@@ -18,6 +18,7 @@ export function notificationRouteWithTarget(hash, path) {
   const target = readNotificationTarget(hash);
   const params = new URLSearchParams();
   if (['/employee/leave', '/executive/leave'].includes(path) && target.leaveId) params.set('leave', target.leaveId);
+  if (['/employee/reports', '/executive/reports'].includes(path) && target.reportId) params.set('report', target.reportId);
   if (['/employee/calendar', '/executive/calendar'].includes(path)) {
     if (target.group) params.set('group', target.group);
     if (target.date) params.set('date', target.date);
@@ -42,7 +43,10 @@ export function resolveNotificationRoute(route, row, context) {
     return '#/' + workspace + '/calendar' + (params.size ? '?' + params : '');
   }
   if (row?.kind === 'attendance_scan') return '#/' + workspace + '/attendance';
-  if (['daily_report', 'weekly_report'].includes(row?.kind)) return '#/' + (role === 'executive' ? 'executive' : 'employee') + '/reports';
+  if (['daily_report', 'weekly_report'].includes(row?.kind)) {
+    const id = uuid(row?.id);
+    return '#/' + (role === 'executive' ? 'executive' : 'employee') + '/reports' + (id ? '?report=' + encodeURIComponent(id) : '');
+  }
   if (row?.kind === 'registration') return manager ? '#/' + (role === 'admin' ? 'admin' : 'executive') + '/registration-requests' : '#/notifications';
   // Only exact internal destinations are accepted for older, unclassified rows.
   const allowed = new Set(['#/notifications', '#/employee/leave', '#/employee/calendar', '#/employee/reports']);

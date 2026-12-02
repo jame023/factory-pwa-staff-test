@@ -1,12 +1,13 @@
-import { resolveNotificationRoute } from '../../js/notification-destination.js?v=1.3.419';
+import { notificationStatus, notificationPeriod } from '../../js/notification-display.js?v=1.3.420';
+import { resolveNotificationRoute } from '../../js/notification-destination.js?v=1.3.420';
 import {
   disableDeviceNotifications,
   enableDeviceNotifications,
   markNotificationRead,
   readDeviceNotificationState,
   readNotificationInbox
-} from '../../js/notification-client.js?v=1.3.419';
-import { escapeHtml as e } from '../../js/utils.js?v=1.3.419';
+} from '../../js/notification-client.js?v=1.3.420';
+import { escapeHtml as e } from '../../js/utils.js?v=1.3.420';
 
 const number = value => Number(value || 0).toLocaleString('th-TH');
 const duration = value => {
@@ -42,10 +43,10 @@ function eventDetails(row) {
   const facts = [];
   if (data.employee_name) facts.push(['พนักงาน', data.employee_name]);
   if (data.start_date || data.end_date) facts.push(['วันที่ลา', [data.start_date, data.end_date].filter(Boolean).join(' – ')]);
-  if (data.period) facts.push(['ช่วงเวลา', data.period]);
+  if (data.period) facts.push(['ช่วงเวลา', notificationPeriod(data.period)]);
   if (data.group) facts.push(['กลุ่มงาน', data.group]);
   if (data.date) facts.push(['วันที่', data.date]);
-  if (data.status) facts.push(['สถานะ', data.status]);
+  if (data.status) facts.push(['สถานะ', notificationStatus(data.status)]);
   if (Array.isArray(data.entries) && data.entries.length) facts.push(['วันที่และสถานะที่บันทึก', data.entries.map(item => [item.date, item.status].filter(Boolean).join(' • ')).join(' / ')]);
   return facts.length ? '<dl class="notification-event-facts">' + facts.map(([label, value]) => '<div><dt>' + e(label) + '</dt><dd>' + e(value) + '</dd></div>').join('') + '</dl>' : '';
 }

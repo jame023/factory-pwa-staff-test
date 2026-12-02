@@ -1,6 +1,6 @@
-import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from './config.js?v=1.3.419';
-import { getSupabaseLineAccessToken } from './auth.js?v=1.3.419';
-import { decodeVapidKey } from './report-push-subscription.js?v=1.3.419';
+import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from './config.js?v=1.3.420';
+import { getSupabaseLineAccessToken } from './auth.js?v=1.3.420';
+import { decodeVapidKey } from './report-push-subscription.js?v=1.3.420';
 
 const FUNCTION_URL = SUPABASE_URL.replace(/\/+$/, '') + '/functions/v1/factory-notifications';
 
@@ -61,6 +61,15 @@ export async function readNotificationInbox(options = 100) {
   const rows=await request('/rest/v1/factory_notification_inbox?'+params);
   if(!Array.isArray(rows))throw new Error('รูปแบบรายการแจ้งเตือนไม่ถูกต้อง');
   return rows;
+}
+
+// Reads only an inbox row visible to the current token under the existing RLS.
+export async function readNotificationReport(id, {signal} = {}) {
+  if (typeof id !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) throw new Error('หมายเลขรายงานไม่ถูกต้อง');
+  const params = new URLSearchParams({select:'id,kind,data,created_at',id:'eq.'+id,kind:'in.(daily_report,weekly_report)',limit:'1'});
+  const rows = await request('/rest/v1/factory_notification_inbox?' + params, {signal});
+  if (!Array.isArray(rows) || rows.length !== 1 || rows[0].id !== id) throw new Error('ไม่พบรายงานนี้หรือคุณไม่มีสิทธิ์เปิดรายงาน');
+  return rows[0];
 }
 
 export function withNotificationTimeout(promise,ms=8000) {

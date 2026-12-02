@@ -24,7 +24,7 @@ function environment(hash,extra={}){
  const controller=new w.AbortController();
  let statusOpen=false;
  const scope=vm.createContext({window:w,document:w.document,Node:w.Node,location:w.location,sessionStorage:w.sessionStorage,
-  URL:w.URL,URLSearchParams,AbortController:w.AbortController,Date,Intl,Set,Map,console,setTimeout,clearTimeout,
+  URL:w.URL,URLSearchParams,AbortController:w.AbortController,Date,Intl,Set,Map,console,setTimeout,clearTimeout,queueMicrotask,
   APP_MODE:'supabase-line',getAuthContext:()=>auth,canManage:r=>['admin','executive'].includes(r),mockLiveEnabled:false,
   mountApprovedLeaveCalendar:()=>{},mountLeaveEntitlement:()=>({stop(){},setBlocked(){},unavailable(){},refresh(){}}),leaveEntitlementMonths:()=>[],
   isStatusModalOpen:()=>statusOpen,showStatusModal:()=>{statusOpen=true;return{isOpen:()=>statusOpen,update(){},close(){statusOpen=false;}};},
@@ -32,6 +32,7 @@ function environment(hash,extra={}){
  function run(file){const source=fs.readFileSync(path.join(base,file),'utf8');const names=[...source.matchAll(/export\s+(?:(?:async\s+)?function|const|let)\s+(\w+)/g)].map(match=>match[1]);Object.assign(scope,vm.runInContext('(function(){'+plain(source)+';return {'+names.join(',')+'};})()',scope,{filename:file}));}
  run('js/utils.js');scope.e=scope.escapeHtml;
  run('js/notification-destination.js');
+ run('js/notification-display.js');run('js/notification-report.js');run('js/live-updates.js');run('js/app-update-guard.js');
  const context={workspace:hash.includes('/executive/')?'executive':'employee',user:{role:'admin',groups:['ออฟฟิศ'],selectedGroup:'ออฟฟิศ'},signal:controller.signal,showToast(){}};
  return{dom,w,root,scope,context,auth,run,controller};
 }
@@ -116,4 +117,42 @@ for(const action of ['view','edit','cancel'])test('existing employee history '+a
  if(action==='edit'){assert.match(env.root.querySelector('[data-form-title]').textContent,/แก้ไข/);assert.equal(env.root.querySelector('[name=reason]').value,record.reason);}
  else {assert.ok(env.w.document.querySelector('[data-app-detail-dialog]'));assert.equal(Boolean(env.w.document.querySelector('[data-confirm-cancel]')),action==='cancel');}
  env.controller.abort();env.dom.window.close();
+});
+
+for(const kind of ['daily_report','weekly_report'])test(kind+' opens the saved period and snapshot without asking for today totals',async()=>{
+ const from=kind==='daily_report'?'2026-12-01':'2026-11-23',to=kind==='daily_report'?'2026-12-01':'2026-11-29',reads=[];
+ const env=environment('#/employee/reports?report='+leaveId,{readNotificationReport:async id=>{reads.push(id);return{id,kind,data:{from,to,report:{source:{from,to,asOf:to+'T13:50:00Z'},categories:{attendance:{records:18,present:17,late:1,absent:0}}}}};},api:{readReport:()=>assert.fail('must not request current totals')}});
+ env.run('pages/reports/index.js');await env.scope.render(env.root,env.context);
+ assert.deepEqual(reads,[leaveId]);assert.match(env.root.textContent,new RegExp(env.scope.thaiDate(from)));assert.match(env.root.textContent,/ฉบับรายงานที่บันทึกไว้/);assert.equal(env.root.querySelectorAll('[data-period]').length,0);
+ assert.equal(env.root.querySelectorAll('.report-category-card').length,1);assert.ok(env.root.querySelector('a[href="#/employee/reports"]'));
+ env.root.querySelector('[data-refresh]').click();await new Promise(setImmediate);assert.deepEqual(reads,[leaveId,leaveId]);env.dom.window.close();
+});
+
+test('report read failure shows retry and never falls back to current totals',async()=>{
+ const env=environment('#/employee/reports?report='+leaveId,{readNotificationReport:async()=>{throw new Error('ไม่พบรายงานนี้หรือคุณไม่มีสิทธิ์เปิดรายงาน');},api:{readReport:()=>assert.fail('no fallback to today')}});
+ env.run('pages/reports/index.js');await env.scope.render(env.root,env.context);assert.match(env.root.querySelector('[role=alert]').textContent,/ไม่มีสิทธิ์/);assert.ok(env.root.querySelector('[data-retry-summary]'));env.dom.window.close();
+});
+
+test('normal report page retains today/week/month controls',async()=>{
+ const reads=[],from='2026-12-02',env=environment('#/employee/reports',{api:{readReport:async period=>{reads.push(period);return{source:{from,to:from,asOf:from+'T06:00:00Z'},categories:{attendance:{records:1,present:1}}};}}});
+ env.run('pages/reports/index.js');await env.scope.render(env.root,env.context);assert.deepEqual(reads,['today']);assert.equal(env.root.querySelectorAll('[data-period]').length,3);env.root.querySelector('[data-period=week]').click();await new Promise(setImmediate);assert.deepEqual(reads,['today','week']);env.dom.window.close();
+});
+
+test('real calendar selected days and hidden staged groups protect updates',async()=>{
+ const env=environment('#/executive/calendar',{calendarApi:{readCalendar:async()=>({groups:['ออฟฟิศ','สกรีน'],entries:[]}),saveCalendarDays(){assert.fail('no writes during draft check');}}});
+ env.run('js/route-policy.js');env.run('pages/calendar/index.js');await env.scope.render(env.root,env.context);
+ assert.equal(env.scope.readAppUpdateState().dirty,false);env.root.querySelector('[data-date]').click();assert.equal(env.scope.readAppUpdateState().dirty,true);
+ env.root.querySelector('[data-stage]').dispatchEvent(new env.w.Event('submit',{bubbles:true,cancelable:true}));
+ env.root.querySelector('[data-group="สกรีน"]').click();assert.equal(env.root.querySelector('[data-save]').disabled,true);assert.equal(env.scope.readAppUpdateState().dirty,true);
+ env.controller.abort();assert.equal(env.scope.readAppUpdateState().dirty,false);env.dom.window.close();
+});
+
+test('old partial snapshots label missing counts instead of inventing zero',async()=>{
+ const env=environment('#/employee/reports?report='+leaveId,{readNotificationReport:async()=>({id:leaveId,kind:'daily_report',data:{from:'2026-12-01',to:'2026-12-01',report:{categories:{attendance:{present:18,late:2}}}}}),api:{readReport:()=>assert.fail('no fallback')}});
+ env.run('pages/reports/index.js');await env.scope.render(env.root,env.context);assert.equal(env.root.querySelector('.report-category-primary strong').textContent,'—');assert.match(env.root.textContent,/มาทำงาน18/);env.dom.window.close();
+});
+
+test('a private report response cannot paint after the route is aborted',async()=>{
+ let finish;const waiting=new Promise(resolve=>finish=resolve),env=environment('#/employee/reports?report='+leaveId,{readNotificationReport:()=>waiting});
+ env.run('pages/reports/index.js');const rendering=env.scope.render(env.root,env.context);env.controller.abort();finish({id:leaveId,kind:'daily_report',data:{from:'2026-12-01',to:'2026-12-01',report:{categories:{attendance:{present:18}}}}});await rendering;assert.equal(env.root.querySelector('.report-category-card'),null);env.dom.window.close();
 });

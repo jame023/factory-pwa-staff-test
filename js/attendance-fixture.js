@@ -1,6 +1,6 @@
-import { attendanceCalculation, monthlyOverview } from "./business-rules.js?v=1.3.419";
-import { bangkokToday } from "./utils.js?v=1.3.419";
-import { inAttendancePeriod, normalizeAttendanceQuery } from "./attendance-contract.js?v=1.3.419";
+import { attendanceCalculation, monthlyOverview } from "./business-rules.js?v=1.3.420";
+import { bangkokToday } from "./utils.js?v=1.3.420";
+import { inAttendancePeriod, normalizeAttendanceQuery } from "./attendance-contract.js?v=1.3.420";
 
 // Synthetic rows only. Time metrics use the inspected Package03 rules; monthly weights use Package10.
 export function createAttendanceFixture(input = {}, options = {}) {

@@ -1,4 +1,4 @@
-import { escapeHtml } from "../js/utils.js?v=1.3.419";
+import { escapeHtml } from "../js/utils.js?v=1.3.420";
 
 let activeConfirmation = null;
 

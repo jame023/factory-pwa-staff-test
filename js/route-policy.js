@@ -1,3 +1,4 @@
+import { notificationRouteWithTarget } from './notification-destination.js?v=1.3.420';
 // Display/navigation policy only. Data access remains enforced by Supabase RLS/RPC.
 export const canonicalGroup = value => value === 'ออฟฟิต' ? 'ออฟฟิศ' : value;
 const entries = [
@@ -103,8 +104,11 @@ export function defaultRoute(context) {
 
 // Only registered internal destinations can survive a login. Query values grant nothing.
 export function safeReturnRoute(value) {
-  if(typeof value!=='string'||!/^#?\/(?!\/)/.test(value)||/[\\%\x00-\x20]/.test(value))return null;
-  const path=normalizeRoute(value);
-  return ROUTES[path]&&!['/','/login','/login/line','/register','/register/status','/unauthorized','/account-blocked','/not-found'].includes(path)?path:null;
+  if(typeof value!=='string'||value.length>2048)return null;
+  const base=value.split('?')[0];
+  if(!/^#?\/(?!\/)/.test(base)||/[\\%\x00-\x20]/.test(base))return null;
+  const path=normalizeRoute(base);
+  if(!ROUTES[path]||['/','/login','/login/line','/register','/register/status','/unauthorized','/account-blocked','/not-found'].includes(path))return null;
+  // Only typed internal targets survive sign-in; queries never grant access.
+  return notificationRouteWithTarget(value,path).slice(1);
 }
-

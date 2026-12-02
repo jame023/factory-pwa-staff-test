@@ -1,14 +1,15 @@
-import { readNotificationTarget } from '../../js/notification-destination.js?v=1.3.419';
-import { watchChanges, mockLiveEnabled } from '../../js/live-updates.js?v=1.3.419';
-import * as calendarApi from "../../adapters/package08.js?v=1.3.419";
-import { bangkokToday, escapeHtml, thaiDate } from "../../js/utils.js?v=1.3.419";
-import { canManage } from "../../js/permissions.js?v=1.3.419";
-import { requireOnlineAction } from "../../js/offline.js?v=1.3.419";
-import { confirmAction } from "../../components/modal.js?v=1.3.419";
-import { APP_MODE } from "../../js/config.js?v=1.3.419";
-import { summarizeCalendarChanges } from "../../js/notification-client.js?v=1.3.419";
-import { getAuthContext } from '../../js/access-context.js?v=1.3.419';
-import { canonicalGroup, normalizeRoute } from '../../js/route-policy.js?v=1.3.419';
+import { registerAppUpdateProtection } from '../../js/app-update-guard.js?v=1.3.420';
+import { readNotificationTarget } from '../../js/notification-destination.js?v=1.3.420';
+import { watchChanges, mockLiveEnabled } from '../../js/live-updates.js?v=1.3.420';
+import * as calendarApi from "../../adapters/package08.js?v=1.3.420";
+import { bangkokToday, escapeHtml, thaiDate } from "../../js/utils.js?v=1.3.420";
+import { canManage } from "../../js/permissions.js?v=1.3.420";
+import { requireOnlineAction } from "../../js/offline.js?v=1.3.420";
+import { confirmAction } from "../../components/modal.js?v=1.3.420";
+import { APP_MODE } from "../../js/config.js?v=1.3.420";
+import { summarizeCalendarChanges } from "../../js/notification-client.js?v=1.3.420";
+import { getAuthContext } from '../../js/access-context.js?v=1.3.420';
+import { canonicalGroup, normalizeRoute } from '../../js/route-policy.js?v=1.3.420';
 
 const statuses = ["เต็มวัน","ครึ่งวัน","หยุด"];
 const dayTone = status => ({"เต็มวัน":"full","ครึ่งวัน":"half","หยุด":"holiday"})[status] || "";
@@ -36,6 +37,7 @@ export async function render(root,context) {
   let data, busy = false, loaded = false;
   const selected = new Set();
   const drafts = new Map();
+  registerAppUpdateProtection(root, {hasPendingChanges:()=>drafts.size>0||selected.size>0,isBusy:()=>busy,signal:context.signal});
   const key = entry => entry.group + "|" + entry.date;
   const dateFor = day => month + "-" + String(day).padStart(2,"0");
   async function read() {

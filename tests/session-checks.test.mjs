@@ -12,7 +12,7 @@ const deferred = () => { let resolve, reject; const promise = new Promise((a,b) 
 async function harness({app=false}={}) {
   let now=Date.UTC(2026,10,28), nextId=0, stored=true, expiry=now+3600000;
   const timers=new Map(), listeners=new Map(), docListeners=new Map(), storage=new Map();
-  const calls=[], events=[], modals=[], toasts=[], roots=new Map();
+  const calls=[], events=[], modals=[], toasts=[], roots=new Map(), returnStorage=new Map();
   let invalidations=0, starts=0, stops=0, beforeRoute, nextResult;
   const fixture=(extra={})=>({authenticated:true,employee_id:'employee-1',main_group:'สกรีน',groups:['สกรีน'],active:true,
     session_expiry:new Date(expiry).toISOString(),user:{id:'employee-1',role:'employee',groups:['สกรีน'],main_group:'สกรีน'},...extra});
@@ -33,7 +33,7 @@ async function harness({app=false}={}) {
   const context=vm.createContext({Date:ClockDate,console,URLSearchParams,crypto:{randomUUID:()=>`event-${++nextId}`},
     window:win,document,location,history:{replaceState(a,b,value){location.hash=value;}},
     localStorage:{getItem:key=>storage.get(key)||null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},
-    sessionStorage:{getItem:()=>null,setItem(){},removeItem(){}},
+    sessionStorage:{getItem:key=>returnStorage.get(key)||null,setItem:(key,value)=>returnStorage.set(key,value),removeItem:key=>returnStorage.delete(key)},
     setTimeout(fn,delay){const id=++nextId;timers.set(id,{at:now+delay,fn,delay});return id;},clearTimeout:id=>timers.delete(id)});
   const cache=new Map();
   function stub(id, exports) {
@@ -73,7 +73,7 @@ async function harness({app=false}={}) {
   await entry.evaluate();
   const manager=cache.get('js/session-manager.js').namespace;
   manager.listenAuthState(event=>events.push(event));
-  return {manager,entry:entry.namespace,calls,events,modals,toasts,roots,document,location,fixture,
+  return {manager,entry:entry.namespace,calls,events,modals,toasts,roots,document,location,fixture,returnStorage,restoreStoredSession:()=>{stored=true;},
     setResult:fn=>{nextResult=fn;},expire:()=>{now=expiry;},get expiry(){return expiry;},get now(){return now;},
     get invalidations(){return invalidations;},get notificationStarts(){return starts;},get notificationStops(){return stops;},
     async loadModule(id){const m=getModule(id);if(m.status==='unlinked')await m.link(link);await m.evaluate();return m.namespace;},
@@ -215,4 +215,11 @@ test('authenticated route guard keeps only validated notification targets before
     h.location.hash='#/employee/reports?leave='+id;await h.navigate();assert.ok(!h.location.hash.includes('?'));
     if(role==='employee'){h.location.hash='#/executive/leave?leave='+id;await h.navigate();assert.ok(!h.location.hash.startsWith('#/executive/leave'));assert.ok(!h.location.hash.includes('?'));}
   }
+});
+
+test('expired session restores the same notification target after a fresh sign-in',async()=>{
+ const h=await harness({app:true});h.entry.startSessionApp();await flush();await h.advance(1000);
+ const target='/employee/calendar?group='+encodeURIComponent('สกรีน')+'&date=2026-11-30';h.location.hash='#'+target;
+ await h.manager.revokeSession('session_expired');await flush();assert.equal(h.location.hash,'#/login');assert.ok([...h.returnStorage.values()].includes(target));
+ h.restoreStoredSession();h.entry.startSessionApp();await flush();await h.advance(1000);assert.equal(h.location.hash,'#'+target);assert.equal(h.returnStorage.size,0);
 });
