@@ -1,5 +1,5 @@
-import { withRequestId } from "../js/business-request.js?v=1.3.421";
-import { request } from "../js/api.js?v=1.3.421";
+import { withRequestId } from "../js/business-request.js?v=1.3.422";
+import { request } from "../js/api.js?v=1.3.422";
 export const readDeviceOverview = () => request("package01", "devices.read");
 
 // Future bridge contract follows Package 01 saveManualEntry arguments.

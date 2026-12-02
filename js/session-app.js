@@ -1,24 +1,30 @@
-import { notificationRouteWithTarget } from './notification-destination.js?v=1.3.421';
-import { normalizeRoute, safeReturnRoute } from './route-policy.js?v=1.3.421';
-import { requireAccess, getAuthContext as accessContext, resolveDefaultRoute } from './access-context.js?v=1.3.421';
-import { authProvider } from './auth.js?v=1.3.421';
-import { verifySession,refreshSession,revokeSession,listenAuthState,getAuthContext } from './session-manager.js?v=1.3.421';
-import { startRouter,stopRouter,refreshRoute,invalidateRoute,canNavigateBack,navigateBack } from './router.js?v=1.3.421';
-import { renderAppHeader } from '../components/app-header.js?v=1.3.421';
-import { renderBottomNav } from '../components/bottom-nav.js?v=1.3.421';
-import { renderLoginScreen } from '../components/login-screen.js?v=1.3.421';
-import { showStatusModal,isStatusModalOpen } from '../components/status-modal.js?v=1.3.421';
-import { showToast } from '../components/toast.js?v=1.3.421';
-import { hideActionPopup } from '../components/action-popup.js?v=1.3.421';
-import { escapeHtml } from './utils.js?v=1.3.421';
-import { startCalendarNotifications } from './notifications.js?v=1.3.421';
-import { disableDeviceNotifications, enableDeviceNotifications, readDeviceNotificationState } from './notification-client.js?v=1.3.421';
+import { notificationRouteWithTarget } from './notification-destination.js?v=1.3.422';
+import { normalizeRoute, safeReturnRoute } from './route-policy.js?v=1.3.422';
+import { requireAccess, getAuthContext as accessContext, resolveDefaultRoute } from './access-context.js?v=1.3.422';
+import { authProvider } from './auth.js?v=1.3.422';
+import { verifySession,refreshSession,revokeSession,listenAuthState,getAuthContext } from './session-manager.js?v=1.3.422';
+import { startRouter,stopRouter,refreshRoute,invalidateRoute,canNavigateBack,navigateBack } from './router.js?v=1.3.422';
+import { renderAppHeader } from '../components/app-header.js?v=1.3.422';
+import { renderBottomNav } from '../components/bottom-nav.js?v=1.3.422';
+import { renderLoginScreen } from '../components/login-screen.js?v=1.3.422';
+import { showStatusModal,isStatusModalOpen } from '../components/status-modal.js?v=1.3.422';
+import { showToast } from '../components/toast.js?v=1.3.422';
+import { hideActionPopup } from '../components/action-popup.js?v=1.3.422';
+import { escapeHtml } from './utils.js?v=1.3.422';
+import { startCalendarNotifications } from './notifications.js?v=1.3.422';
+import { disableDeviceNotifications, enableDeviceNotifications, readDeviceNotificationState } from './notification-client.js?v=1.3.422';
 
 const page=document.getElementById('page-root'),header=document.getElementById('header-root'),nav=document.getElementById('nav-root'),loading=document.getElementById('page-loading');
 let modal,session,stopNotifications,timer,working=false,started=false,applicantMounted=false;
 let booting=null,permissionsRefresh;
+let headerUserIdentity=null;
 let headerNotificationButton=null,headerNotificationState=null,headerNotificationBusy=false,headerNotificationRead=0;
 const RETURN_KEY='factory-pwa-return-route-v33';
+
+function clearHeader() {
+  headerUserIdentity=null;headerNotificationButton=null;headerNotificationState=null;headerNotificationRead++;
+  header.replaceChildren();
+}
 
 function paintHeaderNotificationToggle() {
   const button=headerNotificationButton;
@@ -118,7 +124,7 @@ function refreshAfterPermissionChange(){
 function loginScreen(reason='') {
   reason=({logout:'ออกจากระบบแล้ว กรุณายืนยัน LINE ใหม่',session_expired:'Session หมดอายุ ต้องยืนยัน LINE ใหม่',inactive:'บัญชีถูกระงับ กรุณาติดต่อ Admin',not_found:'ไม่พบบัญชีพนักงาน กรุณายืนยัน LINE ใหม่',invalid_identity:'ข้อมูลตัวตนไม่ตรงกัน ต้องยืนยัน LINE ใหม่',permissions_changed:'สิทธิ์ถูกเปลี่ยน กรุณายืนยัน LINE ใหม่',data_conflict:'ข้อมูลสิทธิ์ไม่สอดคล้อง กรุณาติดต่อ Admin'})[reason]||reason;
   stopRouter();stopCalendarWatch();session=null;started=false;applicantMounted=false;
-  header.replaceChildren();nav.replaceChildren();
+  clearHeader();nav.replaceChildren();
   const publicPath=location.hash.replace(/^#/, '');
   if(!['','/','/login','/login/line','/register','/register/status','/unauthorized','/account-blocked','/not-found'].includes(publicPath))history.replaceState(null,'','#/login');
   const publicMessage=publicPath==='/account-blocked'?'บัญชีถูกระงับ':publicPath==='/unauthorized'?'ไม่มีสิทธิ์เข้าหน้านี้':publicPath==='/not-found'?'ไม่พบหน้าที่ต้องการ':'';
@@ -140,13 +146,23 @@ function chrome() {
   const workspaceLabel=path.startsWith('/admin')?'Admin':path.startsWith('/executive')?'ผู้บริหาร':(accessContext().selected_workspace||accessContext().selected_group);
   const homeRoute=accessContext()?.role==='admin'?'admin':'home';
   const currentRoute=normalizeRoute(location.hash).slice(1);
-  header.innerHTML=renderAppHeader({...session.user,workspaceLabel},{canGoBack:canNavigateBack()});nav.innerHTML=renderBottomNav(currentRoute,homeRoute);bindHeaderNotificationToggle();
-  header.querySelector('[data-auth-logout]')?.setAttribute('data-action-feedback','false');
-  header.querySelector('[data-auth-logout]')?.addEventListener('click',logout);
+  const identity=String(session.user.id)+'|'+String(session.user.role);
+  const reuseHeader=identity===headerUserIdentity&&header.querySelector('[data-device-notification-toggle]');
+  if(reuseHeader) {
+    const workspace=header.querySelector('[data-workspace-label]');
+    if(workspace)workspace.textContent=workspaceLabel||'ยังไม่ได้เลือก';
+  } else {
+    header.innerHTML=renderAppHeader({...session.user,workspaceLabel},{canGoBack:canNavigateBack()});
+    headerUserIdentity=identity;
+    bindHeaderNotificationToggle();
+    header.querySelector('[data-auth-logout]')?.setAttribute('data-action-feedback','false');
+    header.querySelector('[data-auth-logout]')?.addEventListener('click',logout);
+  }
+  nav.innerHTML=renderBottomNav(currentRoute,homeRoute);
 
 }
 async function logout() {
-  if(working||isStatusModalOpen())return;working=true;takeReturn();stopRouter();started=false;session=null;header.replaceChildren();nav.replaceChildren();mask(true);
+  if(working||isStatusModalOpen())return;working=true;takeReturn();stopRouter();started=false;session=null;clearHeader();nav.replaceChildren();mask(true);
   modal=showStatusModal({message:'กำลังออกจากระบบ',tone:'working'});
   let message='ออกจากระบบสำเร็จ';
   try{await revokeSession('logout');}catch{message='ออกจากระบบในเครื่องแล้ว แต่ยังยืนยันการตัด Session ที่ Server ไม่สำเร็จ';}
@@ -172,7 +188,7 @@ async function routeGuard({signal}={}) {
 }
 function unavailable() {
   stopRouter();started=false;applicantMounted=false;session=null;
-  header.replaceChildren();nav.replaceChildren();
+  clearHeader();nav.replaceChildren();
   page.innerHTML='<section class="ui-access-state card"><h1>ไม่สามารถตรวจสอบสิทธิ์ได้</h1><p>กรุณาตรวจสอบการเชื่อมต่อ แล้วลองใหม่ ข้อมูลที่ต้องมีสิทธิ์ถูกหยุดไว้ชั่วคราว</p><button class="button button-primary" data-access-retry>ลองใหม่</button><button class="button" data-access-logout>ออกจากระบบ</button></section>';
   mask(false);
   page.querySelector('[data-access-retry]').onclick=()=>void boot();
@@ -193,7 +209,7 @@ listenAuthState(event=>{
     session=event.context;if(!document.hidden)mask(false);
     if(event.changed){
       stopCalendarWatch();
-      invalidateRoute();header.replaceChildren();nav.replaceChildren();mask(true);
+      invalidateRoute();clearHeader();nav.replaceChildren();mask(true);
       showToast('สิทธิ์ของคุณมีการเปลี่ยนแปลง กำลังตรวจหน้าที่เข้าได้');
       refreshAfterPermissionChange();
     }
@@ -238,7 +254,7 @@ async function bootOnce() {
     if(!session)return;
     if(session.applicant) {
       stopRouter();started=false;
-      applicantMounted=true;const {mountRegistration}=await import('../pages/registration/index.js?v=1.3.421');
+      applicantMounted=true;const {mountRegistration}=await import('../pages/registration/index.js?v=1.3.422');
       if(!session?.applicant||!applicantMounted)return;
       const registrationRoot=document.createElement('div');page.replaceChildren(registrationRoot);
       await mountRegistration(registrationRoot,{logout});

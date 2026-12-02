@@ -1,43 +1,43 @@
-import { routeDecision, normalizeRoute, routeBackTarget, groupRoute } from './route-policy.js?v=1.3.421';
-import { getAuthContext as accessContext } from './access-context.js?v=1.3.421';
-import { APP_MODE, READ_ONLY_ROUTES } from "./config.js?v=1.3.421";
-import { resolveWorkspaceRoute, canAccessModule } from "./permissions.js?v=1.3.421";
-import { watchChanges, pageBusy, preservePageDraft, mockLiveEnabled } from './live-updates.js?v=1.3.421';
-import { showActionPopup } from '../components/action-popup.js?v=1.3.421';
-import { isStatusModalOpen } from '../components/status-modal.js?v=1.3.421';
-import { installDetailDisclosureDialogs } from '../components/detail-dialog.js?v=1.3.421';
+import { routeDecision, normalizeRoute, routeBackTarget, groupRoute } from './route-policy.js?v=1.3.422';
+import { getAuthContext as accessContext } from './access-context.js?v=1.3.422';
+import { APP_MODE, READ_ONLY_ROUTES } from "./config.js?v=1.3.422";
+import { resolveWorkspaceRoute, canAccessModule } from "./permissions.js?v=1.3.422";
+import { watchChanges, pageBusy, preservePageDraft, mockLiveEnabled } from './live-updates.js?v=1.3.422';
+import { showActionPopup } from '../components/action-popup.js?v=1.3.422';
+import { isStatusModalOpen } from '../components/status-modal.js?v=1.3.422';
+import { installDetailDisclosureDialogs } from '../components/detail-dialog.js?v=1.3.422';
 const routes = {
-  home: () => import("../pages/home/index.js?v=1.3.421"),
-  attendance: () => APP_MODE === 'mock' || APP_MODE === 'development' ? import("../pages/attendance/legacy.js?v=1.3.421") : import("../pages/attendance/index.js?v=1.3.421"),
-  "work-session": () => import("../pages/work-session/index.js?v=1.3.421"),
-  "production-work": () => import("../pages/work-session/production-combined.js?v=1.3.421"),
-  leave: () => APP_MODE === 'mock' || APP_MODE === 'development' ? import("../pages/leave/legacy.js?v=1.3.421") : import("../pages/leave/index.js?v=1.3.421"),
-  calendar: () => import("../pages/calendar/index.js?v=1.3.421"),
-  delivery: () => import("../pages/delivery/index.js?v=1.3.421"),
-  "delivery-combined": () => import("../pages/delivery/combined.js?v=1.3.421"),
-  "delivery-home": () => import("../pages/access/index.js?v=1.3.421"),
-  production: () => import("../pages/production/index.js?v=1.3.421"),
-  "production-record": () => import("../pages/production-record/index.js?v=1.3.421"),
-  "production-report": () => import("../pages/production-report/index.js?v=1.3.421"),
-  "production-data": () => import("../pages/work-session/production-data.js?v=1.3.421"),
-  "screen-data": () => import("../pages/work-session/screen-data.js?v=1.3.421"),
-  "screen-combined": () => import("../pages/work-session/screen-combined.js?v=1.3.421"),
-  ot: () => APP_MODE === 'mock' || APP_MODE === 'development' ? import("../pages/ot/legacy.js?v=1.3.421") : import("../pages/ot/index.js?v=1.3.421"),
-  reports: () => import("../pages/reports/index.js?v=1.3.421"),
-  notifications: () => import("../pages/notifications/index.js?v=1.3.421"),
-  "ot-report": () => import("../pages/ot/report.js?v=1.3.421"),
-  "reports-menu": () => import("../pages/reports/menu.js?v=1.3.421"),
-  'admin-system-status': () => import('../pages/admin/system-status.js?v=1.3.421'),
-  admin: () => import("../pages/admin/index.js?v=1.3.421"),
-  "admin-registrations": () => import("../pages/admin/registrations.js?v=1.3.421"),
-  "admin-employees": () => import("../pages/admin/employees.js?v=1.3.421"),
-  "admin-groups": () => import("../pages/admin/groups.js?v=1.3.421"),
-  "admin-machines": () => import("../pages/admin/machines.js?v=1.3.421"),
-  "admin-item-names": () => import("../pages/admin/item-names.js?v=1.3.421")
+  home: () => import("../pages/home/index.js?v=1.3.422"),
+  attendance: () => APP_MODE === 'mock' || APP_MODE === 'development' ? import("../pages/attendance/legacy.js?v=1.3.422") : import("../pages/attendance/index.js?v=1.3.422"),
+  "work-session": () => import("../pages/work-session/index.js?v=1.3.422"),
+  "production-work": () => import("../pages/work-session/production-combined.js?v=1.3.422"),
+  leave: () => APP_MODE === 'mock' || APP_MODE === 'development' ? import("../pages/leave/legacy.js?v=1.3.422") : import("../pages/leave/index.js?v=1.3.422"),
+  calendar: () => import("../pages/calendar/index.js?v=1.3.422"),
+  delivery: () => import("../pages/delivery/index.js?v=1.3.422"),
+  "delivery-combined": () => import("../pages/delivery/combined.js?v=1.3.422"),
+  "delivery-home": () => import("../pages/access/index.js?v=1.3.422"),
+  production: () => import("../pages/production/index.js?v=1.3.422"),
+  "production-record": () => import("../pages/production-record/index.js?v=1.3.422"),
+  "production-report": () => import("../pages/production-report/index.js?v=1.3.422"),
+  "production-data": () => import("../pages/work-session/production-data.js?v=1.3.422"),
+  "screen-data": () => import("../pages/work-session/screen-data.js?v=1.3.422"),
+  "screen-combined": () => import("../pages/work-session/screen-combined.js?v=1.3.422"),
+  ot: () => APP_MODE === 'mock' || APP_MODE === 'development' ? import("../pages/ot/legacy.js?v=1.3.422") : import("../pages/ot/index.js?v=1.3.422"),
+  reports: () => import("../pages/reports/index.js?v=1.3.422"),
+  notifications: () => import("../pages/notifications/index.js?v=1.3.422"),
+  "ot-report": () => import("../pages/ot/report.js?v=1.3.422"),
+  "reports-menu": () => import("../pages/reports/menu.js?v=1.3.422"),
+  'admin-system-status': () => import('../pages/admin/system-status.js?v=1.3.422'),
+  admin: () => import("../pages/admin/index.js?v=1.3.422"),
+  "admin-registrations": () => import("../pages/admin/registrations.js?v=1.3.422"),
+  "admin-employees": () => import("../pages/admin/employees.js?v=1.3.422"),
+  "admin-groups": () => import("../pages/admin/groups.js?v=1.3.422"),
+  "admin-machines": () => import("../pages/admin/machines.js?v=1.3.422"),
+  "admin-item-names": () => import("../pages/admin/item-names.js?v=1.3.422")
 };
 routes.employee = routes.home;
 routes.executive = routes.home;
-routes['access-shell']=()=>import('../pages/access/index.js?v=1.3.421');
+routes['access-shell']=()=>import('../pages/access/index.js?v=1.3.422');
 const access = {
   'access-shell':['employee','executive','admin'],
   home: ["employee", "executive", "admin"],

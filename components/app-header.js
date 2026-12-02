@@ -1,7 +1,7 @@
-import { APP_MODE, APP_NAME, ROLE_LABELS } from "../js/config.js?v=1.3.421";
-import { escapeHtml } from "../js/utils.js?v=1.3.421";
-import { notificationBellMarkup } from '../js/notification-badge.js?v=1.3.421';
-import { iconMarkup } from '../js/ui-icons.js?v=1.3.421';
+import { APP_MODE, APP_NAME, ROLE_LABELS } from "../js/config.js?v=1.3.422";
+import { escapeHtml } from "../js/utils.js?v=1.3.422";
+import { notificationBellMarkup } from '../js/notification-badge.js?v=1.3.422';
+import { iconMarkup } from '../js/ui-icons.js?v=1.3.422';
 
 export function renderAppHeader(user) {
   return '<div class="app-header"><div class="header-inner sip-header-layout">' +
@@ -13,7 +13,7 @@ export function renderAppHeader(user) {
     '</div>' +
     '<div class="header-tools">' +
       '<div class="header-context">' +
-        (APP_MODE === 'supabase-line' ? '<span class="workspace-switch" aria-label="พื้นที่ปัจจุบัน">พื้นที่: '+escapeHtml(user.workspaceLabel||'ยังไม่ได้เลือก')+'</span>' : '') +
+        (APP_MODE === 'supabase-line' ? '<span class="workspace-switch" aria-label="พื้นที่ปัจจุบัน">พื้นที่: <span data-workspace-label>'+escapeHtml(user.workspaceLabel||'ยังไม่ได้เลือก')+'</span></span>' : '') +
         '<span class="mode-pill">' + (APP_MODE === "mock" ? "DEV MOCK" : APP_MODE === "development" ? "LOCAL API" : "LINE") + '</span>' +
         '<span class="badge badge-info" aria-label="บทบาทที่ได้รับ">' + escapeHtml(ROLE_LABELS[user.role]) + '</span>' +
         (APP_MODE === "mock" && user.groups?.length ? '<span class="badge badge-info" aria-label="กลุ่มจำลอง">' + escapeHtml(user.groups.join(" / ")) + '</span>' : '') +

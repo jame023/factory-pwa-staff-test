@@ -6,14 +6,14 @@ import path from 'node:path';
 
 // Real session-manager/access-context/session-app code; replace only browser,
 // Auth, storage, router rendering and notification transport boundaries.
-const root = path.resolve(import.meta.dirname, '..');
+const root = process.env.SIP_SOURCE_ROOT || path.resolve(import.meta.dirname, '..');
 const flush = async () => { for (let i = 0; i < 8; i++) await new Promise(setImmediate); };
 const deferred = () => { let resolve, reject; const promise = new Promise((a,b) => { resolve=a; reject=b; }); return {promise,resolve,reject}; };
 async function harness({app=false}={}) {
   let now=Date.UTC(2026,10,28), nextId=0, stored=true, expiry=now+3600000;
   const timers=new Map(), listeners=new Map(), docListeners=new Map(), storage=new Map();
   const calls=[], loginCalls=[], events=[], modals=[], toasts=[], roots=new Map(), returnStorage=new Map();
-  let invalidations=0, starts=0, stops=0, beforeRoute, nextResult;
+  let invalidations=0, starts=0, stops=0, notificationReads=0, headerRenders=0, beforeRoute, nextResult;
   const fixture=(extra={})=>({authenticated:true,employee_id:'employee-1',main_group:'สกรีน',groups:['สกรีน'],active:true,
     session_expiry:new Date(expiry).toISOString(),user:{id:'employee-1',role:'employee',groups:['สกรีน'],main_group:'สกรีน'},...extra});
   const provider={async getSession(options={}) {
@@ -24,9 +24,24 @@ async function harness({app=false}={}) {
   }, async login(options) {loginCalls.push(options);}};
   const element=()=>({hidden:false,inert:false,innerHTML:'',isConnected:true,
     replaceChildren(){this.innerHTML='';},querySelector(selector){return /data-access-(retry|logout)/.test(selector)?element():null;},querySelectorAll(){return [];},addEventListener(){}});
+  const header=element();
+  const logoutButton={setAttribute(){},addEventListener(){}};
+  header.button=null;header.workspace=null;
+  header.querySelector=selector=>selector==='[data-device-notification-toggle]'?header.button
+    :selector==='[data-workspace-label]'?header.workspace:selector==='[data-auth-logout]'?logoutButton:null;
+  header.replaceChildren=()=>{if(header.button)header.button.isConnected=false;header.button=null;header.workspace=null;header._html='';};
+  Object.defineProperty(header,'innerHTML',{get(){return this._html||'';},set(value){
+    this._html=value;headerRenders++;if(this.button)this.button.isConnected=false;
+    const attributes=new Map();const label={textContent:'กำลังโหลด'};
+    this.button={isConnected:true,disabled:true,dataset:{},title:'',setAttribute:(key,next)=>attributes.set(key,next),
+      getAttribute:key=>attributes.get(key),querySelector:selector=>selector==='[data-device-notification-state]'?label:null,
+      addEventListener(type,listener){if(type==='click')this.click=listener;}};
+    this.workspace={textContent:(/<span data-workspace-label>(.*?)<\/span>/.exec(value)||[])[1]||''};
+  }});
+  roots.set('header-root',header);
   const on=(map,type,fn)=>{const set=map.get(type)||new Set();set.add(fn);map.set(type,set);};
   const win={addEventListener:(type,fn)=>on(listeners,type,fn),dispatchEvent:event=>{for(const fn of listeners.get(event.type)||[])fn(event);}};
-  const document={hidden:false,getElementById(id){if(!roots.has(id))roots.set(id,element());return roots.get(id);},
+  const document={hidden:false,getElementById(id){if(id==='header-root')return header;if(!roots.has(id))roots.set(id,element());return roots.get(id);},
     addEventListener:(type,fn)=>on(docListeners,type,fn),createElement:element};
   class ClockDate extends Date { static now(){return now;} }
   const location={hash:'#/employee/screen'};
@@ -41,12 +56,13 @@ async function harness({app=false}={}) {
   }
   const stubs={
     'js/auth.js':{authProvider:provider,clearSupabaseSession:async()=>{stored=false;},getSupabaseLineAccessToken:()=> 'test-token'},
-    'js/config.js':{APP_MODE:'supabase-line',SUPABASE_URL:'https://example.invalid',SUPABASE_PUBLISHABLE_KEY:'test-key',SUPABASE_LINE_PROVIDER:'test-provider'},
+    'js/config.js':{APP_MODE:'supabase-line',APP_NAME:'Factory SIP',ROLE_LABELS:{employee:'พนักงาน',admin:'Admin'},SUPABASE_URL:'https://example.invalid',SUPABASE_PUBLISHABLE_KEY:'test-key',SUPABASE_LINE_PROVIDER:'test-provider'},
     'js/pkce-oauth.js':{startPkceOAuth(){},completePkceOAuth(){}},
     'js/session-vault.js':{loadSession:async()=>stored?{expires_at:expiry/1000}:null},
     'js/router.js':{startRouter:async options=>{beforeRoute=options.beforeRoute;await renderRoute();},stopRouter(){},
       refreshRoute:()=>renderRoute(),invalidateRoute(){invalidations++;document.getElementById('page-root').replaceChildren();},canNavigateBack:()=>false,navigateBack(){}},
-    'components/app-header.js':{renderAppHeader:()=>'<header>header</header>'},
+    'js/notification-badge.js':{notificationBellMarkup:()=>''},
+    'js/ui-icons.js':{iconMarkup:()=>''},
     'components/bottom-nav.js':{renderBottomNav:()=>'<nav>nav</nav>'},
     'components/login-screen.js':{renderLoginScreen:reason=>'login:'+reason},
     'components/status-modal.js':{showStatusModal(options){const active=modals.find(m=>m.open);if(active)return active;const modal={options,open:true,isOpen(){return this.open;},update(next){this.options=next;},close(){this.open=false;}};modals.push(modal);return modal;},
@@ -54,7 +70,7 @@ async function harness({app=false}={}) {
     'components/toast.js':{showToast:message=>toasts.push(message)},
     'components/action-popup.js':{hideActionPopup(){}},
     'js/notifications.js':{startCalendarNotifications(){starts++;return ()=>{stops++;};}},
-    'js/notification-client.js':{disableDeviceNotifications(){},enableDeviceNotifications(){},readDeviceNotificationState(){}},
+    'js/notification-client.js':{disableDeviceNotifications(){},enableDeviceNotifications(){},async readDeviceNotificationState(){notificationReads++;return {supported:true,enabled:true,permission:'granted'};}},
     'js/utils.js':{escapeHtml:s=>s}
   };
   async function renderRoute(){
@@ -73,7 +89,7 @@ async function harness({app=false}={}) {
   await entry.evaluate();
   const manager=cache.get('js/session-manager.js').namespace;
   manager.listenAuthState(event=>events.push(event));
-  return {manager,entry:entry.namespace,calls,loginCalls,events,modals,toasts,roots,document,location,fixture,returnStorage,restoreStoredSession:()=>{stored=true;},
+  return {manager,entry:entry.namespace,calls,loginCalls,events,modals,toasts,roots,document,location,fixture,returnStorage,header,get notificationReads(){return notificationReads;},get headerRenders(){return headerRenders;},restoreStoredSession:()=>{stored=true;},
     setResult:fn=>{nextResult=fn;},expire:()=>{now=expiry;},get expiry(){return expiry;},get now(){return now;},
     get invalidations(){return invalidations;},get notificationStarts(){return starts;},get notificationStops(){return stops;},
     async loadModule(id){const m=getModule(id);if(m.status==='unlinked')await m.link(link);await m.evaluate();return m.namespace;},
@@ -242,4 +258,16 @@ test('manual login action requests a LINE flow without auto login while the norm
   standard.document.getElementById('page-root').querySelectorAll=()=>standardButtons;
   standard.setResult(()=>null);standard.entry.startSessionApp();await flush();standardButtons[0].click();await flush();
   assert.equal(standard.loginCalls[0]?.disableAutoLogin,false);
+});
+
+test('page changes preserve the enabled device notification switch without reloading its state',async()=>{
+  const h=await harness({app:true});h.entry.startSessionApp();await flush();
+  assert.equal(h.notificationReads,1);assert.equal(h.headerRenders,1);
+  assert.equal(h.header.button.getAttribute('aria-checked'),'true');
+  const originalButton=h.header.button;
+  h.location.hash='#/employee/leave';await h.navigate();await flush();
+  assert.equal(h.headerRenders,1);
+  assert.equal(h.notificationReads,1);
+  assert.equal(h.header.button,originalButton);
+  assert.equal(h.header.button.getAttribute('aria-checked'),'true');
 });

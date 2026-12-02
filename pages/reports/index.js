@@ -1,8 +1,8 @@
-import { readNotificationTarget } from '../../js/notification-destination.js?v=1.3.421';
-import { readNotificationReport } from '../../js/notification-client.js?v=1.3.421';
-import { notificationReport } from '../../js/notification-report.js?v=1.3.421';
-import * as api from '../../adapters/package06.js?v=1.3.421';
-import { escapeHtml as e, thaiDate } from '../../js/utils.js?v=1.3.421';
+import { readNotificationTarget } from '../../js/notification-destination.js?v=1.3.422';
+import { readNotificationReport } from '../../js/notification-client.js?v=1.3.422';
+import { notificationReport } from '../../js/notification-report.js?v=1.3.422';
+import * as api from '../../adapters/package06.js?v=1.3.422';
+import { escapeHtml as e, thaiDate } from '../../js/utils.js?v=1.3.422';
 
 const periods=[['today','วันนี้'],['week','สัปดาห์นี้'],['month','เดือนนี้']];
 const numeric=value=>typeof value==='number'?value:typeof value==='string'&&value.trim()?Number(value):NaN;
