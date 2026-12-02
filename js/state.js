@@ -1,6 +1,6 @@
-import { MOCK_STORAGE_KEY, MOCK_USERS } from "./config.js?v=1.3.417";
-import { normalizeRole, normalizeGroup } from "./permissions.js?v=1.3.417";
-import { bangkokToday } from "./utils.js?v=1.3.417";
+import { MOCK_STORAGE_KEY, MOCK_USERS } from "./config.js?v=1.3.418";
+import { normalizeRole, normalizeGroup } from "./permissions.js?v=1.3.418";
+import { bangkokToday } from "./utils.js?v=1.3.418";
 
 const makeInitialState = () => ({
   employees: MOCK_USERS.map(user => ({ ...user, group: "ออฟฟิต", active: true })),

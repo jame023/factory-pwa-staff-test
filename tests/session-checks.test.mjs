@@ -196,3 +196,23 @@ test('logout cancels a deferred rights-change route refresh',async()=>{
   assert.equal(h.calls.length,calls);assert.equal(h.manager.getAuthContext(),null);
   assert.ok(h.roots.get('page-root').innerHTML.includes('login:'));
 });
+
+test('authenticated route guard keeps only validated notification targets before page rendering',async()=>{
+  const id='00000000-0000-4000-8000-000000000001';
+  for(const role of ['employee','executive','admin']){
+    const h=await harness({app:true});
+    h.setResult(()=>h.fixture({user:{id:'employee-1',role,groups:['สกรีน']}}));
+    h.entry.startSessionApp();await flush();await h.advance(1000);
+    const workspace=role==='employee'?'employee':'executive';
+    h.location.hash='#/'+workspace+'/leave?leave='+id+'&extra=discard';await h.navigate();
+    assert.equal(h.location.hash,'#/'+workspace+'/leave?leave='+id);
+    h.location.hash='#/'+workspace+'/calendar?group='+encodeURIComponent('สกรีน')+'&date=2026-11-30&extra=discard';await h.navigate();
+    const params=new URLSearchParams(h.location.hash.split('?')[1]);
+    assert.equal(params.get('group'),'สกรีน');assert.equal(params.get('date'),'2026-11-30');assert.equal(params.get('extra'),null);
+    h.location.hash='#/'+workspace+'/calendar?date=2026-02-30&group=unknown';await h.navigate();
+    assert.equal(h.location.hash,'#/'+workspace+'/calendar');
+    h.location.hash='#/'+workspace+'/leave?leave=bad';await h.navigate();assert.equal(h.location.hash,'#/'+workspace+'/leave');
+    h.location.hash='#/employee/reports?leave='+id;await h.navigate();assert.ok(!h.location.hash.includes('?'));
+    if(role==='employee'){h.location.hash='#/executive/leave?leave='+id;await h.navigate();assert.ok(!h.location.hash.startsWith('#/executive/leave'));assert.ok(!h.location.hash.includes('?'));}
+  }
+});

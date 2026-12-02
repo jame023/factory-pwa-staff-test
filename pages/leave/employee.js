@@ -1,22 +1,23 @@
-import * as api from '../../adapters/package09.js?v=1.3.417';
-import {enumerateLeaveDates,storedLeaveItems,isLeaveSubmissionOpen,LEAVE_WINDOW_MESSAGE} from '../../js/leave-rules.js?v=1.3.417';
-import {prepareLeavePhoto} from '../../js/leave-images.js?v=1.3.417';
-import {escapeHtml as e,thaiDate} from '../../js/utils.js?v=1.3.417';
-import {showStatusModal,isStatusModalOpen} from '../../components/status-modal.js?v=1.3.417';
-import {confirmAction} from '../../components/modal.js?v=1.3.417';
-import {mountApprovedLeaveCalendar} from './approved-calendar.js?v=1.3.417';
-import {openDetailDialog} from '../../components/detail-dialog.js?v=1.3.417';
-import {mountLeaveEntitlement,leaveEntitlementMonths} from '../../js/leave-entitlement.js?v=1.3.417';
+import { readNotificationTarget } from '../../js/notification-destination.js?v=1.3.418';
+import * as api from '../../adapters/package09.js?v=1.3.418';
+import {enumerateLeaveDates,storedLeaveItems,isLeaveSubmissionOpen,LEAVE_WINDOW_MESSAGE} from '../../js/leave-rules.js?v=1.3.418';
+import {prepareLeavePhoto} from '../../js/leave-images.js?v=1.3.418';
+import {escapeHtml as e,thaiDate} from '../../js/utils.js?v=1.3.418';
+import {showStatusModal,isStatusModalOpen} from '../../components/status-modal.js?v=1.3.418';
+import {confirmAction} from '../../components/modal.js?v=1.3.418';
+import {mountApprovedLeaveCalendar} from './approved-calendar.js?v=1.3.418';
+import {openDetailDialog} from '../../components/detail-dialog.js?v=1.3.418';
+import {mountLeaveEntitlement,leaveEntitlementMonths} from '../../js/leave-entitlement.js?v=1.3.418';
 const statusText=status=>({pending:'รอตรวจสอบ',approved:'อนุมัติแล้ว',rejected:'ไม่อนุมัติ',cancelled:'ยกเลิกแล้ว'}[status]||status);
 
 export async function renderEmployeeLeave(root,context) {
   root._leaveEntitlement?.stop();
   const generation=(root._leaveGeneration||0)+1;root._leaveGeneration=generation;
   const alive=()=>!context.signal?.aborted&&root._leaveGeneration===generation;
-  let modal,previewUrls=[],imageExpiry,busy=false,processing=false,editing=null,files=[],retained=[],attempt={},rows=[],options,unresolvedCancel=false,recoveryBlocked=false;
+  let modal,activeDetailModal,previewUrls=[],imageExpiry,busy=false,processing=false,editing=null,files=[],retained=[],attempt={},rows=[],options,unresolvedCancel=false,recoveryBlocked=false;
   let historyMeta={has_more:false,total:0},historyRequest=0,historyStatus="all",historyFrom="",historyTo="",historyDateBasis="leave";
   const revoke=()=>{previewUrls.forEach(URL.revokeObjectURL);previewUrls=[];};
-  context.signal?.addEventListener('abort',()=>{revoke();clearTimeout(imageExpiry);modal?.close();},{once:true});
+  context.signal?.addEventListener('abort',()=>{revoke();clearTimeout(imageExpiry);modal?.close();activeDetailModal?.close();},{once:true});
   const status=(message,tone='working',detail='')=>{
     if(!alive())return null;
     const state={title:tone==='error'?'ดำเนินการไม่สำเร็จ':'คำขอลา',message,tone,detail,...(tone==='working'?{}:{close:()=>modal?.close()})};
@@ -212,21 +213,21 @@ async function loadHistory(resetPage=true) {
     try{if(recoveryBlocked||attempt.unknown||unresolvedCancel){modal?.close();await renderEmployeeLeave(root,context);return;}await loadHistory(true);if(alive()){refreshEntitlement(true);modal?.close();}}
     catch(error){if(alive())status(error.message,'error');}finally{busy=false;if(alive())lock(false);}
   };
-  root.querySelector('[data-history]').addEventListener('click',async event=>{
-    const button=event.target.closest('[data-view],[data-edit],[data-cancel]');if(!button||busy||processing||attempt.unknown||isStatusModalOpen())return;
+  async function openLeaveDetails(id,action='view',button=null){
+    if(!id||busy||processing||attempt.unknown||isStatusModalOpen())return;
     busy=true;lock(true);status('กำลังโหลดรายละเอียดคำขอ');
     try {
-      const id=button.dataset.view||button.dataset.edit||button.dataset.cancel;const row=await api.readLeaveDetail(id);if(!alive())return;
-      if(button.dataset.cancel&&!canCancelOwner(row))throw new Error('ยกเลิกได้ถึงวันสิ้นสุดการลาเท่านั้น');
-      if(button.dataset.edit) {
+      const row=await api.readLeaveDetail(id);if(!alive())return;
+      if(action==='cancel'&&!canCancelOwner(row))throw new Error('ยกเลิกได้ถึงวันสิ้นสุดการลาเท่านั้น');
+      if(action==='edit') {
         if(row.status!=='pending')throw new Error('คำขอไม่ได้อยู่ในสถานะ pending แล้ว กรุณารีเฟรช');
         editing=row;files=[];retained=[...row.attachments];attempt={};
         form.elements.type.value=row.type;form.elements.startDate.value=row.startDate;form.elements.endDate.value=row.endDate;form.elements.reason.value=row.reason;
         drawDays(row.requestedDates||storedLeaveItems(row));drawPhotos();root.querySelector('[data-form-title]').textContent='แก้ไขคำขอลา pending';submit.textContent='บันทึกการแก้ไข';form.querySelector('[data-stop-edit]').hidden=false;modal?.close();form.scrollIntoView({block:'start'});return;
       }
-      let photos=[];if(row.attachments.length&&!button.dataset.cancel){status('กำลังเปิดรูปแนบตามสิทธิ์');photos=await api.readLeaveImages(id);if(!alive())return;}
-      modal?.close();clearTimeout(imageExpiry);const detailModal=openDetailDialog({title:'รายละเอียดคำขอลา',subtitle:`${row.employee} • ${row.type} • ${statusText(row.status)}`,returnFocus:button,content:`<section class="detail-section"><h3>วันที่ลา</h3><div class="leave-dates">${storedLeaveItems(row).map(d=>`<div class="leave-date-row"><strong>${e(thaiDate(d.date))}</strong><span>${e(d.label)}</span></div>`).join('')}</div><p>รวม ${e(row.totalDays??'—')} วัน</p></section><section class="detail-section"><h3>เหตุผล</h3><p class="leave-reason">${e(row.reason)}</p></section>${row.reviewedBy?`<p>ผู้ตรวจสอบ: ${e(row.reviewedBy)} • ${e(row.reviewedAt||'')}</p>`:''}${row.rejectionReason?`<p>เหตุผลไม่อนุมัติ: ${e(row.rejectionReason)}</p>`:''}${row.cancellationReason?`<p>เหตุผลยกเลิก: ${e(row.cancellationReason)}</p>`:''}<p>หมายเลขคำขอ: ${e(row.requestId||row.id)}</p><section class="detail-section"><h3>รูปแนบ (${photos.length})</h3><div class="ot-photo-grid" data-private-images>${photos.map(p=>`<figure class="ot-photo-card"><img src="${e(p.url)}" alt="${e(p.name)}"><figcaption>${e(p.name)}</figcaption></figure>`).join('')||'<p class="small-muted">ไม่มีรูปแนบ</p>'}</div></section>${button.dataset.cancel?'<section class="detail-section"><h3>ยกเลิกคำขอ</h3><label class="field">เหตุผลยกเลิก<textarea maxlength="500" data-cancel-reason></textarea></label><button type="button" class="button button-danger" data-confirm-cancel>ยืนยันยกเลิกคำขอ</button></section>':''}`});
-      const box=detailModal.dialog;
+      let photos=[];if(row.attachments.length&&action!=='cancel'){status('กำลังเปิดรูปแนบตามสิทธิ์');photos=await api.readLeaveImages(id);if(!alive())return;}
+      modal?.close();clearTimeout(imageExpiry);const detailModal=openDetailDialog({title:'รายละเอียดคำขอลา',subtitle:`${row.employee} • ${row.type} • ${statusText(row.status)}`,returnFocus:button,content:`<section class="detail-section"><h3>วันที่ลา</h3><div class="leave-dates">${storedLeaveItems(row).map(d=>`<div class="leave-date-row"><strong>${e(thaiDate(d.date))}</strong><span>${e(d.label)}</span></div>`).join('')}</div><p>รวม ${e(row.totalDays??'—')} วัน</p></section><section class="detail-section"><h3>เหตุผล</h3><p class="leave-reason">${e(row.reason)}</p></section>${row.reviewedBy?`<p>ผู้ตรวจสอบ: ${e(row.reviewedBy)} • ${e(row.reviewedAt||'')}</p>`:''}${row.rejectionReason?`<p>เหตุผลไม่อนุมัติ: ${e(row.rejectionReason)}</p>`:''}${row.cancellationReason?`<p>เหตุผลยกเลิก: ${e(row.cancellationReason)}</p>`:''}<p>หมายเลขคำขอ: ${e(row.requestId||row.id)}</p><section class="detail-section"><h3>รูปแนบ (${photos.length})</h3><div class="ot-photo-grid" data-private-images>${photos.map(p=>`<figure class="ot-photo-card"><img src="${e(p.url)}" alt="${e(p.name)}"><figcaption>${e(p.name)}</figcaption></figure>`).join('')||'<p class="small-muted">ไม่มีรูปแนบ</p>'}</div></section>${(action==='cancel')?'<section class="detail-section"><h3>ยกเลิกคำขอ</h3><label class="field">เหตุผลยกเลิก<textarea maxlength="500" data-cancel-reason></textarea></label><button type="button" class="button button-danger" data-confirm-cancel>ยืนยันยกเลิกคำขอ</button></section>':''}`});
+      activeDetailModal=detailModal;const box=detailModal.dialog;
       if(photos.length)imageExpiry=setTimeout(()=>{if(alive()&&box.querySelector('[data-private-images]'))box.querySelector('[data-private-images]').innerHTML='<p>ลิงก์รูปหมดอายุแล้ว กรุณาเปิดรายละเอียดอีกครั้ง</p>';},55000);
       const cancelAttempt={};box.querySelector('[data-confirm-cancel]')?.addEventListener('click',async()=>{
         if(busy||isStatusModalOpen())return;const reason=box.querySelector('[data-cancel-reason]').value.trim();if(!reason||reason.length>500){status('กรุณาระบุเหตุผลยกเลิกไม่เกิน 500 ตัวอักษร','error');return;}
@@ -235,10 +236,16 @@ async function loadHistory(resetPage=true) {
         catch(error){if(alive()){unresolvedCancel=Boolean(cancelAttempt.unknown);if(unresolvedCancel){box.querySelector('[data-cancel-reason]').disabled=true;box.querySelector('.app-detail-dialog__close').disabled=true;}refreshEntitlement(true);status(error.message,'error');}}finally{busy=false;if(alive()){lock(false);cancelButton.disabled=false;}}
       });
     }catch(error){if(alive())status(error.message,'error');}finally{busy=false;if(alive())lock(false);}
+  }
+  root.querySelector('[data-history]').addEventListener('click',event=>{
+    const button=event.target.closest('[data-view],[data-edit],[data-cancel]');if(!button)return;
+    void openLeaveDetails(button.dataset.view||button.dataset.edit||button.dataset.cancel,button.dataset.cancel?'cancel':button.dataset.edit?'edit':'view',button);
   });
   const recoveryBox=root.querySelector('[data-recovery]');
   recoveryBlocked=recovery.pending.some(item=>item.state==='unconfirmed');
   if(recovery.pending.length)recoveryBox.innerHTML='<p class="notice notice-danger">ยังมีการส่งหรือไฟล์ที่ต้องตรวจต่อ '+recovery.pending.length+' รายการ ระบบเก็บหมายเลขติดตามไว้ กรุณารีเฟรชเมื่อเชื่อมต่อได้</p>';
   else if(recovery.recovered.length)recoveryBox.innerHTML='<p class="notice">ตรวจพบและอ่านคำขอที่บันทึกไว้จากการส่งครั้งก่อนแล้ว '+recovery.recovered.length+' รายการ</p>';
   reset();history();lock(false);mountApprovedLeaveCalendar(root,context);
+  const target=readNotificationTarget(location.hash);
+  if(target.leaveId&&alive())await openLeaveDetails(target.leaveId);
 }

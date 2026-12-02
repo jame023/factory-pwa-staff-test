@@ -1,17 +1,18 @@
-import { normalizeRoute, safeReturnRoute } from './route-policy.js?v=1.3.417';
-import { requireAccess, getAuthContext as accessContext, resolveDefaultRoute } from './access-context.js?v=1.3.417';
-import { authProvider } from './auth.js?v=1.3.417';
-import { verifySession,refreshSession,revokeSession,listenAuthState,getAuthContext } from './session-manager.js?v=1.3.417';
-import { startRouter,stopRouter,refreshRoute,invalidateRoute,canNavigateBack,navigateBack } from './router.js?v=1.3.417';
-import { renderAppHeader } from '../components/app-header.js?v=1.3.417';
-import { renderBottomNav } from '../components/bottom-nav.js?v=1.3.417';
-import { renderLoginScreen } from '../components/login-screen.js?v=1.3.417';
-import { showStatusModal,isStatusModalOpen } from '../components/status-modal.js?v=1.3.417';
-import { showToast } from '../components/toast.js?v=1.3.417';
-import { hideActionPopup } from '../components/action-popup.js?v=1.3.417';
-import { escapeHtml } from './utils.js?v=1.3.417';
-import { startCalendarNotifications } from './notifications.js?v=1.3.417';
-import { disableDeviceNotifications, enableDeviceNotifications, readDeviceNotificationState } from './notification-client.js?v=1.3.417';
+import { notificationRouteWithTarget } from './notification-destination.js?v=1.3.418';
+import { normalizeRoute, safeReturnRoute } from './route-policy.js?v=1.3.418';
+import { requireAccess, getAuthContext as accessContext, resolveDefaultRoute } from './access-context.js?v=1.3.418';
+import { authProvider } from './auth.js?v=1.3.418';
+import { verifySession,refreshSession,revokeSession,listenAuthState,getAuthContext } from './session-manager.js?v=1.3.418';
+import { startRouter,stopRouter,refreshRoute,invalidateRoute,canNavigateBack,navigateBack } from './router.js?v=1.3.418';
+import { renderAppHeader } from '../components/app-header.js?v=1.3.418';
+import { renderBottomNav } from '../components/bottom-nav.js?v=1.3.418';
+import { renderLoginScreen } from '../components/login-screen.js?v=1.3.418';
+import { showStatusModal,isStatusModalOpen } from '../components/status-modal.js?v=1.3.418';
+import { showToast } from '../components/toast.js?v=1.3.418';
+import { hideActionPopup } from '../components/action-popup.js?v=1.3.418';
+import { escapeHtml } from './utils.js?v=1.3.418';
+import { startCalendarNotifications } from './notifications.js?v=1.3.418';
+import { disableDeviceNotifications, enableDeviceNotifications, readDeviceNotificationState } from './notification-client.js?v=1.3.418';
 
 const page=document.getElementById('page-root'),header=document.getElementById('header-root'),nav=document.getElementById('nav-root'),loading=document.getElementById('page-loading');
 let modal,session,stopNotifications,timer,working=false,started=false,applicantMounted=false;
@@ -151,7 +152,8 @@ async function logout() {
   finally{closeModal();working=false;history.replaceState(null,'','#/login');loginScreen(message);}
 }
 async function routeGuard({signal}={}) {
-  let path=normalizeRoute(location.hash);
+  const requestedHash=location.hash,requestedPath=normalizeRoute(requestedHash);
+  let path=requestedPath;
   // Resolve Home only after requireAccess obtains fresh permissions.
   const decision=await requireAccess(path==='/home'?'/':path,{signal});
   if(signal?.aborted)return false;
@@ -163,7 +165,7 @@ async function routeGuard({signal}={}) {
     if(signal?.aborted)return false;
     path=next.allowed?next.path:next.redirect;
   }
-  history.replaceState(null,'','#'+path);
+  history.replaceState(null,'',decision.allowed&&path===requestedPath?notificationRouteWithTarget(requestedHash,path):'#'+path);
   session={...session,user:{...session.user,selectedGroup:accessContext().selected_group}};
   chrome();return true;
 }
@@ -235,7 +237,7 @@ async function bootOnce() {
     if(!session)return;
     if(session.applicant) {
       stopRouter();started=false;
-      applicantMounted=true;const {mountRegistration}=await import('../pages/registration/index.js?v=1.3.417');
+      applicantMounted=true;const {mountRegistration}=await import('../pages/registration/index.js?v=1.3.418');
       if(!session?.applicant||!applicantMounted)return;
       const registrationRoot=document.createElement('div');page.replaceChildren(registrationRoot);
       await mountRegistration(registrationRoot,{logout});

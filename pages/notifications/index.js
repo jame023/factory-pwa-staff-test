@@ -1,11 +1,12 @@
+import { resolveNotificationRoute } from '../../js/notification-destination.js?v=1.3.418';
 import {
   disableDeviceNotifications,
   enableDeviceNotifications,
   markNotificationRead,
   readDeviceNotificationState,
   readNotificationInbox
-} from '../../js/notification-client.js?v=1.3.417';
-import { escapeHtml as e } from '../../js/utils.js?v=1.3.417';
+} from '../../js/notification-client.js?v=1.3.418';
+import { escapeHtml as e } from '../../js/utils.js?v=1.3.418';
 
 const number = value => Number(value || 0).toLocaleString('th-TH');
 const duration = value => {
@@ -56,25 +57,7 @@ function dateLabel(value) {
 }
 
 export function safeRoute(route, row, context) {
-  // Existing RFID inbox rows point back here. Resolve their actual destination
-  // by kind; the normal route guard and backend still enforce access.
-  if (row?.kind === 'attendance_scan') {
-    const role = context?.user?.role || context?.role;
-    return ['admin', 'executive'].includes(role) ? '#/executive/attendance' : '#/employee/attendance';
-  }
-  if (row?.kind === 'daily_report' || row?.kind === 'weekly_report') {
-    const role = context?.user?.role || context?.role;
-    return role === 'executive' ? '#/executive/reports' : '#/employee/reports';
-  }
-  const allowed = new Set([
-    '#/notifications',
-    '#/employee/leave',
-    '#/executive/leave',
-    '#/employee/reports',
-    '#/executive/registration-requests',
-    '#/admin/registration-requests'
-  ]);
-  return allowed.has(route) ? route : '#/notifications';
+  return resolveNotificationRoute(route, row, context);
 }
 
 export async function render(root, context) {
@@ -88,8 +71,9 @@ export async function render(root, context) {
   const alive=()=>!context.signal?.aborted&&root.isConnected;
   const paintRows=()=>{
     list.innerHTML=rows.length?rows.map(row=>{
-      const report=row.kind==='daily_report'||row.kind==='weekly_report';
-      return '<article class="notification-inbox-item'+(row.read_at?'':' is-unread')+'" data-notification-id="'+e(row.id)+'"><div class="notification-inbox-item-heading"><div><h2>'+e(row.title)+'</h2><time datetime="'+e(row.created_at)+'">'+e(dateLabel(row.created_at))+'</time></div>'+(!row.read_at?'<span class="notification-unread-badge">ใหม่</span>':'')+'</div><p class="notification-inbox-body">'+e(row.body)+'</p>'+eventDetails(row)+'<div class="form-actions"><a class="button button-small" href="'+e(safeRoute(row.route,row,context))+'">'+(report?'ดูรายงาน':'เปิดข้อมูล')+'</a>'+(!row.read_at?'<button class="button button-small" type="button" data-mark-read>รับทราบ</button>':'')+'</div></article>';
+      const destination=safeRoute(row.route,row,context);
+      const openLink=destination==='#/notifications'?'<span class="small-muted">รายละเอียดแสดงอยู่ในแจ้งเตือนนี้</span>':'<a class="button button-small" href="'+e(destination)+'">'+(['daily_report','weekly_report'].includes(row.kind)?'ดูรายงาน':'เปิดข้อมูล')+'</a>';
+      return '<article class="notification-inbox-item'+(row.read_at?'':' is-unread')+'" data-notification-id="'+e(row.id)+'"><div class="notification-inbox-item-heading"><div><h2>'+e(row.title)+'</h2><time datetime="'+e(row.created_at)+'">'+e(dateLabel(row.created_at))+'</time></div>'+(!row.read_at?'<span class="notification-unread-badge">ใหม่</span>':'')+'</div><p class="notification-inbox-body">'+e(row.body)+'</p>'+eventDetails(row)+'<div class="form-actions">'+openLink+(!row.read_at?'<button class="button button-small" type="button" data-mark-read>รับทราบ</button>':'')+'</div></article>';
     }).join(''):'<p class="empty-state">ไม่พบข้อความตามเงื่อนไข</p>';
   };
   async function load(append=false){

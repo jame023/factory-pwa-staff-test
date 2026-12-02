@@ -1,13 +1,14 @@
-import * as api from '../../adapters/package09.js?v=1.3.417';
-import { escapeHtml as e, bangkokToday, thaiDate, thaiDateTime, statusText } from '../../js/utils.js?v=1.3.417';
-import { storedLeaveItems } from '../../js/leave-rules.js?v=1.3.417';
-import { mountApprovedLeaveCalendar } from './approved-calendar.js?v=1.3.417';
-import { canManage } from '../../js/permissions.js?v=1.3.417';
-import { getAuthContext } from '../../js/access-context.js?v=1.3.417';
-import { showStatusModal } from '../../components/status-modal.js?v=1.3.417';
-import { loadingView } from '../../components/loading.js?v=1.3.417';
+import { readNotificationTarget } from '../../js/notification-destination.js?v=1.3.418';
+import * as api from '../../adapters/package09.js?v=1.3.418';
+import { escapeHtml as e, bangkokToday, thaiDate, thaiDateTime, statusText } from '../../js/utils.js?v=1.3.418';
+import { storedLeaveItems } from '../../js/leave-rules.js?v=1.3.418';
+import { mountApprovedLeaveCalendar } from './approved-calendar.js?v=1.3.418';
+import { canManage } from '../../js/permissions.js?v=1.3.418';
+import { getAuthContext } from '../../js/access-context.js?v=1.3.418';
+import { showStatusModal } from '../../components/status-modal.js?v=1.3.418';
+import { loadingView } from '../../components/loading.js?v=1.3.418';
 import { defaultLeaveReportRange, formatLeaveDays, validateLeaveManagerQueueResponse,
-  validateLeaveManagerReportResponse, validateLeaveReportRange } from '../../js/leave-manager-rules.js?v=1.3.417';
+  validateLeaveManagerReportResponse, validateLeaveReportRange } from '../../js/leave-manager-rules.js?v=1.3.418';
 
 const LEAVE_GROUPS=['ออฟฟิศ','สกรีน','ผลิต','ขนส่ง'];
 const QUEUE_SIZE=25,REPORT_SIZE=25;
@@ -468,5 +469,7 @@ export async function renderLeaveManager(root,context){
   }
   if(alive())mountApprovedLeaveCalendar(root,context);
   void loadQueue({reset:true});
+  const target=readNotificationTarget(location.hash);
+  if(target.leaveId&&alive())await openDetail(target.leaveId);
   return {refresh:()=>{void loadQueue({reset:true});if(state.reportLoaded)void loadReport({reset:true});root._refreshLeaveCalendar?.();}};
 }
