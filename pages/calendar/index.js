@@ -1,15 +1,15 @@
-import { registerAppUpdateProtection } from '../../js/app-update-guard.js?v=1.3.420';
-import { readNotificationTarget } from '../../js/notification-destination.js?v=1.3.420';
-import { watchChanges, mockLiveEnabled } from '../../js/live-updates.js?v=1.3.420';
-import * as calendarApi from "../../adapters/package08.js?v=1.3.420";
-import { bangkokToday, escapeHtml, thaiDate } from "../../js/utils.js?v=1.3.420";
-import { canManage } from "../../js/permissions.js?v=1.3.420";
-import { requireOnlineAction } from "../../js/offline.js?v=1.3.420";
-import { confirmAction } from "../../components/modal.js?v=1.3.420";
-import { APP_MODE } from "../../js/config.js?v=1.3.420";
-import { summarizeCalendarChanges } from "../../js/notification-client.js?v=1.3.420";
-import { getAuthContext } from '../../js/access-context.js?v=1.3.420';
-import { canonicalGroup, normalizeRoute } from '../../js/route-policy.js?v=1.3.420';
+import { registerAppUpdateProtection } from '../../js/app-update-guard.js?v=1.3.421';
+import { readNotificationTarget } from '../../js/notification-destination.js?v=1.3.421';
+import { watchChanges, mockLiveEnabled } from '../../js/live-updates.js?v=1.3.421';
+import * as calendarApi from "../../adapters/package08.js?v=1.3.421";
+import { bangkokToday, escapeHtml, thaiDate } from "../../js/utils.js?v=1.3.421";
+import { canManage } from "../../js/permissions.js?v=1.3.421";
+import { requireOnlineAction } from "../../js/offline.js?v=1.3.421";
+import { confirmAction } from "../../components/modal.js?v=1.3.421";
+import { APP_MODE } from "../../js/config.js?v=1.3.421";
+import { summarizeCalendarChanges } from "../../js/notification-client.js?v=1.3.421";
+import { getAuthContext } from '../../js/access-context.js?v=1.3.421';
+import { canonicalGroup, normalizeRoute } from '../../js/route-policy.js?v=1.3.421';
 
 const statuses = ["เต็มวัน","ครึ่งวัน","หยุด"];
 const dayTone = status => ({"เต็มวัน":"full","ครึ่งวัน":"half","หยุด":"holiday"})[status] || "";

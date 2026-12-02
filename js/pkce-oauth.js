@@ -1,4 +1,4 @@
-import {saveOAuthAttempt,loadOAuthAttempt,deleteOAuthAttempt,withOAuthLock} from './session-vault.js?v=1.3.420';
+import {saveOAuthAttempt,loadOAuthAttempt,deleteOAuthAttempt,withOAuthLock} from './session-vault.js?v=1.3.421';
 const VERIFIER_KEY = 'factory-pwa-p18-pkce-verifier';
 const CALLBACK_CODE_KEY='factory-pwa-machine-oauth-code-v1';
 const ATTEMPT_TTL_MS=10*60*1000;
@@ -10,7 +10,7 @@ function base64Url(bytes) {
   return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
 }
 
-export async function startPkceOAuth({ supabaseUrl, provider, redirectTo }) {
+export async function startPkceOAuth({ supabaseUrl, provider, redirectTo, disableAutoLogin = false }) {
   const random = crypto.getRandomValues(new Uint8Array(32));
   const verifier = base64Url(random);
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
@@ -26,6 +26,9 @@ export async function startPkceOAuth({ supabaseUrl, provider, redirectTo }) {
   authorize.searchParams.set('redirect_to', redirectTo);
   authorize.searchParams.set('code_challenge', challenge);
   authorize.searchParams.set('code_challenge_method', 's256');
+  // LINE recommends a manual sign-in retry when its automatic login fails.
+  // Supabase forwards this non-reserved parameter to the LINE authorize URL.
+  if (disableAutoLogin) authorize.searchParams.set('disable_auto_login', 'true');
   location.assign(authorize.href);
 }
 

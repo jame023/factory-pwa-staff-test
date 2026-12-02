@@ -1,18 +1,18 @@
-import { notificationRouteWithTarget } from './notification-destination.js?v=1.3.420';
-import { normalizeRoute, safeReturnRoute } from './route-policy.js?v=1.3.420';
-import { requireAccess, getAuthContext as accessContext, resolveDefaultRoute } from './access-context.js?v=1.3.420';
-import { authProvider } from './auth.js?v=1.3.420';
-import { verifySession,refreshSession,revokeSession,listenAuthState,getAuthContext } from './session-manager.js?v=1.3.420';
-import { startRouter,stopRouter,refreshRoute,invalidateRoute,canNavigateBack,navigateBack } from './router.js?v=1.3.420';
-import { renderAppHeader } from '../components/app-header.js?v=1.3.420';
-import { renderBottomNav } from '../components/bottom-nav.js?v=1.3.420';
-import { renderLoginScreen } from '../components/login-screen.js?v=1.3.420';
-import { showStatusModal,isStatusModalOpen } from '../components/status-modal.js?v=1.3.420';
-import { showToast } from '../components/toast.js?v=1.3.420';
-import { hideActionPopup } from '../components/action-popup.js?v=1.3.420';
-import { escapeHtml } from './utils.js?v=1.3.420';
-import { startCalendarNotifications } from './notifications.js?v=1.3.420';
-import { disableDeviceNotifications, enableDeviceNotifications, readDeviceNotificationState } from './notification-client.js?v=1.3.420';
+import { notificationRouteWithTarget } from './notification-destination.js?v=1.3.421';
+import { normalizeRoute, safeReturnRoute } from './route-policy.js?v=1.3.421';
+import { requireAccess, getAuthContext as accessContext, resolveDefaultRoute } from './access-context.js?v=1.3.421';
+import { authProvider } from './auth.js?v=1.3.421';
+import { verifySession,refreshSession,revokeSession,listenAuthState,getAuthContext } from './session-manager.js?v=1.3.421';
+import { startRouter,stopRouter,refreshRoute,invalidateRoute,canNavigateBack,navigateBack } from './router.js?v=1.3.421';
+import { renderAppHeader } from '../components/app-header.js?v=1.3.421';
+import { renderBottomNav } from '../components/bottom-nav.js?v=1.3.421';
+import { renderLoginScreen } from '../components/login-screen.js?v=1.3.421';
+import { showStatusModal,isStatusModalOpen } from '../components/status-modal.js?v=1.3.421';
+import { showToast } from '../components/toast.js?v=1.3.421';
+import { hideActionPopup } from '../components/action-popup.js?v=1.3.421';
+import { escapeHtml } from './utils.js?v=1.3.421';
+import { startCalendarNotifications } from './notifications.js?v=1.3.421';
+import { disableDeviceNotifications, enableDeviceNotifications, readDeviceNotificationState } from './notification-client.js?v=1.3.421';
 
 const page=document.getElementById('page-root'),header=document.getElementById('header-root'),nav=document.getElementById('nav-root'),loading=document.getElementById('page-loading');
 let modal,session,stopNotifications,timer,working=false,started=false,applicantMounted=false;
@@ -123,13 +123,14 @@ function loginScreen(reason='') {
   if(!['','/','/login','/login/line','/register','/register/status','/unauthorized','/account-blocked','/not-found'].includes(publicPath))history.replaceState(null,'','#/login');
   const publicMessage=publicPath==='/account-blocked'?'บัญชีถูกระงับ':publicPath==='/unauthorized'?'ไม่มีสิทธิ์เข้าหน้านี้':publicPath==='/not-found'?'ไม่พบหน้าที่ต้องการ':'';
   page.innerHTML=(publicMessage?'<section class="notice notice-danger"><h1>'+publicMessage+'</h1></section>':'')+renderLoginScreen(reason);mask(false);
-  const authenticationButtons=page.querySelectorAll('[data-auth-login],[data-auth-register]');
+  const authenticationButtons=page.querySelectorAll('[data-auth-login],[data-auth-register],[data-auth-manual]');
   const startAuthentication=async event=>{
     if(working)return;working=true;
     const button=event.currentTarget;
     authenticationButtons.forEach(item=>{item.disabled=true;item.setAttribute('data-action-feedback','false');});
-    modal=showStatusModal({message:button.hasAttribute('data-auth-register')?'กำลังยืนยัน LINE เพื่อสมัครสมาชิก':'กำลังยืนยันตัวตนด้วย LINE',tone:'working'});
-    try {await authProvider.login();}catch(error){closeModal();working=false;loginScreen(error.message);}
+    const manual=button.hasAttribute('data-auth-manual');
+    modal=showStatusModal({message:manual?'กำลังเปิดหน้า LINE ให้เข้าสู่ระบบเอง':button.hasAttribute('data-auth-register')?'กำลังยืนยัน LINE เพื่อสมัครสมาชิก':'กำลังยืนยันตัวตนด้วย LINE',tone:'working'});
+    try {await authProvider.login({disableAutoLogin:manual});}catch(error){closeModal();working=false;loginScreen(error.message);}
     finally {working=false;}
   };
   authenticationButtons.forEach(button=>button.addEventListener('click',startAuthentication));
@@ -237,7 +238,7 @@ async function bootOnce() {
     if(!session)return;
     if(session.applicant) {
       stopRouter();started=false;
-      applicantMounted=true;const {mountRegistration}=await import('../pages/registration/index.js?v=1.3.420');
+      applicantMounted=true;const {mountRegistration}=await import('../pages/registration/index.js?v=1.3.421');
       if(!session?.applicant||!applicantMounted)return;
       const registrationRoot=document.createElement('div');page.replaceChildren(registrationRoot);
       await mountRegistration(registrationRoot,{logout});

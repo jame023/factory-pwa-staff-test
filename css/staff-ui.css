@@ -42,6 +42,10 @@
 .sip-ui #page-root .login-actions .button { margin: 0; min-height: 52px; align-self: stretch; }
 .sip-ui #page-root .login-actions .login-register { color: var(--sip-blue); background: white; border-color: #95b2c1; }
 .sip-ui #page-root .login-actions .login-register:hover { background: #edf5f7; }
+.sip-ui #page-root .login-recovery { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--sip-rule); }
+.sip-ui #page-root .login-recovery p { margin: 0 0 10px; color: var(--ui-muted); font-size: .88rem; line-height: 1.55; }
+.sip-ui #page-root .login-recovery p:last-child { margin: 8px 0 0; }
+.sip-ui #page-root .login-recovery .button { width: 100%; min-height: 48px; }
 
 .sip-ui #page-root :is(.workspace-heading, .admin-hub-heading, .registration-page > header) {
   padding: clamp(16px, 3vw, 28px);

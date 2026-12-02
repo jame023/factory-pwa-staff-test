@@ -12,7 +12,7 @@ const deferred = () => { let resolve, reject; const promise = new Promise((a,b) 
 async function harness({app=false}={}) {
   let now=Date.UTC(2026,10,28), nextId=0, stored=true, expiry=now+3600000;
   const timers=new Map(), listeners=new Map(), docListeners=new Map(), storage=new Map();
-  const calls=[], events=[], modals=[], toasts=[], roots=new Map(), returnStorage=new Map();
+  const calls=[], loginCalls=[], events=[], modals=[], toasts=[], roots=new Map(), returnStorage=new Map();
   let invalidations=0, starts=0, stops=0, beforeRoute, nextResult;
   const fixture=(extra={})=>({authenticated:true,employee_id:'employee-1',main_group:'สกรีน',groups:['สกรีน'],active:true,
     session_expiry:new Date(expiry).toISOString(),user:{id:'employee-1',role:'employee',groups:['สกรีน'],main_group:'สกรีน'},...extra});
@@ -21,7 +21,7 @@ async function harness({app=false}={}) {
     if(nextResult) return nextResult(options);
     if(options.forceRefresh) expiry=now+3600000;
     return fixture();
-  }, async login() {}};
+  }, async login(options) {loginCalls.push(options);}};
   const element=()=>({hidden:false,inert:false,innerHTML:'',isConnected:true,
     replaceChildren(){this.innerHTML='';},querySelector(selector){return /data-access-(retry|logout)/.test(selector)?element():null;},querySelectorAll(){return [];},addEventListener(){}});
   const on=(map,type,fn)=>{const set=map.get(type)||new Set();set.add(fn);map.set(type,set);};
@@ -73,7 +73,7 @@ async function harness({app=false}={}) {
   await entry.evaluate();
   const manager=cache.get('js/session-manager.js').namespace;
   manager.listenAuthState(event=>events.push(event));
-  return {manager,entry:entry.namespace,calls,events,modals,toasts,roots,document,location,fixture,returnStorage,restoreStoredSession:()=>{stored=true;},
+  return {manager,entry:entry.namespace,calls,loginCalls,events,modals,toasts,roots,document,location,fixture,returnStorage,restoreStoredSession:()=>{stored=true;},
     setResult:fn=>{nextResult=fn;},expire:()=>{now=expiry;},get expiry(){return expiry;},get now(){return now;},
     get invalidations(){return invalidations;},get notificationStarts(){return starts;},get notificationStops(){return stops;},
     async loadModule(id){const m=getModule(id);if(m.status==='unlinked')await m.link(link);await m.evaluate();return m.namespace;},
@@ -222,4 +222,24 @@ test('expired session restores the same notification target after a fresh sign-i
  const target='/employee/calendar?group='+encodeURIComponent('สกรีน')+'&date=2026-11-30';h.location.hash='#'+target;
  await h.manager.revokeSession('session_expired');await flush();assert.equal(h.location.hash,'#/login');assert.ok([...h.returnStorage.values()].includes(target));
  h.restoreStoredSession();h.entry.startSessionApp();await flush();await h.advance(1000);assert.equal(h.location.hash,'#'+target);assert.equal(h.returnStorage.size,0);
+});
+
+test('manual login action requests a LINE flow without auto login while the normal action stays unchanged',async()=>{
+  const h=await harness({app:true});
+  const page=h.document.getElementById('page-root');
+  const buttons=['data-auth-login','data-auth-register','data-auth-manual'].map(name=>({name,disabled:false,
+    hasAttribute(value){return value===name;},setAttribute(){},addEventListener(type,listener){if(type==='click')this.onClick=listener;},
+    click(){this.onClick?.({currentTarget:this});}}));
+  page.querySelectorAll=()=>buttons;
+  h.setResult(()=>null);
+  h.entry.startSessionApp();await flush();
+  buttons[2].click();await flush();
+  assert.equal(h.loginCalls[0]?.disableAutoLogin,true);
+  // A fresh login screen gets new action buttons after an attempted redirect.
+  const standard=await harness({app:true}),standardButtons=['data-auth-login','data-auth-register','data-auth-manual'].map(name=>({name,disabled:false,
+    hasAttribute(value){return value===name;},setAttribute(){},addEventListener(type,listener){if(type==='click')this.onClick=listener;},
+    click(){this.onClick?.({currentTarget:this});}}));
+  standard.document.getElementById('page-root').querySelectorAll=()=>standardButtons;
+  standard.setResult(()=>null);standard.entry.startSessionApp();await flush();standardButtons[0].click();await flush();
+  assert.equal(standard.loginCalls[0]?.disableAutoLogin,false);
 });
