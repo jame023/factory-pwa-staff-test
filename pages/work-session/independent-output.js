@@ -1,6 +1,6 @@
-import * as workApi from '../../adapters/package07.js?v=1.3.418';
-import { bangkokToday, escapeHtml as e, thaiDate } from '../../js/utils.js?v=1.3.418';
-import { requireOnlineAction } from '../../js/offline.js?v=1.3.418';
+import * as workApi from '../../adapters/package07.js?v=1.3.419';
+import { bangkokToday, escapeHtml as e, thaiDate } from '../../js/utils.js?v=1.3.419';
+import { requireOnlineAction } from '../../js/offline.js?v=1.3.419';
 
 export async function renderIndependentOutput(root, context, group) {
   root.innerHTML='<p class="page-loading">กำลังโหลดข้อมูล…</p>';

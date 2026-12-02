@@ -1,12 +1,12 @@
-import { resolveNotificationRoute } from '../../js/notification-destination.js?v=1.3.418';
+import { resolveNotificationRoute } from '../../js/notification-destination.js?v=1.3.419';
 import {
   disableDeviceNotifications,
   enableDeviceNotifications,
   markNotificationRead,
   readDeviceNotificationState,
   readNotificationInbox
-} from '../../js/notification-client.js?v=1.3.418';
-import { escapeHtml as e } from '../../js/utils.js?v=1.3.418';
+} from '../../js/notification-client.js?v=1.3.419';
+import { escapeHtml as e } from '../../js/utils.js?v=1.3.419';
 
 const number = value => Number(value || 0).toLocaleString('th-TH');
 const duration = value => {

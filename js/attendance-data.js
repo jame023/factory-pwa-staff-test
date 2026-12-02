@@ -1,6 +1,6 @@
-import { attendanceCalculation, monthlyOverview } from './business-rules.js?v=1.3.418';
-import { createManagerAttendanceFixture } from './manager-attendance-fixture.js?v=1.3.418';
-import { bangkokToday } from './utils.js?v=1.3.418';
+import { attendanceCalculation, monthlyOverview } from './business-rules.js?v=1.3.419';
+import { createManagerAttendanceFixture } from './manager-attendance-fixture.js?v=1.3.419';
+import { bangkokToday } from './utils.js?v=1.3.419';
 
 export function normalizeAttendanceRecord(row) {
   const checkIn=row.checkIn || '',checkOut=row.checkOut || '';

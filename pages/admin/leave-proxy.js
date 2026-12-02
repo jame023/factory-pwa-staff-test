@@ -1,8 +1,8 @@
-import { enumerateLeaveDates } from '../../js/leave-rules.js?v=1.3.418';
-import { escapeHtml } from '../../js/utils.js?v=1.3.418';
-import { requireOnlineAction } from '../../js/offline.js?v=1.3.418';
-import { confirmAction } from '../../components/modal.js?v=1.3.418';
-import { submitProxyLeaveRequest } from '../../adapters/package09.js?v=1.3.418';
+import { enumerateLeaveDates } from '../../js/leave-rules.js?v=1.3.419';
+import { escapeHtml } from '../../js/utils.js?v=1.3.419';
+import { requireOnlineAction } from '../../js/offline.js?v=1.3.419';
+import { confirmAction } from '../../components/modal.js?v=1.3.419';
+import { submitProxyLeaveRequest } from '../../adapters/package09.js?v=1.3.419';
 
 const LEAVE_GROUPS = new Set(['ออฟฟิศ', 'สกรีน', 'ผลิต', 'ขนส่ง']);
 const employeesForProxy = rows => (rows || [])

@@ -1,5 +1,5 @@
-import { appCard } from "../../components/app-card.js?v=1.3.418";
-import { canAccessModule } from "../../js/permissions.js?v=1.3.418";
+import { appCard } from "../../components/app-card.js?v=1.3.419";
+import { canAccessModule } from "../../js/permissions.js?v=1.3.419";
 
 const executiveMenus = [
   { module:"attendance", route:"executive/attendance", icon:"🪪", title:"เวลาเข้าออก", hint:"ดูเวลาเข้าออกและสถานะพนักงาน" },
@@ -20,7 +20,7 @@ export async function render(root, { user } = {}) {
     '<div class="page-heading"><div><p class="eyebrow">ระบบโรงงาน SIP</p><h1>เมนูรายงาน</h1>' +
     '<p>เลือกดูข้อมูลแต่ละหมวดหรือรายงานที่ต้องการ</p></div></div>' +
     '<div class="section-title"><div><h2>ข้อมูลแยกตามหมวด</h2></div></div>' +
-    '<div class="module-grid">' + visibleMenus.filter(item => !["reports","ot"].includes(item.module)).map(appCard).join("") + '</div>' +
+    '<div class="module-grid">' + visibleMenus.filter(item => !["reports","ot","production-report"].includes(item.module)).map(appCard).join("") + '</div>' +
     '<div class="section-title"><div><h2>รายงาน</h2></div></div>' +
     '<div class="module-grid">' + visibleMenus.filter(item => ["reports","ot","production-report"].includes(item.module)).map(appCard).join("") + '</div>';
 }
