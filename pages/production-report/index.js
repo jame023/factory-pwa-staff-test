@@ -1,8 +1,8 @@
-import { createProductionReportService } from '../../js/production-report-service.js?v=1.3.424';
-import * as workApi from '../../adapters/package07.js?v=1.3.424';
-import { getAuthContext } from '../../js/access-context.js?v=1.3.424';
-import { requireOnlineAction } from '../../js/offline.js?v=1.3.424';
-import { escapeHtml as e, thaiDateTime } from '../../js/utils.js?v=1.3.424';
+import { createProductionReportService } from '../../js/production-report-service.js?v=1.3.426';
+import * as workApi from '../../adapters/package07.js?v=1.3.426';
+import { getAuthContext } from '../../js/access-context.js?v=1.3.426';
+import { requireOnlineAction } from '../../js/offline.js?v=1.3.426';
+import { escapeHtml as e, thaiDateTime } from '../../js/utils.js?v=1.3.426';
 
 const MAX_UPLOAD=512*1024, MAX_SOURCE=20*1024*1024;
 const TYPES=new Set(['image/jpeg','image/png','image/webp']);
@@ -45,7 +45,8 @@ export async function render(root,context){
     (auth.role==='admin'&&(productionWorkspace||adminReportRoute))
   );
   if(!manager&&!canSubmit){root.innerHTML='<section class="notice notice-warning"><h1>ไม่มีสิทธิ์เข้าหน้านี้</h1><p>เมนูนี้สำหรับพนักงานกลุ่มผลิต ผู้บริหาร และ Admin</p></section>';return;}
-  const service=createProductionReportService();
+  const employeeId=auth.employee_id,sessionId=auth.session_id,permissionsVersion=auth.permissions_version;
+  const service=createProductionReportService({ownerId:employeeId,sessionId,permissionsVersion,getAuthContext});
   let machines=[],machineError='';
   if(canSubmit){
     try{machines=(await workApi.readWorkOptions('ผลิต')).machines||[];}

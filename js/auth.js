@@ -1,13 +1,13 @@
-import { loadSession, deleteSession, withSessionLock } from './session-vault.js?v=1.3.424';
-import { getAuthClient } from './supabase-auth-client.js?v=1.3.424';
+import { loadSession, deleteSession, withSessionLock } from './session-vault.js?v=1.3.426';
+import { getAuthClient } from './supabase-auth-client.js?v=1.3.426';
 import { APP_MODE, MOCK_USERS, ROLE_LABELS, MOCK_SESSION_ROLE, MOCK_SESSION_GROUP, LINE_LIFF_ID, API_BASE_URL,
-  SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_LINE_PROVIDER } from "./config.js?v=1.3.424";
-import { startPkceOAuth, completePkceOAuth } from "./pkce-oauth.js?v=1.3.424";
+  SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_LINE_PROVIDER } from "./config.js?v=1.3.426";
+import { startPkceOAuth, completePkceOAuth } from "./pkce-oauth.js?v=1.3.426";
 
-import { requestReadOnly } from "./read-only-api.js?v=1.3.424";
-import { normalizeRole, normalizeGroup } from "./permissions.js?v=1.3.424";
-import { ACTIVE_DIRECTORY_NAMES, DIRECTORY_SNAPSHOT_DATE } from './directory-snapshot.js?v=1.3.424';
-import { getStore } from './state.js?v=1.3.424';
+import { requestReadOnly } from "./read-only-api.js?v=1.3.426";
+import { normalizeRole, normalizeGroup } from "./permissions.js?v=1.3.426";
+import { ACTIVE_DIRECTORY_NAMES, DIRECTORY_SNAPSHOT_DATE } from './directory-snapshot.js?v=1.3.426';
+import { getStore } from './state.js?v=1.3.426';
 
 const MOCK_LOGIN_KEY = "factory-pwa-demo-login-v1";
 const LINE_SIGNED_OUT_KEY = "factory-pwa-line-signed-out-v1";
@@ -211,11 +211,17 @@ async function clearStoredSession() {
   await deleteSession();
 }
 export async function clearSupabaseSession() {
-  try {
-    const result=await getAuthClient().auth.signOut({scope:'local'});
-    if(result.error && ![401,403,404].includes(result.error.status))throw result.error;
-  }
-  finally { await withSessionLock(clearStoredSession); }
+  // Close token access immediately, then serialize remote and local cleanup with
+  // callback/session adoption so a late OAuth response cannot undo logout.
+  localStorage.setItem('factory-pwa-session-signed-out','1');
+  currentAccessToken='';currentAccessExpiry=0;
+  return withSessionLock(async()=>{
+    try {
+      const result=await getAuthClient().auth.signOut({scope:'local'});
+      if(result.error && ![401,403,404].includes(result.error.status))throw result.error;
+    }
+    finally { await clearStoredSession(); }
+  });
 }
 function authFailure(reason) {
   const messages = {inactive:'บัญชีถูกระงับการใช้งาน', not_found:'ยังไม่มีบัญชีในระบบ',
@@ -252,21 +258,26 @@ export class SupabaseLineAuthProvider extends AuthProvider {
     if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY || !SUPABASE_LINE_PROVIDER) {
       throw new Error("การตั้งค่า LINE Login ยังไม่ครบ");
     }
+    // An explicit login is the only action that may clear the local sign-out guard.
+    await withSessionLock(async()=>localStorage.removeItem('factory-pwa-session-signed-out'));
     await startPkceOAuth({ supabaseUrl:SUPABASE_URL, provider:SUPABASE_LINE_PROVIDER, disableAutoLogin,
       redirectTo:globalThis.location.origin + globalThis.location.pathname });
     return null;
   }
 
   async getSession({forceRefresh=false,onPhase=()=>{}}={}) {
-    const client=getAuthClient();
-    // The callback contains Supabase tokens only. Never persist provider tokens.
-    const callback=await completePkceOAuth({supabaseUrl:SUPABASE_URL,publishableKey:SUPABASE_PUBLISHABLE_KEY});
-    if (callback?.error) {const error=new Error(callback.error);error.code=callback.errorCode||'oauth_exchange_failed';throw error;}
-    if (callback?.accessToken) {
-      localStorage.removeItem('factory-pwa-session-signed-out');
-      const imported=await client.auth.setSession({access_token:callback.accessToken,refresh_token:callback.refreshToken});
-      if(imported.error) throw imported.error;
-    } else if(localStorage.getItem('factory-pwa-session-signed-out')==='1') return null;
+    return withSessionLock(async()=>{
+      if(localStorage.getItem('factory-pwa-session-signed-out')==='1')return null;
+      const client=getAuthClient();
+      // Serialize callback import and all session reads with logout. The callback
+      // contains Supabase tokens only; never persist provider tokens.
+      const callback=await completePkceOAuth({supabaseUrl:SUPABASE_URL,publishableKey:SUPABASE_PUBLISHABLE_KEY});
+      if(localStorage.getItem('factory-pwa-session-signed-out')==='1')return null;
+      if (callback?.error) {const error=new Error(callback.error);error.code=callback.errorCode||'oauth_exchange_failed';throw error;}
+      if (callback?.accessToken) {
+        const imported=await client.auth.setSession({access_token:callback.accessToken,refresh_token:callback.refreshToken});
+        if(imported.error) throw imported.error;
+      } else if(localStorage.getItem('factory-pwa-session-signed-out')==='1') return null;
     let {data,error}=forceRefresh ? await client.auth.refreshSession() : await client.auth.getSession();
     if(error) throw error;
     let saved=data?.session;
@@ -286,6 +297,7 @@ export class SupabaseLineAuthProvider extends AuthProvider {
         if(next.error) throw next.error;
         saved=next.data.session; claims=decodeClaims(saved.access_token);metadata=claims.app_metadata||{};
       } else {
+        if(localStorage.getItem('factory-pwa-session-signed-out')==='1')return null;
         currentAccessToken=saved.access_token;currentAccessExpiry=saved.expires_at*1000;
     sessionStorage.setItem(SUPABASE_SESSION_KEY,JSON.stringify({accessToken:currentAccessToken,expiresAt:currentAccessExpiry}));
         return {authenticated:false,applicant:true,provider:'supabase-line',identity:applicant,
@@ -319,9 +331,9 @@ export class SupabaseLineAuthProvider extends AuthProvider {
       JSON.stringify(groups)!==JSON.stringify([...finalState.groups].sort()) || !groups.includes(employee.main_group)) {
       throw authFailure('permissions_changed');
     }
+    if(localStorage.getItem('factory-pwa-session-signed-out')==='1')return null;
     currentAccessToken=saved.access_token;currentAccessExpiry=saved.expires_at*1000;
     sessionStorage.setItem(SUPABASE_SESSION_KEY,JSON.stringify({accessToken:currentAccessToken,expiresAt:currentAccessExpiry}));
-    localStorage.removeItem('factory-pwa-session-signed-out');
     return {authenticated:true,provider:'supabase-line',label:ROLE_LABELS[role],
       session_id:claims.session_id,employee_id:employee.id,employee_name:employee.employee_name,
       main_group:employee.main_group,groups,active:true,
@@ -330,6 +342,7 @@ export class SupabaseLineAuthProvider extends AuthProvider {
       user:{id:employee.id,employee_id:employee.id,authUserId:authUser.data.user.id,
         name:employee.employee_name,lineDisplayName:employee.line_display_name||'',main_group:employee.main_group,
         role,groups,calendarGroups:groups.filter(value=>SESSION_GROUPS.has(value)),active:true}};
+    });
   }
   async logout() { return clearSupabaseSession(); }
 }

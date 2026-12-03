@@ -1,4 +1,4 @@
-import {escapeHtml as e,thaiDateTime} from './utils.js?v=1.3.424';
+import {escapeHtml as e,thaiDateTime} from './utils.js?v=1.3.426';
 
 export const LEAVE_ENTITLEMENT_POLICY='factory-leave-policy-v1.3.408';
 const monthPattern=/^(?!0000)\d{4}-(0[1-9]|1[0-2])$/;

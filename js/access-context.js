@@ -1,5 +1,5 @@
-import { getAuthContext as sessionContext, verifySession, revokeSession } from './session-manager.js?v=1.3.424';
-import { canonicalGroup, routeDecision, defaultRoute, workspaceGroups, groupRoute } from './route-policy.js?v=1.3.424';
+import { getAuthContext as sessionContext, verifySession, revokeSession } from './session-manager.js?v=1.3.426';
+import { canonicalGroup, routeDecision, defaultRoute, workspaceGroups, groupRoute } from './route-policy.js?v=1.3.426';
 const KEY='factory-pwa-last-workspace-v2';
 let volatileEmployee=null, volatileWorkspace=null;
 const preferenceKey=employee=>KEY+':'+encodeURIComponent(employee);
@@ -33,6 +33,7 @@ export function getAuthContext() {
   // Deterministic current-state fingerprint, never a cache authorization or JWT version.
   const permissions_version=JSON.stringify([current.employee_id,current.user.role,current.main_group,groups]);
   return Object.freeze({authenticated:true,employee_id:current.employee_id,employee_name:current.employee_name,
+    session_id:current.session_id,
     role:current.user.role,main_group:canonicalGroup(current.main_group),groups,active:current.active,
     selected_group:selected,selected_workspace,session_expires_at:current.session_expiry,permissions_version});
 }

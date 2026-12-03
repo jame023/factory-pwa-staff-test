@@ -1,6 +1,6 @@
-import { createClient } from '../vendor/supabase-js-2.118.0.js?v=1.3.424';
-import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from './config.js?v=1.3.424';
-import { getSupabaseLineAccessToken } from './auth.js?v=1.3.424';
+import { createClient } from '../vendor/supabase-js-2.118.0.js?v=1.3.426';
+import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from './config.js?v=1.3.426';
+import { getSupabaseLineAccessToken } from './auth.js?v=1.3.426';
 
 export const PRODUCTION_REPORT_BUCKET = 'factory-production-report-photos';
 const fail = (message, code='API_ERROR') => Object.assign(new Error(message), {code});
@@ -10,15 +10,25 @@ const validUuid = value => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9
 const REPORT_COLUMNS='id,owner_id,machine_id,sender_name,machine_name,photo_path,submitted_at';
 const ATTEMPT_PREFIX='factory-production-report-pending-v1:';
 
-export function createProductionReportService({token=getSupabaseLineAccessToken(), fetchImpl=fetch}={}) {
+export function createProductionReportService({getToken=getSupabaseLineAccessToken,getAuthContext=()=>null,
+  ownerId=null,sessionId=null,permissionsVersion=null,fetchImpl=fetch}={}) {
   const current = () => {
-    if (!token || getSupabaseLineAccessToken() !== token) throw fail('Session เปลี่ยนหรือหมดอายุ กรุณาเปิดหน้านี้ใหม่','SESSION_EXPIRED');
+    let token='',context=null;
+    try{token=getToken();context=getAuthContext();}catch{}
+    const sameSession=Boolean(ownerId&&sessionId&&permissionsVersion&&context?.authenticated===true&&context?.active===true&&
+      context.employee_id===ownerId&&context.session_id===sessionId&&context.permissions_version===permissionsVersion);
+    if(!token||!sameSession)throw fail('Session เปลี่ยนหรือหมดอายุ กรุณาเปิดหน้านี้ใหม่','SESSION_EXPIRED');
+    return token;
+  };
+  const assertOwner = value => {
+    current();
+    if(ownerId&&value!==ownerId)throw fail('ข้อมูลบัญชีไม่ถูกต้อง','VALIDATION_ERROR');
   };
   const base=SUPABASE_URL.replace(/\/$/,'');
-  const storage=createClient(base,SUPABASE_PUBLISHABLE_KEY,{accessToken:async()=>{current();return token;},
+  const storage=createClient(base,SUPABASE_PUBLISHABLE_KEY,{accessToken:async()=>current(),
     auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}}).storage.from(PRODUCTION_REPORT_BUCKET);
   async function request(path,init={}) {
-    current();
+    const token=current();
     let response;
     try { response=await fetchImpl(base+path,{...init,cache:'no-store',redirect:'error',headers:{
       apikey:SUPABASE_PUBLISHABLE_KEY,Authorization:'Bearer '+token,Accept:'application/json',
@@ -41,6 +51,7 @@ export function createProductionReportService({token=getSupabaseLineAccessToken(
     return rows;
   }
   function getPending(ownerId) {
+    assertOwner(ownerId);
     if(!validUuid(ownerId))throw fail('ข้อมูลบัญชีไม่ถูกต้อง','VALIDATION_ERROR');
     let attempt;
     try{attempt=JSON.parse(sessionStorage.getItem(ATTEMPT_PREFIX+ownerId)||'null');}
@@ -74,7 +85,7 @@ export function createProductionReportService({token=getSupabaseLineAccessToken(
     return row;
   }
   async function recoverPending(ownerId) {
-    current();const attempt=getPending(ownerId);
+    assertOwner(ownerId);const attempt=getPending(ownerId);
     if(!attempt)return {state:'none'};
     const report=await findSaved(attempt);
     if(report){forget(attempt);return {state:'saved',report};}
@@ -87,7 +98,7 @@ export function createProductionReportService({token=getSupabaseLineAccessToken(
     try{return await submitAttempt(input);}finally{submitting=false;}
   }
   async function submitAttempt({machineId,file,ownerId}) {
-    current();
+    assertOwner(ownerId);
     if(!validUuid(machineId)||!validUuid(ownerId))throw fail('ข้อมูลเครื่องจักรหรือบัญชีไม่ถูกต้อง','VALIDATION_ERROR');
     if(!(file instanceof File)||!TYPES.has(file.type)||file.size<1||file.size>512*1024)throw fail('กรุณาเลือกรูป JPG, PNG หรือ WebP ขนาดไม่เกิน 512 KB','VALIDATION_ERROR');
     const digest=[...new Uint8Array(await crypto.subtle.digest('SHA-256',await file.arrayBuffer()))].map(n=>n.toString(16).padStart(2,'0')).join('');

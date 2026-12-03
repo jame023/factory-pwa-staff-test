@@ -48,11 +48,69 @@ test('provider defaults to automatic LINE login without changing the callback', 
   const context=vm.createContext({APP_MODE:'supabase-line',SUPABASE_URL:'https://example.supabase.co',
     SUPABASE_PUBLISHABLE_KEY:'public-test',SUPABASE_LINE_PROVIDER:'custom:factory-pwa-line',
     location:{origin:'https://example.invalid',pathname:'/factory-pwa/'},
-    startPkceOAuth:async value=>{options=value;}});
+    localStorage:{removeItem(){}},withSessionLock:action=>action(),startPkceOAuth:async value=>{options=value;}});
   const {authProvider}=vm.runInContext(`(function(){${source('js/auth.js')};return {authProvider};})()`,context);
   await authProvider.login();
   assert.equal(options.disableAutoLogin,false);
   assert.equal(options.redirectTo,'https://example.invalid/factory-pwa/');
+});
+
+test('logout wins over an OAuth callback that is still completing', async () => {
+  const callback={};callback.promise=new Promise(resolve=>{callback.resolve=resolve;});
+  const local=new Map(),sessionStorage=new Map();
+  let lockTail=Promise.resolve(),setSessionCalls=0,signOutCalls=0;
+  const withSessionLock=action=>{
+    const previous=lockTail;let release;
+    lockTail=new Promise(resolve=>{release=resolve;});
+    return previous.then(action).finally(release);
+  };
+  const client={auth:{
+    async setSession(){setSessionCalls++;return {error:null};},
+    async signOut(){signOutCalls++;return {error:null};}
+  }};
+  const storage=values=>({getItem:key=>values.get(key)??null,setItem:(key,value)=>values.set(key,value),removeItem:key=>values.delete(key)});
+  const context=vm.createContext({APP_MODE:'supabase-line',SUPABASE_URL:'https://example.supabase.co',
+    SUPABASE_PUBLISHABLE_KEY:'public-test',SUPABASE_LINE_PROVIDER:'custom:factory-pwa-line',
+    ROLE_LABELS:{employee:'พนักงาน',executive:'ผู้บริหาร',admin:'Admin'},MOCK_USERS:[],MOCK_SESSION_ROLE:'employee',MOCK_SESSION_GROUP:'',
+    LINE_LIFF_ID:'',API_BASE_URL:'',startPkceOAuth:async()=>{},completePkceOAuth:()=>callback.promise,
+    withSessionLock,getAuthClient:()=>client,loadSession:async()=>null,deleteSession:async()=>{},requestReadOnly:async()=>{},
+    normalizeRole:value=>value,normalizeGroup:value=>value,ACTIVE_DIRECTORY_NAMES:[],DIRECTORY_SNAPSHOT_DATE:'',getStore:()=>({employees:[]}),
+    localStorage:storage(local),sessionStorage:storage(sessionStorage),location:{origin:'https://example.invalid',pathname:'/factory-pwa/'}});
+  const api=vm.runInContext(`(function(){${source('js/auth.js')};return {authProvider,getSupabaseLineAccessToken};})()`,context);
+  const checking=api.authProvider.getSession();
+  await new Promise(setImmediate);
+  const logout=api.authProvider.logout();
+  await new Promise(setImmediate);
+  assert.equal(local.get('factory-pwa-session-signed-out'),'1');
+  assert.equal(signOutCalls,0,'logout waits for callback adoption to release the shared lock');
+  callback.resolve({accessToken:'late-access-token',refreshToken:'late-refresh-token'});
+  assert.equal(await checking,null);
+  await logout;
+  assert.equal(setSessionCalls,0,'a callback completing after logout starts is never imported');
+  assert.equal(signOutCalls,1);
+  assert.equal(local.get('factory-pwa-session-signed-out'),'1');
+  assert.equal(api.getSupabaseLineAccessToken(),'');
+});
+
+test('an explicit new LINE login clears the sign-out guard under the session lock', async () => {
+  const local=new Map([['factory-pwa-session-signed-out','1']]);let startCalls=0,lockTail=Promise.resolve();
+  const withSessionLock=action=>{
+    const previous=lockTail;let release;
+    lockTail=new Promise(resolve=>{release=resolve;});
+    return previous.then(action).finally(release);
+  };
+  const context=vm.createContext({APP_MODE:'supabase-line',SUPABASE_URL:'https://example.supabase.co',
+    SUPABASE_PUBLISHABLE_KEY:'public-test',SUPABASE_LINE_PROVIDER:'custom:factory-pwa-line',
+    ROLE_LABELS:{employee:'พนักงาน',executive:'ผู้บริหาร',admin:'Admin'},MOCK_USERS:[],MOCK_SESSION_ROLE:'employee',MOCK_SESSION_GROUP:'',
+    LINE_LIFF_ID:'',API_BASE_URL:'',startPkceOAuth:async()=>{startCalls++;},completePkceOAuth:async()=>null,
+    withSessionLock,getAuthClient:()=>({auth:{}}),loadSession:async()=>null,deleteSession:async()=>{},requestReadOnly:async()=>{},
+    normalizeRole:value=>value,normalizeGroup:value=>value,ACTIVE_DIRECTORY_NAMES:[],DIRECTORY_SNAPSHOT_DATE:'',getStore:()=>({employees:[]}),
+    localStorage:{getItem:key=>local.get(key)??null,setItem:(key,value)=>local.set(key,value),removeItem:key=>local.delete(key)},
+    sessionStorage:{getItem:()=>null,setItem(){},removeItem(){}},location:{origin:'https://example.invalid',pathname:'/factory-pwa/'}});
+  const {authProvider}=vm.runInContext(`(function(){${source('js/auth.js')};return {authProvider};})()`,context);
+  await authProvider.login();
+  assert.equal(local.has('factory-pwa-session-signed-out'),false);
+  assert.equal(startCalls,1);
 });
 
 test('login screen offers one LINE confirmation action and no password form', () => {
