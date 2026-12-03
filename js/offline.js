@@ -1,7 +1,33 @@
-import { installAppUpdateTracking, readAppUpdateState } from './app-update-guard.js?v=1.3.429';
-import { confirmAction } from '../components/modal.js?v=1.3.429';
+import { installAppUpdateTracking, readAppUpdateState } from './app-update-guard.js?v=1.3.431';
+import { confirmAction } from '../components/modal.js?v=1.3.431';
 let offlineNotice = () => {};
 let updateReady = false;
+let updateRegistration=null,checkingForUpdate=null;
+export function checkForAppUpdate() {
+  if(checkingForUpdate)return checkingForUpdate;
+  checkingForUpdate=(async()=>{
+    if(!('serviceWorker' in navigator))throw new Error('เบราว์เซอร์นี้ไม่รองรับการอัปเดตแอป');
+    const registration=updateRegistration||await navigator.serviceWorker.getRegistration();
+    if(!registration)throw new Error('แอปยังเตรียมการอัปเดตไม่เสร็จ กรุณาลองอีกครั้ง');
+    await registration.update();
+    return registration.waiting?'available':registration.installing?'installing':'current';
+  })().finally(()=>{checkingForUpdate=null;});
+  return checkingForUpdate;
+}
+function bindUpdateCheck() {
+  const button=document.querySelector('[data-check-app-update]'),status=document.querySelector('[data-app-update-status]');
+  if(!button||button.dataset.bound)return;
+  button.dataset.bound='true';
+  button.addEventListener('click',async()=>{
+    if(button.disabled)return;button.disabled=true;
+    if(status)status.textContent='กำลังตรวจเวอร์ชันใหม่…';
+    try {
+      const result=await checkForAppUpdate();
+      if(status)status.textContent=({available:'มีรุ่นใหม่พร้อมแล้ว กด “อัปเดต” ในแถบแจ้งเตือน',installing:'พบรุ่นใหม่ กำลังเตรียมไฟล์อัปเดต…',current:'ตรวจแล้ว ยังไม่พบรุ่นใหม่'})[result];
+    } catch(error){if(status)status.textContent=error.message||'ตรวจอัปเดตไม่สำเร็จ กรุณาลองใหม่';}
+    finally{button.disabled=false;}
+  });
+}
 export function setOfflineNotice(handler) { offlineNotice = handler; }
 export function isOnline() { return typeof navigator === "undefined" || navigator.onLine !== false; }
 export function requireOnlineAction(label = "รายการ") {
@@ -23,10 +49,12 @@ export function watchConnection() {
   render();
 }
 export async function registerServiceWorker() {
+  bindUpdateCheck();
   if (!("serviceWorker" in navigator) || location.protocol === "file:") return null;
   installAppUpdateTracking();
   try {
-    const registration = await navigator.serviceWorker.register("./sw.js?v=1.3.429", { scope: "./" });
+    const registration = await navigator.serviceWorker.register("./sw.js?v=1.3.431", { scope: "./" });
+    updateRegistration=registration;
     let activeUpdatePending = false, applying = false, approval = null, reloaded = false;
     let knownController = navigator.serviceWorker.controller;
     const banner = document.getElementById("update-banner");
@@ -56,7 +84,15 @@ export async function registerServiceWorker() {
     registration.addEventListener('updatefound', () => {
       const worker = registration.installing;
       worker?.addEventListener('statechange', () => {
-        if (worker.state === 'installed' && navigator.serviceWorker.controller) showUpdate();
+        if (worker.state === 'installed' && navigator.serviceWorker.controller) {
+          showUpdate();
+          const status=document.querySelector('[data-app-update-status]');
+          if(status)status.textContent='มีรุ่นใหม่พร้อมแล้ว กด “อัปเดต” ในแถบแจ้งเตือน';
+        }
+        if(worker.state==='redundant'){
+          const status=document.querySelector('[data-app-update-status]');
+          if(status)status.textContent='เตรียมอัปเดตไม่สำเร็จ กรุณาตรวจอินเทอร์เน็ตแล้วกดตรวจอัปเดตอีกครั้ง';
+        }
       });
     });
     showUpdate();

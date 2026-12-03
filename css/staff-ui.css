@@ -13,6 +13,11 @@
 .sip-ui .app-header { background: #12364a; border-bottom: 3px solid #1893a2; }
 .sip-ui .app-header .brand-mark { background: white; border-radius: 8px; }
 .sip-ui .main-shell:has(.login-screen) #pwa-install-root { max-width: 36rem; }
+.app-version-footer { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 14px; padding: 20px 8px; color: #436173; font-size: .85rem; }
+.app-version-footer .button { min-height: 44px; }
+.app-version-footer [data-app-update-status] { flex-basis: 100%; text-align: center; overflow-wrap: anywhere; }
+.local-draft-controls .form-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.local-draft-controls .button { min-height: 44px; }
 .sip-ui .pwa-install-card { padding: 18px; border: 1px solid var(--sip-rule); border-radius: 12px; box-shadow: none; background: white; }
 .sip-ui .pwa-install-actions .button-primary { border-color: #95b2c1; background: #edf5f7; color: var(--sip-blue); }
 .sip-ui .pwa-install-actions .button-primary:hover { background: #ddebf0; }

@@ -1,8 +1,8 @@
-import { APP_MODE } from "../../js/config.js?v=1.3.429";
-import * as attendanceApi from "../../adapters/package10.js?v=1.3.429";
-import { statCard } from "../../components/app-card.js?v=1.3.429";
-import { attendanceCheckInLabel, bangkokToday, escapeHtml, thaiDate } from "../../js/utils.js?v=1.3.429";
-import { renderManagerAttendance } from "./manager.js?v=1.3.429";
+import { APP_MODE } from "../../js/config.js?v=1.3.431";
+import * as attendanceApi from "../../adapters/package10.js?v=1.3.431";
+import { statCard } from "../../components/app-card.js?v=1.3.431";
+import { attendanceCheckInLabel, bangkokToday, escapeHtml, thaiDate } from "../../js/utils.js?v=1.3.431";
+import { renderManagerAttendance } from "./manager.js?v=1.3.431";
 
 export const attendancePeriodForDay = day => Number(day) <= 15 ? "first" : "second";
 export function attendancePeriodRange(month, period) {

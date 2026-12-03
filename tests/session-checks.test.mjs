@@ -295,9 +295,11 @@ test('SIP shows account confirmation before routes and notification subscription
   assert.equal(h.notificationStarts,0);assert.equal(h.headerRenders,0);assert.equal(h.registrations,0);
   h.emit('focus');await flush();assert.equal(h.notificationStarts,0);assert.equal(h.location.hash,target);
   const button=h.accountButtons.get('[data-account-confirm]');
+  const checks=h.calls.length;
   button.click();button.click();await flush();
   assert.ok(h.roots.get('page-root').innerHTML.startsWith('route:'));
   assert.equal(h.location.hash,target);assert.equal(h.notificationStarts,1);
+  assert.equal(h.calls.length-checks,2,'one confirm verification and one fresh route guard, without a duplicate boot verification');
   h.emit('focus');await flush();assert.equal(h.notificationStarts,1);assert.ok(h.roots.get('page-root').innerHTML.startsWith('route:'));
 });
 

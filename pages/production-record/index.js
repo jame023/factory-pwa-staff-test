@@ -1,13 +1,23 @@
-import * as api from '../../adapters/package05.js?v=1.3.429';
-import {isProductionEmployee} from '../../js/permissions.js?v=1.3.429';
-import * as workApi from '../../adapters/package07.js?v=1.3.429';
-import {bangkokToday, escapeHtml as e, thaiDate} from '../../js/utils.js?v=1.3.429';
-import {requireOnlineAction} from '../../js/offline.js?v=1.3.429';
-import {statCard} from '../../components/app-card.js?v=1.3.429';
+import * as api from '../../adapters/package05.js?v=1.3.431';
+import {isProductionEmployee} from '../../js/permissions.js?v=1.3.431';
+import * as workApi from '../../adapters/package07.js?v=1.3.431';
+import {bangkokToday, escapeHtml as e, thaiDate} from '../../js/utils.js?v=1.3.431';
+import {requireOnlineAction} from '../../js/offline.js?v=1.3.431';
+import {statCard} from '../../components/app-card.js?v=1.3.431';
+import {getAuthContext} from '../../js/access-context.js?v=1.3.431';
+import {APP_MODE} from '../../js/config.js?v=1.3.431';
+import {createDraftControls} from '../../components/local-draft-controls.js?v=1.3.431';
 
 export async function render(root, context, {embedded=false} = {}) {
+  const entryIdentity=APP_MODE==='supabase-line'?getAuthContext():null;
+  const sameIdentity=()=>{
+    if(APP_MODE!=='supabase-line')return true;
+    const current=getAuthContext();
+    return current?.authenticated&&current.employee_id===entryIdentity?.employee_id&&
+      current.session_id===entryIdentity?.session_id&&current.permissions_version===entryIdentity?.permissions_version;
+  };
   if(!embedded && context.workspace==='employee' && ['employee','admin'].includes(context.user.role)){
-    const work=await import('../work-session/index.js?v=1.3.429');
+    const work=await import('../work-session/index.js?v=1.3.431');
     return work.render(root,{...context,workType:'ผลิต'});
   }
   root.innerHTML='<p class="page-loading">กำลังโหลดข้อมูลผลิต…</p>';
@@ -35,6 +45,8 @@ export async function render(root, context, {embedded=false} = {}) {
       '<div class="form-actions"><button class="button button-primary" type="submit">บันทึกข้อมูลผลิต</button></div></form></section>':'')+
     '<section class="card card-pad attendance-section"><h2>รายการผลิตล่าสุด</h2><div class="list">'+(rows.slice(0,20).map(row=>'<article class="list-row"><div><strong>'+e(row.machine)+' • '+e(thaiDate(row.date))+'</strong><p>ผลิต '+e(row.quantity)+' ใบ • เสีย '+e(row.defective)+' ใบ • ดี '+e(Number(row.quantity)-Number(row.defective))+' ใบ</p><p class="list-meta">ผู้บันทึก: '+e(row.operator || row.employee)+'<br>'+e(row.note||'')+'</p></div></article>').join('')||'<p class="empty-state">ยังไม่มีรายการผลิต</p>')+'</div></section>';
   const form=root.querySelector('#production-record-form');
+  const entryCurrent=()=>!context.signal?.aborted&&form?.isConnected&&sameIdentity();
+  let localDraft;
   const pendingKey=`factory:production-record-pending:${context.user.id}`;
   if(form){
     try{
@@ -95,10 +107,28 @@ export async function render(root, context, {embedded=false} = {}) {
       }
     });
   }
+  if(form&&APP_MODE==='supabase-line'){
+    const owner=getAuthContext()?.employee_id;
+    if(owner){
+      form.inert=true;
+      const names=['date','machine','quantity','defective','note'];
+      localDraft=await createDraftControls({owner,kind:'production-entry',signal:context.signal,
+        isCurrent:entryCurrent,
+        isBusy:()=>Boolean(form.dataset.pendingPayload)||form.querySelector('[type=submit]').disabled,
+        read:()=>form.elements.quantity.value||form.elements.note.value?Object.fromEntries(names.map(name=>[name,form.elements.namedItem(name).value])):null,
+        restore:values=>{
+          if(!values||typeof values!=='object'||names.some(name=>typeof values[name]!=='string'||values[name].length>500))throw new Error('ร่างข้อมูลผลิตไม่ถูกต้อง');
+          if(values.machine&&![...form.elements.machine.options].some(option=>option.value===values.machine))throw new Error('เครื่องจักรในร่างถูกปิดหรือไม่มีสิทธิ์ กรุณาเลือกใหม่');
+          for(const name of names){const field=form.elements.namedItem(name);field.value=values[name];field.dispatchEvent(new Event('input',{bubbles:true}));}
+        }});
+      if(context.signal?.aborted||!form.isConnected)return;
+    }
+  }
   form?.addEventListener('input',()=>{if(!form.dataset.pendingPayload)delete form.dataset.requestId;});
   form?.addEventListener('change',()=>{if(!form.dataset.pendingPayload)delete form.dataset.requestId;});
   form?.addEventListener('submit',async event=>{
     event.preventDefault();
+    if(!entryCurrent())return;
     const button=form.querySelector('[type=submit]');
     if(button.disabled || !requireOnlineAction('บันทึกข้อมูลผลิต'))return;
     const values=form.dataset.pendingPayload?JSON.parse(form.dataset.pendingPayload):Object.fromEntries(new FormData(form));
@@ -113,21 +143,30 @@ export async function render(root, context, {embedded=false} = {}) {
     form.querySelectorAll('input,select,textarea').forEach(field=>{field.disabled=true;});
     button.disabled=true;button.textContent='กำลังบันทึกข้อมูลผลิต…';
     try {
+      // Once a request starts, only the existing idempotent pending-request
+      // recovery may retry it. A reusable draft must not become a new request.
+      if(localDraft&&!await localDraft.clear())throw new Error('ยังไม่ได้ส่งข้อมูล เพราะล้างร่างเดิมไม่สำเร็จ กรุณาลองอีกครั้ง');
+      if(!entryCurrent())return;
       await api.createProductionEntry(values);
+      if(!entryCurrent())return;
       sessionStorage.removeItem(pendingKey);
+      if(localDraft&&!await localDraft.clear())context.showToast('บันทึกสำเร็จ แต่ล้างร่างไม่สำเร็จ อย่าส่งร่างเดิมซ้ำ','error');
       context.showToast('บันทึกข้อมูลผลิตแล้ว','success');
       await render(root,context,{embedded});
     } catch(error){
+      if(!entryCurrent())return;
       if(['VALIDATION_ERROR','REQUEST_REJECTED','SESSION_EXPIRED','PERMISSION_DENIED'].includes(error.code)){
         let saved;
         try{
           saved=await api.resolveProductionEntry(values.requestId);
+          if(!entryCurrent())return;
         }catch{
           context.showToast('ยังตรวจสอบรายการเดิมไม่ได้ กรุณาเชื่อมต่อแล้วลองรายการเดิมอีกครั้ง', 'error');
           return;
         }
         if(saved){
           sessionStorage.removeItem(pendingKey);
+          if(localDraft&&!await localDraft.clear())context.showToast('รายการเดิมบันทึกแล้ว แต่ล้างร่างไม่สำเร็จ อย่าส่งร่างเดิมซ้ำ','error');
           context.showToast('ตรวจพบว่ารายการเดิมบันทึกแล้ว','success');
           await render(root,context,{embedded});
           return;
@@ -140,5 +179,9 @@ export async function render(root, context, {embedded=false} = {}) {
     }
     finally{button.disabled=false;button.textContent=form.dataset.pendingPayload?'ลองบันทึกรายการเดิมอีกครั้ง':'บันทึกข้อมูลผลิต';}
   });
+  if(form){
+    form.inert=false;localDraft?.mount(form);
+    if(localDraft){const note=document.createElement('p');note.className='help-text';note.textContent='เมื่อเริ่มส่งข้อมูลผลิต ร่างในเครื่องจะถูกล้าง รายการที่ส่งค้างต้องใช้ปุ่มตรวจสอบ/ลองรายการเดิม';form.prepend(note);}
+  }
 }
 

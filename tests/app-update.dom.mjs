@@ -32,3 +32,11 @@ test('search filters do not count as unfinished business entries',async()=>{cons
 test('another tab activates without a waiting banner: dirty work gets a visible update action',async()=>{const h=await setup({waiting:false});h.edit();await h.activate();assert.equal(h.reloads,0);assert.equal(h.w.document.querySelector('[data-update-app]')?.textContent,'อัปเดต');await h.click();assert.equal(h.confirmations.length,1);h.dom.window.close();});
 test('another tab activates without a waiting banner: clean page reloads once',async()=>{const h=await setup({waiting:false});await h.activate();assert.equal(h.reloads,1);h.dom.window.close();});
 test('first service worker install does not reload the uncontrolled page',async()=>{const h=await setup({waiting:false,controlled:false});await h.activate();assert.equal(h.reloads,0);assert.equal(h.w.document.querySelector('[data-update-app]'),null);h.dom.window.close();});
+
+test('manual update check detects waiting release without reloading or discarding a form',async()=>{
+ const h=await setup();h.edit();assert.equal(await h.context.checkForAppUpdate(),'available');
+ assert.equal(h.reloads,0);assert.equal(h.sent.length,0);assert.equal(h.w.document.querySelector('input').value,'ยังไม่บันทึก');h.dom.window.close();
+});
+test('manual update check may report current release without requesting activation',async()=>{
+ const h=await setup({waiting:false});assert.equal(await h.context.checkForAppUpdate(),'current');assert.equal(h.reloads,0);assert.equal(h.sent.length,0);h.dom.window.close();
+});

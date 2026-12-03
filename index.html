@@ -4,16 +4,17 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#163943">
+  <meta name="sip-app-version" content="1.3.431">
   <meta name="description" content="ระบบโรงงาน SIP สำหรับรวมหน้าการใช้งานโรงงาน">
   <link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./assets/icons/factory-192.png" type="image/png">
-  <link rel="stylesheet" href="./css/app.css?v=1.3.429">
-  <link rel="stylesheet" href="./css/pwa-install.css?v=1.3.429">
-  <link rel="stylesheet" href="./css/registration.css?v=1.3.429">
-  <link rel="stylesheet" href="./css/registration-admin.css?v=1.3.429">
-  <link rel="stylesheet" href="./css/ui-system.css?v=1.3.429">
-  <link rel="stylesheet" href="./css/staff-ui.css?v=1.3.429">
+  <link rel="stylesheet" href="./css/app.css?v=1.3.431">
+  <link rel="stylesheet" href="./css/pwa-install.css?v=1.3.431">
+  <link rel="stylesheet" href="./css/registration.css?v=1.3.431">
+  <link rel="stylesheet" href="./css/registration-admin.css?v=1.3.431">
+  <link rel="stylesheet" href="./css/ui-system.css?v=1.3.431">
+  <link rel="stylesheet" href="./css/staff-ui.css?v=1.3.431">
   <title>ระบบโรงงาน SIP</title>
 </head>
 <body>
@@ -25,12 +26,17 @@
     <div id="page-loading" class="page-loading" aria-live="polite">กำลังเปิด ระบบโรงงาน SIP…</div>
     <section id="page-root" aria-live="polite"></section>
     <section id="pwa-install-root" aria-label="ติดตั้งแอป" hidden></section>
+    <footer class="app-version-footer" aria-label="รุ่นและการอัปเดตแอป">
+      <span>Factory SIP · รุ่น <strong data-app-version>1.3.431</strong></span>
+      <button class="button button-small" type="button" data-check-app-update>ตรวจอัปเดต</button>
+      <span role="status" aria-live="polite" data-app-update-status></span>
+    </footer>
   </main>
   <div id="nav-root"></div>
   <div id="toast-root" class="toast-region" aria-live="polite" aria-atomic="true"></div>
-  <script type="module" src="./js/pwa-install.js?v=1.3.429"></script>
-  <script type="module" src="./js/ui-polish.js?v=1.3.429"></script>
-  <script type="module" src="./js/app.js?v=1.3.429"></script>
+  <script type="module" src="./js/pwa-install.js?v=1.3.431"></script>
+  <script type="module" src="./js/ui-polish.js?v=1.3.431"></script>
+  <script type="module" src="./js/app.js?v=1.3.431"></script>
 </body>
 </html>
 

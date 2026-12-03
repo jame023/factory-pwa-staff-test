@@ -28,7 +28,7 @@ function environment(hash,extra={}){
   APP_MODE:'supabase-line',getAuthContext:()=>auth,canManage:r=>['admin','executive'].includes(r),mockLiveEnabled:false,
   mountApprovedLeaveCalendar:()=>{},mountLeaveEntitlement:()=>({stop(){},setBlocked(){},unavailable(){},refresh(){}}),leaveEntitlementMonths:()=>[],
   isStatusModalOpen:()=>statusOpen,showStatusModal:()=>{statusOpen=true;return{isOpen:()=>statusOpen,update(){},close(){statusOpen=false;}};},
-  loadingView:message=>message,...extra});
+  createDraftControls:async()=>({mount(){},clear:async()=>true,reconcile:async()=>true}),loadingView:message=>message,...extra});
  function run(file){const source=fs.readFileSync(path.join(base,file),'utf8');const names=[...source.matchAll(/export\s+(?:(?:async\s+)?function|const|let)\s+(\w+)/g)].map(match=>match[1]);Object.assign(scope,vm.runInContext('(function(){'+plain(source)+';return {'+names.join(',')+'};})()',scope,{filename:file}));}
  run('js/utils.js');scope.e=scope.escapeHtml;
  run('js/notification-destination.js');
@@ -197,7 +197,7 @@ test('real calendar selected days and hidden staged groups protect updates',asyn
  const env=environment('#/executive/calendar',{calendarApi:{readCalendar:async()=>({groups:['ออฟฟิศ','สกรีน'],entries:[]}),saveCalendarDays(){assert.fail('no writes during draft check');}}});
  env.run('js/route-policy.js');env.run('pages/calendar/index.js');await env.scope.render(env.root,env.context);
  assert.equal(env.scope.readAppUpdateState().dirty,false);env.root.querySelector('[data-date]').click();assert.equal(env.scope.readAppUpdateState().dirty,true);
- env.root.querySelector('[data-stage]').dispatchEvent(new env.w.Event('submit',{bubbles:true,cancelable:true}));
+ env.root.querySelector('[data-apply-type="หยุด"]').click();
  env.root.querySelector('[data-group="สกรีน"]').click();assert.equal(env.root.querySelector('[data-save]').disabled,true);assert.equal(env.scope.readAppUpdateState().dirty,true);
  env.controller.abort();assert.equal(env.scope.readAppUpdateState().dirty,false);env.dom.window.close();
 });

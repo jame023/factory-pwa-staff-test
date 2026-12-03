@@ -1,4 +1,4 @@
-import { bangkokToday } from "./utils.js?v=1.3.429";
+import { bangkokToday } from "./utils.js?v=1.3.431";
 
 const field = (key, label, type = "text", extra = {}) => ({ key, label, type, ...extra });
 const required = { required: true };

@@ -1,19 +1,19 @@
-import { notificationRouteWithTarget } from './notification-destination.js?v=1.3.429';
-import { normalizeRoute, safeReturnRoute } from './route-policy.js?v=1.3.429';
-import { requireAccess, getAuthContext as accessContext, resolveDefaultRoute } from './access-context.js?v=1.3.429';
-import { authProvider } from './auth.js?v=1.3.429';
-import { verifySession,refreshSession,revokeSession,listenAuthState,getAuthContext } from './session-manager.js?v=1.3.429';
-import { startRouter,stopRouter,refreshRoute,invalidateRoute,canNavigateBack,navigateBack } from './router.js?v=1.3.429';
-import { renderAppHeader } from '../components/app-header.js?v=1.3.429';
-import { renderBottomNav } from '../components/bottom-nav.js?v=1.3.429';
-import { renderLoginScreen } from '../components/login-screen.js?v=1.3.429';
-import { renderAccountConfirmation } from '../components/account-confirmation.js?v=1.3.429';
-import { showStatusModal,isStatusModalOpen } from '../components/status-modal.js?v=1.3.429';
-import { showToast } from '../components/toast.js?v=1.3.429';
-import { hideActionPopup } from '../components/action-popup.js?v=1.3.429';
-import { escapeHtml } from './utils.js?v=1.3.429';
-import { startCalendarNotifications } from './notifications.js?v=1.3.429';
-import { disableDeviceNotifications, enableDeviceNotifications, readDeviceNotificationState } from './notification-client.js?v=1.3.429';
+import { notificationRouteWithTarget } from './notification-destination.js?v=1.3.431';
+import { normalizeRoute, safeReturnRoute } from './route-policy.js?v=1.3.431';
+import { requireAccess, getAuthContext as accessContext, resolveDefaultRoute } from './access-context.js?v=1.3.431';
+import { authProvider } from './auth.js?v=1.3.431';
+import { verifySession,refreshSession,revokeSession,listenAuthState,getAuthContext } from './session-manager.js?v=1.3.431';
+import { startRouter,stopRouter,refreshRoute,invalidateRoute,canNavigateBack,navigateBack } from './router.js?v=1.3.431';
+import { renderAppHeader } from '../components/app-header.js?v=1.3.431';
+import { renderBottomNav } from '../components/bottom-nav.js?v=1.3.431';
+import { renderLoginScreen } from '../components/login-screen.js?v=1.3.431';
+import { renderAccountConfirmation } from '../components/account-confirmation.js?v=1.3.431';
+import { showStatusModal,isStatusModalOpen } from '../components/status-modal.js?v=1.3.431';
+import { showToast } from '../components/toast.js?v=1.3.431';
+import { hideActionPopup } from '../components/action-popup.js?v=1.3.431';
+import { escapeHtml } from './utils.js?v=1.3.431';
+import { startCalendarNotifications } from './notifications.js?v=1.3.431';
+import { disableDeviceNotifications, enableDeviceNotifications, readDeviceNotificationState } from './notification-client.js?v=1.3.431';
 
 const page=document.getElementById('page-root'),header=document.getElementById('header-root'),nav=document.getElementById('nav-root'),loading=document.getElementById('page-loading');
 let modal,session,stopNotifications,timer,working=false,started=false,applicantMounted=false;
@@ -163,11 +163,21 @@ function accountConfirmation(value,message='') {
   confirm.addEventListener('click',async()=>{
     if(working||!isCurrent())return;
     working=true;disable();confirm.textContent='กำลังตรวจสอบบัญชี…';
+    let verified;
     try {
       const latest=await verifySession();
+      verified=latest;
       if(latest?.lineAccount?.id===account&&isCurrent()){confirmedAccount=account;confirmingAccount=null;}
     } catch {} finally {working=false;}
-    if(confirmedAccount===account)await boot();
+    if(confirmedAccount===account&&session===verified&&session.authenticated&&getAuthContext()===verified) {
+      // The confirm click just performed a full verification. Mount that exact
+      // result; route guards still obtain fresh server permissions as usual.
+      if(session.authenticated){
+        if(!document.hidden&&!stopNotifications)stopNotifications=startCalendarNotifications(session.user,showToast);
+        scheduleSessionRefresh();
+      }
+      mask(false);try{await mountVerifiedSession();}catch{unavailable();}
+    }
     else if(session&&needsAccountConfirmation(session))accountConfirmation(session,'บัญชีเปลี่ยนแล้ว กรุณาตรวจสอบอีกครั้ง');
     else await boot();
   });
@@ -301,11 +311,15 @@ window.addEventListener('hashchange',()=>{if(!session?.authenticated && !applica
 async function bootOnce() {
   try {
     session=await verifySession();
+    await mountVerifiedSession();
+  }catch{}
+}
+async function mountVerifiedSession() {
     if(!session)return;
     if(needsAccountConfirmation(session)){accountConfirmation(session);return;}
     if(session.applicant) {
       stopRouter();started=false;
-      applicantMounted=true;const {mountRegistration}=await import('../pages/registration/index.js?v=1.3.429');
+      applicantMounted=true;const {mountRegistration}=await import('../pages/registration/index.js?v=1.3.431');
       if(!session?.applicant||!applicantMounted)return;
       const registrationRoot=document.createElement('div');page.replaceChildren(registrationRoot);
       await mountRegistration(registrationRoot,{logout});
@@ -321,7 +335,6 @@ async function bootOnce() {
         hideActionPopup();
       }
     } else {await refreshRoute();}
-  }catch{}
 }
 function boot(){
   if(booting)return booting;

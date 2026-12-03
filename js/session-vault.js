@@ -1,4 +1,4 @@
-// Only Supabase session data and a short-lived PKCE verifier are stored here.
+// Supabase sessions, short-lived PKCE attempts and separately encrypted drafts.
 // LINE provider tokens are never persisted.
 // Encryption at rest does not protect against malicious same-origin JavaScript.
 const DATABASE = 'factory-pwa-session-v1';
@@ -45,6 +45,9 @@ export async function loadSession() {
   catch (_) { await deleteSession(); return null; }
 }
 export async function deleteSession() { await write([['session',undefined],['key',undefined]]); }
+// Draft keys cannot address credential records; drafts carry their own AES key.
+export async function readDraftRecord(key) {return read('draft:'+key);}
+export async function writeDraftRecord(key,value) {await write([['draft:'+key,value]]);}
 export async function saveOAuthAttempt(attempt) {
   const key=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']);
   const iv=crypto.getRandomValues(new Uint8Array(12));

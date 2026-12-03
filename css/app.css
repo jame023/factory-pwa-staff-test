@@ -297,12 +297,29 @@ td.attendance-tone { font-weight: 700; font-variant-numeric: tabular-nums; }
 
 /* Work calendar: day type stays visible alongside approved leave and selection. */
 .calendar-status-full { --day-ink: #166534; --day-paper: #edf8ef; --day-border: #85bb92; }
-.calendar-status-half { --day-ink: #854d0e; --day-paper: #fff5d6; --day-border: #d6ad4b; }
+.calendar-status-half { --day-ink: #9a3412; --day-paper: #fff0df; --day-border: #e89048; }
 .calendar-status-holiday { --day-ink: #b42318; --day-paper: #fff0ed; --day-border: #e6a39b; }
 .work-calendar-day { background: var(--day-paper, white); color: var(--day-ink, var(--ink)); border-color: var(--day-border, var(--line)); min-height: 96px; gap: .35rem; overflow-wrap: anywhere; text-align: start; }
 .work-calendar-day > strong { font-size: 1.05rem; }
 .calendar-day-readonly{cursor:default}
 .calendar-status-label { font-weight: 800; }
+.calendar-scroll { max-width: 100%; overflow-x: auto; padding: .2rem; }
+.calendar-scroll > .calendar-grid { min-width: 392px; }
+.calendar-date-button { display: block; width: 100%; min-height: 44px; padding: .2rem; border: 0; border-radius: .35rem; background: transparent; color: inherit; text-align: start; font: inherit; font-weight: 800; cursor: pointer; }
+.calendar-date-button[aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--navy); }
+.calendar-day-type { width: 100%; min-width: 0; min-height: 44px; padding: .3rem .1rem; border: 1px solid var(--day-border); border-radius: .35rem; color: var(--day-ink); background: white; font: inherit; font-weight: 750; cursor: pointer; }
+.calendar-leave-person { display: flex; flex-direction: column; gap: .2rem; width: 100%; min-width: 0; min-height: 44px; padding: .4rem .3rem; border: 1px solid #c4a0e4; border-radius: .35rem; color: #58317c; background: #faf5ff; text-align: start; font: inherit; font-size: .8rem; overflow-wrap: anywhere; cursor: pointer; }
+.calendar-leave-person > span { font-weight: 800; text-decoration: underline; text-underline-offset: .15em; }
+.calendar-leave-person small { font-size: .72rem; line-height: 1.45; }
+.calendar-date-button:focus-visible, .calendar-day-type:focus-visible, .calendar-leave-person:focus-visible { outline: 3px solid var(--navy); outline-offset: 1px; }
+.calendar-edit-toolbar { display: grid; gap: .55rem; margin-top: 1rem; }
+.calendar-edit-toolbar .form-actions, .calendar-edit-toolbar p { margin: 0; }
+.calendar-edit-toolbar [data-apply-type] { min-height: 44px; cursor: pointer; }
+.calendar-save-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem; padding: .7rem; border: 1px solid var(--line); border-radius: .6rem; background: #f4f8fb; }
+.approved-leave-facts { display: grid; gap: .8rem; margin: 0; }
+.approved-leave-facts dt { color: var(--muted); font-size: .85rem; }
+.approved-leave-facts dd { margin: .2rem 0 0; font-weight: 750; overflow-wrap: anywhere; }
+@media (max-width: 520px) { .calendar-scroll .calendar-leave-person { font-size: .74rem; padding: .3rem .15rem; } .calendar-scroll .calendar-leave-person small { font-size: .68rem; } .calendar-day-type { font-size: .72rem; } }
 .work-calendar-day.is-selected { background: var(--day-paper, white); outline: 3px solid var(--navy); outline-offset: -3px; }
 .work-calendar-day.is-today { border: 2px solid var(--navy); }
 .work-calendar-day:focus-visible { outline: 3px solid var(--navy); outline-offset: 2px; }
@@ -482,7 +499,7 @@ a:focus-visible, button:focus-visible, .leave-page .button:focus-visible {
 .leave-calendar-day.has-approved-leave{background:#f8f2ff;border-color:#bd90e0}
 .leave-calendar-day.is-today{border:2px solid var(--navy)}
 .leave-calendar-count{color:#6b21a8;font-size:.7rem;font-weight:800}
-.leave-calendar-person,.leave-calendar-more{overflow:hidden;color:#58317c;font-size:.7rem;text-overflow:ellipsis;white-space:nowrap}
+.leave-calendar-person,.leave-calendar-more{overflow-wrap:anywhere;color:#58317c;font-size:.7rem}
 .leave-calendar-details{margin-top:1.1rem;border-top:1px solid var(--line);padding-top:.9rem}
 .leave-calendar-details>h3{margin:0 0 .75rem;color:var(--navy);font-size:1rem}
 .leave-calendar-detail{padding:.75rem 0;border-top:1px solid var(--line)}
@@ -490,7 +507,7 @@ a:focus-visible, button:focus-visible, .leave-page .button:focus-visible {
 .leave-calendar-detail ul{display:grid;gap:.35rem;margin:0;padding:0;list-style:none}
 .leave-calendar-detail li{display:flex;justify-content:space-between;gap:.4rem 1rem;flex-wrap:wrap}
 .leave-calendar-detail li span{color:var(--muted)}
-@media(max-width:520px){.leave-calendar-heading .field{flex-basis:100%}.leave-calendar-grid{gap:.2rem}.leave-calendar-day{min-height:57px;padding:.2rem}.leave-calendar-person,.leave-calendar-more{display:none}.leave-calendar-count{font-size:.62rem}}
+@media(max-width:520px){.leave-calendar-heading .field{flex-basis:100%}.leave-calendar-grid{gap:.2rem}.leave-calendar-day{min-height:88px;padding:.2rem}.leave-calendar-count{font-size:.62rem}}
 .ot-duration-control{display:block}.ot-period-control{display:grid;gap:.35rem}.ot-duration-control[hidden],.ot-period-control[hidden]{display:none!important}
 .ot-date-control{display:grid;gap:.28rem;min-width:0}
 .ot-date-control>span{color:var(--muted);font-size:.75rem;font-weight:700}
