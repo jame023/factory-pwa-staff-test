@@ -13,9 +13,11 @@
 .sip-ui .app-header { background: #12364a; border-bottom: 3px solid #1893a2; }
 .sip-ui .app-header .brand-mark { background: white; border-radius: 8px; }
 .sip-ui .main-shell:has(.login-screen) #pwa-install-root { max-width: 36rem; }
-.app-version-footer { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 14px; padding: 20px 8px; color: #436173; font-size: .85rem; }
-.app-version-footer .button { min-height: 44px; }
-.app-version-footer [data-app-update-status] { flex-basis: 100%; text-align: center; overflow-wrap: anywhere; }
+.app-version-bar { padding:4px max(12px,env(safe-area-inset-right)) 8px; color:#f4fbfd; background:#12364a; font-size:.8rem; }
+.app-version-inner { max-width:1088px; margin:auto; display:flex; flex-wrap:wrap; justify-content:flex-end; align-items:center; gap:6px 14px; }
+.app-version-bar .button { min-height:44px; padding:.4rem .7rem; border-color:#5b8293; color:#12364a; background:#fff; font-size:.8rem; }
+.app-version-bar [data-app-update-status] { flex-basis:100%; text-align:end; overflow-wrap:anywhere; color:#d7edf4; }
+.app-version-bar [data-app-update-status]:empty { display:none; }
 .local-draft-controls .form-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .local-draft-controls .button { min-height: 44px; }
 .sip-ui .pwa-install-card { padding: 18px; border: 1px solid var(--sip-rule); border-radius: 12px; box-shadow: none; background: white; }

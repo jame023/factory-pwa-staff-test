@@ -25,13 +25,14 @@ function environment(){
  scope.bangkokToday=()=> '2026-12-03';
  Object.assign(scope,run('js/app-update-guard.js','registerAppUpdateProtection,readAppUpdateState'));
  Object.assign(scope,run('components/detail-dialog.js','openDetailDialog'));
+ Object.assign(scope,run('components/calendar-day-picker.js','openCalendarDayPicker'));
  Object.assign(scope,run('components/approved-leave-details.js','showApprovedLeaveDetails'));
  const context={signal:controller.signal,workspace:'executive',user:{role:'admin',groups:['ออฟฟิศ']},showToast:(...args)=>toasts.push(args)};
  return {dom,w,root,controller,auth,scope,context,run,writes,toasts,close(){controller.abort();dom.window.close();}};
 }
 async function approved(h){h.run('pages/leave/approved-calendar.js','mountApprovedLeaveCalendar').mountApprovedLeaveCalendar(h.root,h.context);await settle();}
 async function work(h){await h.run('pages/calendar/index.js','render').render(h.root,h.context);}
-function change(h,selector,value){const el=h.root.querySelector(selector);assert.ok(el,selector);el.value=value;el.dispatchEvent(new h.w.Event('change',{bubbles:true}));}
+function change(h,selector,value){const el=h.root.querySelector(selector);assert.ok(el,selector);if(el.dataset.dayType){el.click();h.w.document.querySelector('[data-calendar-type="'+value+'"]').click();}else{el.value=value;el.dispatchEvent(new h.w.Event('change',{bubbles:true}));}}
 const approvedRow={date:'2026-12-04',employee:'สมชาย',group:'สกรีน',period:'morning',reason:'PRIVATE REASON',attachments:['PRIVATE IMAGE']};
 
 test('empty approved calendar still shows every December date under the correct weekdays',async()=>{
@@ -112,7 +113,7 @@ test('bulk edits use the controls above the calendar and saving keeps other grou
  assert.equal(h.writes.length,1);assert.deepEqual(h.writes[0],[{group:'สกรีน',date:'2026-12-09',status:'ครึ่งวัน'}]);
  assert.equal(h.root.querySelector('[data-save]').disabled,true);assert.equal(h.scope.readAppUpdateState().dirty,true);
  h.root.querySelector('[data-group="ออฟฟิศ"]').click();assert.equal(h.root.querySelector('[data-save]').disabled,false);
- assert.equal(h.root.querySelector('[data-day-type="2026-12-07"]').value,'หยุด');h.close();
+ assert.equal(h.root.querySelector('[data-day-type="2026-12-07"]').dataset.currentType,'หยุด');h.close();
 });
 
 test('work calendar displays approved names without overriding workday color and readonly users cannot edit',async()=>{
@@ -126,7 +127,7 @@ test('work calendar displays approved names without overriding workday color and
 
 test('a workday edit cannot be staged using an expired page identity',async()=>{
  const h=environment();await work(h);h.auth.session_id='replacement';
- change(h,'[data-day-type="2026-12-04"]','หยุด');assert.equal(h.scope.readAppUpdateState().dirty,false);assert.equal(h.writes.length,0);h.close();
+ h.root.querySelector('[data-day-type="2026-12-04"]').click();assert.equal(h.w.document.querySelector('.calendar-day-picker'),null);assert.equal(h.scope.readAppUpdateState().dirty,false);assert.equal(h.writes.length,0);h.close();
 });
 
 test('canceling workday save or being offline leaves direct edits pending without writes',async()=>{
@@ -135,7 +136,7 @@ test('canceling workday save or being offline leaves direct edits pending withou
  assert.equal(h.writes.length,0);assert.equal(h.root.querySelector('[data-save]').disabled,false);
  h.scope.requireOnlineAction=()=>false;h.scope.confirmAction=async()=>{assert.fail('offline must stop before confirmation');};
  h.root.querySelector('[data-save]').click();await settle();assert.equal(h.writes.length,0);
- assert.equal(h.root.querySelector('[data-day-type="2026-12-04"]').value,'หยุด');h.close();
+ assert.equal(h.root.querySelector('[data-day-type="2026-12-04"]').dataset.currentType,'หยุด');h.close();
 });
 
 test('partially saved direct edits retain only failed dates for retry',async()=>{
@@ -163,4 +164,31 @@ test('approved calendar retains horizontal position on selection, filtering and 
  change(h,'#leave-calendar-group','ผลิต');assert.equal(h.root.querySelector('.calendar-scroll').scrollLeft,82);
  h.root.querySelector('[data-refresh-calendar]').click();await settle();assert.equal(h.root.querySelector('.calendar-scroll').scrollLeft,82);
  change(h,'#leave-calendar-month','2027-01');await settle();assert.equal(h.root.querySelector('.calendar-scroll').scrollLeft,0);h.close();
+});
+
+test('day type opens a dismissible picker and canceling keeps the calendar unchanged',async()=>{
+ const h=environment();await work(h);const anchor=h.root.querySelector('[data-day-type="2026-12-05"]');
+ assert.equal(h.root.querySelectorAll('select[data-day-type]').length,0);anchor.click();
+ assert.equal(anchor.getAttribute('aria-expanded'),'true');assert.equal(h.w.document.querySelectorAll('[data-calendar-type]').length,3);
+ assert.equal(h.scope.readAppUpdateState().dirty,false);
+ h.w.document.dispatchEvent(new h.w.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
+ assert.equal(h.w.document.querySelector('.calendar-day-picker'),null);assert.equal(h.w.document.activeElement,anchor);
+ assert.equal(anchor.dataset.currentType,'เต็มวัน');assert.equal(h.writes.length,0);h.close();
+});
+
+test('picker cannot commit after permissions change and is removed when the route aborts',async()=>{
+ const h=environment();await work(h);h.root.querySelector('[data-day-type]').click();
+ h.auth.permissions_version='changed';h.w.document.querySelector('[data-calendar-type="หยุด"]').click();
+ assert.equal(h.scope.readAppUpdateState().dirty,false);assert.equal(h.writes.length,0);assert.equal(h.w.document.querySelector('.calendar-day-picker'),null);
+ h.auth.permissions_version='v1';h.root.querySelector('[data-day-type]').click();h.controller.abort();
+ assert.equal(h.w.document.querySelector('.calendar-day-picker'),null);h.close();
+});
+
+test('picker dismisses on outside click or calendar scrolling and never traps focus',async()=>{
+ const h=environment();await work(h);h.root.querySelector('[data-day-type]').click();
+ h.root.dispatchEvent(new h.w.Event('pointerdown',{bubbles:true}));assert.equal(h.w.document.querySelector('.calendar-day-picker'),null);
+ h.root.querySelector('[data-day-type]').click();h.root.querySelector('.calendar-scroll').dispatchEvent(new h.w.Event('scroll'));
+ assert.equal(h.w.document.querySelector('.calendar-day-picker'),null);
+ h.root.querySelector('[data-day-type]').click();h.root.querySelector('#calendarMonth').focus();
+ assert.equal(h.w.document.querySelector('.calendar-day-picker'),null);assert.equal(h.writes.length,0);h.close();
 });

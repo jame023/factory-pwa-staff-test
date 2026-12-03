@@ -1,6 +1,6 @@
-import { showApprovedLeaveDetails } from '../../components/approved-leave-details.js?v=1.3.431';
-import * as leaveApi from "../../adapters/package09.js?v=1.3.431";
-import { bangkokToday, escapeHtml, thaiDate } from "../../js/utils.js?v=1.3.431";
+import { showApprovedLeaveDetails } from '../../components/approved-leave-details.js?v=1.3.432';
+import * as leaveApi from "../../adapters/package09.js?v=1.3.432";
+import { bangkokToday, escapeHtml, thaiDate } from "../../js/utils.js?v=1.3.432";
 
 const monthPattern = /^(?!0000)\d{4}-(0[1-9]|1[0-2])$/;
 const standardGroups = ["สกรีน", "ผลิต", "ขนส่ง", "ออฟฟิศ", "ผู้บริหาร", "Admin"];
@@ -32,13 +32,13 @@ function renderMonth(month, leaves, selectedDate, groupFilter) {
   const visible = leaves.filter(row => groupFilter === "all" || row.group === groupFilter);
   const byDate = new Map();
   for (const row of visible) { if (!byDate.has(row.date)) byDate.set(row.date, []); byDate.get(row.date).push(row); }
-  const padding = Array.from({ length: first.getUTCDay() }, () => '<span aria-hidden="true"></span>').join("");
+  const padding = Array.from({ length: first.getUTCDay() }, () => '<span class="calendar-empty-cell" aria-hidden="true"></span>').join("");
   const cells = Array.from({ length: lastDay }, (_, index) => {
     const date = month + "-" + String(index + 1).padStart(2, "0"), people = byDate.get(date) || [];
     const peopleCount = new Set(people.map(row => row.employee)).size;
     const label = thaiDate(date) + (peopleCount ? ` ลา ${peopleCount} คน` : " ไม่มีผู้ได้รับอนุมัติลา");
     const names=people.map(row=>`<button type="button" class="calendar-leave-person" data-approved-person="${leaves.indexOf(row)}" aria-label="${escapeHtml('ดูรายละเอียด '+row.employee+' '+thaiDate(date))}"><span>${escapeHtml(row.employee)}</span><small>${escapeHtml(row.group || 'ไม่ระบุกลุ่ม')} • ${escapeHtml(row.period)}</small></button>`).join('');
-    return `<article class="calendar-cell leave-calendar-day${people.length ? " has-approved-leave" : ""}${date === bangkokToday() ? " is-today" : ""}${date === selectedDate ? " is-selected" : ""}" data-leave-day="${date}" aria-label="${escapeHtml(label)}"><button class="calendar-date-button" type="button" data-leave-date="${date}" aria-pressed="${date === selectedDate}" aria-label="${escapeHtml(label)}">${index + 1}</button>${names}</article>`;
+    return `<article class="calendar-cell leave-calendar-day${people.length ? " has-approved-leave" : ""}${date === bangkokToday() ? " is-today" : ""}${date === selectedDate ? " is-selected" : ""}" data-leave-day="${date}" aria-label="${escapeHtml(label)}"><div class="calendar-day-heading"><button class="calendar-date-button" type="button" data-leave-date="${date}" aria-pressed="${date === selectedDate}" aria-label="${escapeHtml(label)}"><span class="calendar-day-number">${index + 1}</span></button>${date===bangkokToday()?'<span class="calendar-today-label">วันนี้</span>':''}</div>${names}</article>`;
   }).join("");
   const selected = byDate.get(selectedDate) || [];
   const personPeriods = new Map();
@@ -47,7 +47,7 @@ function renderMonth(month, leaves, selectedDate, groupFilter) {
   const periodsOverlap = (left,right) => { const a=canonicalPeriod(left),b=canonicalPeriod(right); return a==="full"||b==="full"||a===b; };
   const anomalies = [...personPeriods].filter(([, periods]) => periods.some((period,index) => periods.slice(index+1).some(other=>periodsOverlap(period,other)))).map(([name]) => name);
   const warning = anomalies.length ? `<p class="notice notice-danger" role="alert">ตรวจสอบรายการซ้ำในวันเดียว: ${anomalies.map(escapeHtml).join(", ")} มีหลายช่วงลาที่อนุมัติ</p>` : "";  const details = selected.length ? `${warning}<ul>${selected.map(row => `<li><button type="button" class="calendar-leave-person" data-approved-person="${leaves.indexOf(row)}">${escapeHtml(row.employee)}</button><span>${escapeHtml(row.group || "ไม่ระบุกลุ่ม")} • ${escapeHtml(row.period)}</span></li>`).join("")}</ul>` : '<p class="empty-state">ไม่มีผู้ได้รับอนุมัติลาในวันนี้</p>';
-  return `<div class="calendar-scroll" tabindex="0" role="region" aria-label="ปฏิทินวันลารายเดือน"><div class="calendar-grid leave-calendar-grid" aria-label="ปฏิทินวันลาที่อนุมัติ">${["อา.", "จ.", "อ.", "พ.", "พฤ.", "ศ.", "ส."].map(day => `<span class="small-muted">${day}</span>`).join("")}${padding}${cells}</div></div><div class="leave-calendar-details"><h3>รายชื่อผู้ลา • ${escapeHtml(thaiDate(selectedDate))}</h3>${details}</div>`;
+  return `<div class="calendar-scroll" tabindex="0" role="region" aria-label="ปฏิทินวันลารายเดือน"><div class="calendar-grid leave-calendar-grid" aria-label="ปฏิทินวันลาที่อนุมัติ">${["อา.", "จ.", "อ.", "พ.", "พฤ.", "ศ.", "ส."].map(day => `<span class="calendar-weekday">${day}</span>`).join("")}${padding}${cells}</div></div><div class="leave-calendar-details"><h3>รายชื่อผู้ลา • ${escapeHtml(thaiDate(selectedDate))}</h3>${details}</div>`;
 }
 export function mountApprovedLeaveCalendar(root, context) {
   const section = root.querySelector("[data-leave-calendar]");

@@ -21,6 +21,7 @@ async function calendar({records=new Map(),owner='employee-1'}={}){
   pageBusy:()=>false,isStatusModalOpen:()=>false,requireOnlineAction:()=>true,confirmAction:async()=>false});
  Object.assign(scope,run(scope,'js/utils.js','escapeHtml,bangkokToday,thaiDate'));
  Object.assign(scope,run(scope,'js/utils.js','thaiDateTime'));
+ Object.assign(scope,run(scope,'components/calendar-day-picker.js','openCalendarDayPicker'));
  Object.assign(scope,run(scope,'js/local-drafts.js','createLocalDraftStore'));
  Object.assign(scope,run(scope,'components/local-draft-controls.js','createDraftControls'));
  Object.assign(scope,run(scope,'js/app-update-guard.js','readAppUpdateState,registerAppUpdateProtection'));
@@ -31,7 +32,7 @@ async function calendar({records=new Map(),owner='employee-1'}={}){
 }
 test('calendar staged days remain protected when redraw has replaced the edited form',async()=>{
  const h=await calendar();h.page.querySelector('[data-date]').click();
- const status=h.page.querySelector('[data-day-type]');status.value='หยุด';status.dispatchEvent(new h.w.Event('change',{bubbles:true}));
+ const status=h.page.querySelector('[data-day-type]');status.click();h.w.document.querySelector('[data-calendar-type="หยุด"]').click();
  assert.equal(h.scope.readAppUpdateState().dirty,true);
  assert.equal(h.router.leaveCurrentPage(),false);assert.equal(h.confirmations,1);
  assert.equal(h.page.querySelector('[data-save]').disabled,false);h.dom.window.close();

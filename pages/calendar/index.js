@@ -1,17 +1,18 @@
-import { registerAppUpdateProtection } from '../../js/app-update-guard.js?v=1.3.431';
-import {createDraftControls} from '../../components/local-draft-controls.js?v=1.3.431';
-import { showApprovedLeaveDetails } from '../../components/approved-leave-details.js?v=1.3.431';
-import { readNotificationTarget } from '../../js/notification-destination.js?v=1.3.431';
-import { watchChanges, mockLiveEnabled } from '../../js/live-updates.js?v=1.3.431';
-import * as calendarApi from "../../adapters/package08.js?v=1.3.431";
-import { bangkokToday, escapeHtml, thaiDate } from "../../js/utils.js?v=1.3.431";
-import { canManage } from "../../js/permissions.js?v=1.3.431";
-import { requireOnlineAction } from "../../js/offline.js?v=1.3.431";
-import { confirmAction } from "../../components/modal.js?v=1.3.431";
-import { APP_MODE } from "../../js/config.js?v=1.3.431";
-import { summarizeCalendarChanges } from "../../js/notification-client.js?v=1.3.431";
-import { getAuthContext } from '../../js/access-context.js?v=1.3.431';
-import { canonicalGroup, normalizeRoute } from '../../js/route-policy.js?v=1.3.431';
+import { openCalendarDayPicker } from '../../components/calendar-day-picker.js?v=1.3.432';
+import { registerAppUpdateProtection } from '../../js/app-update-guard.js?v=1.3.432';
+import {createDraftControls} from '../../components/local-draft-controls.js?v=1.3.432';
+import { showApprovedLeaveDetails } from '../../components/approved-leave-details.js?v=1.3.432';
+import { readNotificationTarget } from '../../js/notification-destination.js?v=1.3.432';
+import { watchChanges, mockLiveEnabled } from '../../js/live-updates.js?v=1.3.432';
+import * as calendarApi from "../../adapters/package08.js?v=1.3.432";
+import { bangkokToday, escapeHtml, thaiDate } from "../../js/utils.js?v=1.3.432";
+import { canManage } from "../../js/permissions.js?v=1.3.432";
+import { requireOnlineAction } from "../../js/offline.js?v=1.3.432";
+import { confirmAction } from "../../components/modal.js?v=1.3.432";
+import { APP_MODE } from "../../js/config.js?v=1.3.432";
+import { summarizeCalendarChanges } from "../../js/notification-client.js?v=1.3.432";
+import { getAuthContext } from '../../js/access-context.js?v=1.3.432';
+import { canonicalGroup, normalizeRoute } from '../../js/route-policy.js?v=1.3.432';
 
 const statuses = ["เต็มวัน","ครึ่งวัน","หยุด"];
 const dayTone = status => ({"เต็มวัน":"full","ครึ่งวัน":"half","หยุด":"holiday"})[status] || "";
@@ -42,7 +43,7 @@ export async function render(root,context) {
     return;
   }
   let month = target.month || bangkokToday().slice(0,7), group = manage ? target.group : employeeGroup;
-  let data, busy = false, loaded = false,localDraft;
+  let data, busy = false, loaded = false,localDraft,dayPicker;
   const selected = new Set();
   const drafts = new Map();
   registerAppUpdateProtection(root, {hasPendingChanges:()=>drafts.size>0||selected.size>0,isBusy:()=>busy,signal:context.signal});
@@ -63,6 +64,7 @@ export async function render(root,context) {
   }
   function draw() {
     if (context.signal?.aborted||!sameIdentity()) return;
+    dayPicker?.close(false);dayPicker=null;
     const previousScroll=root.querySelector('.calendar-scroll');
     const scrollLeft=previousScroll?.dataset.calendarMonth===month?previousScroll.scrollLeft:0;
     if (!group) { root.innerHTML = '<section class="card card-pad"><h1>ปฏิทินงาน</h1><p>ยังไม่มีสิทธิ์กลุ่มงานสำหรับบัญชีนี้</p></section>'; return; }
@@ -77,7 +79,7 @@ export async function render(root,context) {
       rows.push(leave);
       approvedByDate.set(leave.date, rows);
     }
-    const cells = Array.from({length:first.getUTCDay()},()=>'<div aria-hidden="true"></div>').join("") + Array.from({length:count},(_,i)=>{
+    const cells = Array.from({length:first.getUTCDay()},()=>'<div class="calendar-empty-cell" aria-hidden="true"></div>').join("") + Array.from({length:count},(_,i)=>{
       const date = dateFor(i+1);
       const draft = drafts.get(key({group,date}));
       const status = draft?.status || data.entries.find(row=>row.date===date && row.group===group)?.status || "เต็มวัน";
@@ -85,13 +87,14 @@ export async function render(root,context) {
       const chosen = manage && selected.has(date);
       const highlight = date === target.date && (!target.group || target.group === group);
       const attributes = (highlight ? ' data-notification-date="'+date+'" tabindex="-1"' : '') + ' data-calendar-day="'+date+'"';
-      const heading = manage ? '<button type="button" class="calendar-date-button" data-date="'+date+'" aria-pressed="'+chosen+'" aria-label="เลือก '+escapeHtml(thaiDate(date))+' เพื่อแก้หลายวัน">'+(i+1)+(chosen?' ✓':'')+'</button>' : '<strong>'+(i+1)+'</strong>';
-      const editor = manage ? '<select class="calendar-day-type" data-day-type="'+date+'" aria-label="ประเภทวัน '+escapeHtml(thaiDate(date))+'">'+statuses.map(value=>'<option'+(value===status?' selected':'')+'>'+value+'</option>').join('')+'</select>' : '<span class="calendar-status-label">'+status+'</span>';
+      const number='<span class="calendar-day-number">'+(i+1)+'</span>';
+      const heading='<div class="calendar-day-heading">'+(manage?'<button type="button" class="calendar-date-button" data-date="'+date+'" aria-pressed="'+chosen+'" aria-label="เลือก '+escapeHtml(thaiDate(date))+' เพื่อแก้หลายวัน">'+number+'</button>':'<strong>'+number+'</strong>')+(date===bangkokToday()?'<span class="calendar-today-label">วันนี้</span>':'')+(chosen?'<span class="calendar-day-selected" aria-label="เลือกแล้ว"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4 10-10"/></svg></span>':'')+'</div>';
+      const editor=manage?'<button type="button" class="calendar-day-type" data-day-type="'+date+'" data-current-type="'+escapeHtml(status)+'" aria-haspopup="dialog" aria-expanded="false" aria-label="เปลี่ยนประเภทวัน '+escapeHtml(thaiDate(date))+' ปัจจุบัน '+escapeHtml(status)+'"><span class="calendar-type-dot" aria-hidden="true"></span><span>'+escapeHtml(status)+'</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></button>':'<span class="calendar-status-label"><span class="calendar-type-dot" aria-hidden="true"></span>'+escapeHtml(status)+'</span>';
       const people = leaves.map(row=>'<button type="button" class="calendar-leave-person" data-work-leave="'+data.approvedLeaves.indexOf(row)+'" aria-label="ดูรายละเอียด '+escapeHtml(row.employee+' '+thaiDate(date))+'"><span>'+escapeHtml(row.employee)+'</span><small>'+escapeHtml(row.group||'')+' • '+escapeHtml(({full:'เต็มวัน',morning:'ครึ่งวันเช้า',afternoon:'ครึ่งวันบ่าย'})[row.period]||row.period||'เต็มวัน')+'</small></button>').join('');
-      return '<article'+attributes+' class="calendar-cell work-calendar-day'+(!manage?' calendar-day-readonly':'')+' calendar-status-' + dayTone(status) + (chosen ? ' is-selected' : '') + (date === bangkokToday() ? ' is-today' : '') + '" aria-label="' + escapeHtml(thaiDate(date)+" "+status+(draft ? " รอบันทึก" : "")) + '">'+heading+editor+people+(draft ? '<span class="small-muted">รอบันทึก</span>' : '')+'</article>';
+      return '<article'+attributes+' class="calendar-cell work-calendar-day'+(!manage?' calendar-day-readonly':'')+' calendar-status-' + dayTone(status) + (chosen ? ' is-selected' : '') + (date === bangkokToday() ? ' is-today' : '') + '" aria-label="' + escapeHtml(thaiDate(date)+" "+status+(draft ? " รอบันทึก" : "")) + '">'+heading+editor+people+(draft ? '<span class="calendar-pending-label">รอบันทึก</span>' : '')+'</article>';
     }).join("");
     const targetNotice = target.date && month === target.month && (!target.group || target.group === group) ? '<p class="notice" role="status">เปิดจากแจ้งเตือน: '+escapeHtml(group)+' • '+escapeHtml(thaiDate(target.date))+' • '+escapeHtml(data.entries.find(row=>row.date===target.date&&row.group===group)?.status||'เต็มวัน (ค่าเริ่มต้น)')+'</p>' : '';
-    root.innerHTML = targetNotice + '<div class="page-heading"><div><p class="eyebrow">ปฏิทินงาน</p><h1>' + (manage ? 'ตั้งปฏิทินการทำงาน' : 'ปฏิทินการทำงาน') + '</h1><p>' + escapeHtml(group) + (manage ? ' • เลือกหลายวันและบันทึกแยกตามกลุ่มงาน' : ' • ดูวันทำงานเฉพาะพื้นที่นี้') + '</p></div></div><section class="card card-pad"><div class="field"><label for="calendarMonth">เลือกเดือน</label><input id="calendarMonth" type="month" value="' + month + '"></div>'+(manage?'<div class="chip-row attendance-section">' + data.groups.map(value=>'<button type="button" class="chip" data-group="'+escapeHtml(value)+'" aria-pressed="'+(group===value)+'">'+escapeHtml(value)+'</button>').join("") + '</div>':'<p class="help-text">ดูปฏิทินพื้นที่ '+escapeHtml(group)+' • สำหรับดูข้อมูลเท่านั้น</p>')+'<div class="calendar-legend attendance-section" aria-label="คำอธิบายสีปฏิทิน"><span class="calendar-legend-item calendar-status-full">เต็มวัน</span><span class="calendar-legend-item calendar-status-half">ครึ่งวัน</span><span class="calendar-legend-item calendar-status-holiday">หยุด</span></div>'+(manage ? '<div class="calendar-edit-toolbar"><p class="help-text">เลือกประเภทในช่องวันได้เลย • แตะเลขวันที่เพื่อเลือกแก้หลายวัน • แตะชื่อผู้ลาเพื่อดูรายละเอียด</p><div class="form-actions"><button class="button" data-select-all>เลือกทั้งเดือน</button><button class="button" data-clear-selection'+(!selected.size?' disabled':'')+'>ล้างวันที่เลือก</button><span role="status">เลือก '+selected.size+' วัน</span></div><div class="calendar-legend">'+statuses.map(value=>'<button type="button" class="calendar-legend-item calendar-status-'+dayTone(value)+'" data-apply-type="'+value+'"'+(!selected.size?' disabled':'')+'>ตั้งวันที่เลือก: '+value+'</button>').join('')+'</div><div class="calendar-save-row"><strong role="status">รอบันทึก '+groupDrafts.length+' วัน • '+escapeHtml(group)+'</strong><button class="button button-primary" data-save'+(!groupDrafts.length?' disabled':'')+'>บันทึกกลุ่มนี้ครั้งเดียว</button></div><p class="help-text">เปลี่ยนประเภทแล้วจะอยู่ในรายการรอบันทึก กดบันทึกกลุ่มนี้เพื่อส่งข้อมูล</p></div>' : '')+'<div class="calendar-scroll" tabindex="0" role="region" aria-label="ปฏิทินการทำงานรายเดือน"><div class="calendar-grid attendance-section work-calendar-grid">' + ["อา","จ","อ","พ","พฤ","ศ","ส"].map(day=>'<span class="small-muted">'+day+'</span>').join("") + cells + '</div></div>' +
+    root.innerHTML = targetNotice + '<div class="page-heading"><div><h1>' + (manage ? 'ตั้งปฏิทินการทำงาน' : 'ปฏิทินการทำงาน') + '</h1><p>' + escapeHtml(group) + (manage ? ' • เลือกหลายวันและบันทึกแยกตามกลุ่มงาน' : ' • ดูวันทำงานเฉพาะพื้นที่นี้') + '</p></div></div><section class="card card-pad"><div class="field"><label for="calendarMonth">เลือกเดือน</label><input id="calendarMonth" type="month" value="' + month + '"></div>'+(manage?'<div class="chip-row attendance-section">' + data.groups.map(value=>'<button type="button" class="chip" data-group="'+escapeHtml(value)+'" aria-pressed="'+(group===value)+'">'+escapeHtml(value)+'</button>').join("") + '</div>':'<p class="help-text">ดูปฏิทินพื้นที่ '+escapeHtml(group)+' • สำหรับดูข้อมูลเท่านั้น</p>')+'<div class="calendar-legend attendance-section" aria-label="คำอธิบายสีปฏิทิน"><span class="calendar-legend-item calendar-status-full">เต็มวัน</span><span class="calendar-legend-item calendar-status-half">ครึ่งวัน</span><span class="calendar-legend-item calendar-status-holiday">หยุด</span></div>'+(manage ? '<div class="calendar-edit-toolbar"><p class="help-text">แตะป้ายสีเพื่อเปลี่ยนประเภทวัน • แตะเลขวันที่เพื่อเลือกหลายวัน • แตะชื่อผู้ลาเพื่อดูรายละเอียด</p><div class="form-actions"><button class="button" data-select-all>เลือกทั้งเดือน</button><button class="button" data-clear-selection'+(!selected.size?' disabled':'')+'>ล้างวันที่เลือก</button><span role="status">เลือก '+selected.size+' วัน</span></div><div class="calendar-legend">'+statuses.map(value=>'<button type="button" class="calendar-legend-item calendar-status-'+dayTone(value)+'" data-apply-type="'+value+'"'+(!selected.size?' disabled':'')+'>ตั้งวันที่เลือก: '+value+'</button>').join('')+'</div><div class="calendar-save-row"><strong role="status">รอบันทึก '+groupDrafts.length+' วัน • '+escapeHtml(group)+'</strong><button class="button button-primary" data-save'+(!groupDrafts.length?' disabled':'')+'>บันทึกกลุ่มนี้ครั้งเดียว</button></div><p class="help-text">เปลี่ยนประเภทแล้วจะอยู่ในรายการรอบันทึก กดบันทึกกลุ่มนี้เพื่อส่งข้อมูล</p></div>' : '')+'<div class="calendar-scroll" tabindex="0" role="region" aria-label="ปฏิทินการทำงานรายเดือน"><div class="calendar-grid attendance-section work-calendar-grid">' + ["อา","จ","อ","พ","พฤ","ศ","ส"].map(day=>'<span class="calendar-weekday">'+day+'</span>').join("") + cells + '</div></div>' +
       (!manage ? '<p class="help-text">วันที่ยังไม่ได้กำหนดใช้ค่าเริ่มต้นเต็มวัน</p>' : '') + '</section>' +
       '<p class="help-text">ชื่อในช่องวันคือผู้ได้รับอนุมัติลา • แตะชื่อเพื่อดูวันที่ กลุ่มงาน และช่วงเวลาที่อนุมัติ • แสดงผู้ลาทุกกลุ่มตามสิทธิ์ที่ได้รับ</p>' +
       (manage ? '<section class="card card-pad attendance-section"><h2>รายการรอบันทึก • '+escapeHtml(group)+' ('+groupDrafts.length+' วัน)</h2>' + (groupDrafts.length ? '<div class="list">' + groupDrafts.sort((a,b)=>a.date.localeCompare(b.date)||a.group.localeCompare(b.group,"th")).map(row=>'<div class="list-row"><div class="list-main"><strong>'+escapeHtml(thaiDate(row.date))+'</strong><div class="list-meta">'+escapeHtml(row.group)+' • <span class="calendar-legend-item calendar-status-'+dayTone(row.status)+'">'+row.status+'</span>'+'</div></div><button class="button button-small" data-remove="'+escapeHtml(key(row))+'" aria-label="นำ '+escapeHtml(thaiDate(row.date)+" "+row.group)+' ออกจากรายการ">นำออก</button></div>').join("")+'</div>' : '<p class="empty-state">เลือกประเภทในช่องวันที่ด้านบนก่อนบันทึก</p>') + '<div class="form-actions"><button class="button" data-clear-drafts'+(!groupDrafts.length ? ' disabled' : '')+'>ล้างรายการกลุ่มนี้</button></div><p class="help-text">รายการรอบันทึกเก็บไว้ในหน้านี้จนกว่าจะกดบันทึก • บันทึกเฉพาะกลุ่มที่เลือก กลุ่มอื่นยังไม่ถูกบันทึก • รายการรอบันทึกยังไม่ถูกส่ง และจะหายเมื่อออกจากหน้านี้หรือรีเฟรช • ออฟไลน์ไม่บันทึกและไม่ส่งอัตโนมัติ</p></section>' : '');
@@ -111,9 +114,12 @@ export async function render(root,context) {
       if(next.size>366){context.showToast("เพิ่มได้ไม่เกิน 366 รายการต่อครั้ง","error");draw();return;}
       drafts.clear();next.forEach((value,k)=>drafts.set(k,value));selected.clear();draw();
     }
-    root.querySelectorAll('[data-day-type]').forEach(select=>select.addEventListener('change',()=>{
-      const date=select.dataset.dayType;stageDays([date],select.value);
-      root.querySelector('[data-day-type="'+date+'"]')?.focus({preventScroll:true});
+    root.querySelectorAll('[data-day-type]').forEach(button=>button.addEventListener('click',()=>{
+      if(!manage||busy||!pageCurrent())return;
+      const date=button.dataset.dayType;
+      dayPicker=openCalendarDayPicker({anchor:button,date,group,value:button.dataset.currentType,signal:context.signal,isCurrent:()=>pageCurrent()&&!busy,onChoose:status=>{
+        stageDays([date],status);root.querySelector('[data-day-type="'+date+'"]')?.focus({preventScroll:true});
+      }});
     }));
     root.querySelectorAll('[data-apply-type]').forEach(button=>button.addEventListener('click',()=>stageDays([...selected],button.dataset.applyType)));
     root.querySelectorAll('[data-work-leave]').forEach(button=>button.addEventListener('click',()=>{

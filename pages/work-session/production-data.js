@@ -1,2 +1,2 @@
-import { renderIndependentOutput } from './independent-output.js?v=1.3.431';
+import { renderIndependentOutput } from './independent-output.js?v=1.3.432';
 export function render(root,context) { return renderIndependentOutput(root,context,'ผลิต'); }

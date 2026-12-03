@@ -1,6 +1,6 @@
-import { escapeHtml } from '../../js/utils.js?v=1.3.431';
-import { getLiveAdminContext, loginToMachineAdmin } from '../../js/live-admin-context.js?v=1.3.431';
-import { showStatusModal } from '../../components/status-modal.js?v=1.3.431';
+import { escapeHtml } from '../../js/utils.js?v=1.3.432';
+import { getLiveAdminContext, loginToMachineAdmin } from '../../js/live-admin-context.js?v=1.3.432';
+import { showStatusModal } from '../../components/status-modal.js?v=1.3.432';
 
 const GROUPS = Object.freeze(['ออฟฟิศ', 'สกรีน', 'ผลิต', 'ขนส่ง', 'ผู้บริหาร', 'Admin']);
 const text = value => typeof value === 'string' ? value.trim() : '';

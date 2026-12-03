@@ -3,7 +3,8 @@ import test from 'node:test';import assert from 'node:assert/strict';import fs f
 const require=createRequire(import.meta.url),{JSDOM}=require(process.env.SIP_TEST_DOM||'jsdom'),root=path.resolve(import.meta.dirname,'..');
 const plain=s=>s.replace(/^import[\s\S]*?from\s+['"][^'"]+['"];\r?\n/gm,'').replace(/\bexport\s+(?=(?:async\s+)?(?:function|const|let))/g,'');
 async function setup({answer=false,waiting=true,controlled=true}={}){
- const dom=new JSDOM('<main id="page-root"><form><input name="reason"><button type="submit">ส่ง</button></form></main><aside id="update-banner"></aside>',{url:'https://example.invalid/'}),w=dom.window;
+ const versionBar=fs.readFileSync(path.join(root,'index.html'),'utf8').match(/<aside class="app-version-bar"[\s\S]*?<\/aside>/)[0];
+ const dom=new JSDOM('<header id="header-root"></header>'+versionBar+'<main id="page-root"><form><input name="reason"><button type="submit">ส่ง</button></form></main><aside id="update-banner"></aside>',{url:'https://example.invalid/'}),w=dom.window;
  const callbacks={},sent=[],confirmations=[];let reloads=0,busy=false;
  const registration={waiting:waiting?{postMessage:message=>sent.push(message.type)}:null,addEventListener(){},update:async()=>{}};
  const serviceWorker={controller:controlled?{scriptURL:'old-sw.js'}:null,register:async()=>registration,addEventListener:(name,fn)=>callbacks[name]=fn};
@@ -39,4 +40,13 @@ test('manual update check detects waiting release without reloading or discardin
 });
 test('manual update check may report current release without requesting activation',async()=>{
  const h=await setup({waiting:false});assert.equal(await h.context.checkForAppUpdate(),'current');assert.equal(h.reloads,0);assert.equal(h.sent.length,0);h.dom.window.close();
+});
+
+test('real version and update controls are above content and survive header rerender',async()=>{
+ const h=await setup(),doc=h.w.document,bar=doc.querySelector('.app-version-bar'),main=doc.querySelector('main'),button=doc.querySelector('[data-check-app-update]');
+ assert.ok(bar.compareDocumentPosition(main)&h.w.Node.DOCUMENT_POSITION_FOLLOWING);assert.equal(main.contains(bar),false);
+ doc.querySelector('#header-root').innerHTML='<div>เปลี่ยนพื้นที่ทำงาน</div>';assert.equal(doc.querySelector('[data-check-app-update]'),button);
+ h.edit();button.click();for(let i=0;i<4;i++)await new Promise(setImmediate);
+ assert.match(doc.querySelector('[data-app-update-status]').textContent,/มีรุ่นใหม่พร้อมแล้ว/);
+ assert.equal(button.disabled,false);assert.equal(h.reloads,0);assert.equal(h.sent.length,0);assert.equal(doc.querySelector('input').value,'ยังไม่บันทึก');h.dom.window.close();
 });
