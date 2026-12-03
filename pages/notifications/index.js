@@ -1,13 +1,13 @@
-import { notificationStatus, notificationPeriod } from '../../js/notification-display.js?v=1.3.427';
-import { resolveNotificationRoute } from '../../js/notification-destination.js?v=1.3.427';
+import { notificationStatus, notificationPeriod, notificationWorkCategory, notificationStatusTone, notificationMetricTone } from '../../js/notification-display.js?v=1.3.428';
+import { resolveNotificationRoute } from '../../js/notification-destination.js?v=1.3.428';
 import {
   disableDeviceNotifications,
   enableDeviceNotifications,
   markNotificationRead,
   readDeviceNotificationState,
   readNotificationInbox
-} from '../../js/notification-client.js?v=1.3.427';
-import { escapeHtml as e } from '../../js/utils.js?v=1.3.427';
+} from '../../js/notification-client.js?v=1.3.428';
+import { escapeHtml as e } from '../../js/utils.js?v=1.3.428';
 
 const number = value => Number(value || 0).toLocaleString('th-TH');
 const duration = value => {
@@ -20,19 +20,19 @@ function snapshotMarkup(report) {
   const categories = report?.categories;
   if (!categories || typeof categories !== 'object') return '';
   const cards = [
-    ['เวลาเข้า–ออก', categories.attendance, [['รายการ', 'records'], ['มาทำงาน', 'present'], ['มาสาย', 'late'], ['ขาดงาน', 'absent']]],
-    ['การลา', categories.leave, [['คำขอ', 'requests'], ['อนุมัติ', 'approved'], ['รอตรวจ', 'pending'], ['ปฏิเสธ', 'rejected']]],
-    ['ปฏิทินงาน', categories.calendar, [['วัน', 'entries'], ['กำหนดทำงาน', 'workdays'], ['วันหยุด', 'holidays']]],
-    ['เริ่มงาน–จบงาน', categories.workSessions, [['งาน', 'total'], ['จบแล้ว', 'completed'], ['กำลังทำ', 'inProgress']]],
-    ['งานสกรีน', categories.screen, [['รายการ', 'entries'], ['แพ็คดี', 'goodPacks'], ['เสียจากสกรีน', 'screenDefects'], ['เสียจากผลิต', 'productionDefects']]],
-    ['งานผลิต', categories.production, [['รายการ', 'entries'], ['จำนวนผลิต', 'quantity'], ['ของเสีย', 'defective']]],
-    ['การขนส่ง', categories.delivery, [['รายการ', 'entries'], ['จำนวนสินค้า', 'quantity']]],
-    ['OT', categories.overtime, [['รายงาน', 'reports'], ['พนักงาน', 'employees'], ['เวลารวม', 'minutes', 'duration']]]
+    ['attendance', 'เวลาเข้า–ออก', categories.attendance, [['รายการ', 'records'], ['มาทำงาน', 'present'], ['มาสาย', 'late'], ['ขาดงาน', 'absent']]],
+    ['leave', 'การลา', categories.leave, [['คำขอ', 'requests'], ['อนุมัติ', 'approved'], ['รอตรวจ', 'pending'], ['ปฏิเสธ', 'rejected']]],
+    ['calendar', 'ปฏิทินงาน', categories.calendar, [['วัน', 'entries'], ['กำหนดทำงาน', 'workdays'], ['วันหยุด', 'holidays']]],
+    ['workSessions', 'เริ่มงาน–จบงาน', categories.workSessions, [['งาน', 'total'], ['จบแล้ว', 'completed'], ['กำลังทำ', 'inProgress']]],
+    ['screen', 'งานสกรีน', categories.screen, [['รายการ', 'entries'], ['แพ็คดี', 'goodPacks'], ['เสียจากสกรีน', 'screenDefects'], ['เสียจากผลิต', 'productionDefects']]],
+    ['production', 'งานผลิต', categories.production, [['รายการ', 'entries'], ['จำนวนผลิต', 'quantity'], ['ของเสีย', 'defective']]],
+    ['delivery', 'การขนส่ง', categories.delivery, [['รายการ', 'entries'], ['จำนวนสินค้า', 'quantity']]],
+    ['overtime', 'OT', categories.overtime, [['รายงาน', 'reports'], ['พนักงาน', 'employees'], ['เวลารวม', 'minutes', 'duration']]]
   ];
-  return '<section class="notification-report"><h3>สรุปรวมทุกหมวด</h3><div class="notification-report-grid">' + cards.map(([title, data, fields]) => {
+  return '<section class="notification-report"><h3>สรุปรวมทุกหมวด</h3><div class="notification-report-grid">' + cards.map(([category, title, data, fields]) => {
     if (!data) return '';
-    return '<article class="notification-report-card"><h4>' + e(title) + '</h4><div>' + fields.map(([label, key, kind]) =>
-      '<p><span>' + e(label) + '</span><strong>' + e(kind === 'duration' ? duration(data[key]) : number(data[key])) + (kind === 'duration' ? '' : '') + '</strong></p>'
+    return '<article class="notification-report-card" data-work-category="' + category + '"><h4>' + e(title) + '</h4><div>' + fields.map(([label, key, kind]) =>
+      '<p><span>' + e(label) + '</span><strong data-metric-tone="' + notificationMetricTone(key, data[key]) + '">' + e(kind === 'duration' ? duration(data[key]) : number(data[key])) + (kind === 'duration' ? '' : '') + '</strong></p>'
     ).join('') + '</div></article>';
   }).join('') + '</div><p class="small-muted">ช่วง ' + e(report.source?.from || '') + ' – ' + e(report.source?.to || '') + ' · ข้อมูล ณ ' + e(report.source?.asOf ? new Intl.DateTimeFormat('th-TH', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Bangkok' }).format(new Date(report.source.asOf)) : '—') + '</p></section>';
 }
@@ -46,9 +46,9 @@ function eventDetails(row) {
   if (data.period) facts.push(['ช่วงเวลา', notificationPeriod(data.period)]);
   if (data.group) facts.push(['กลุ่มงาน', data.group]);
   if (data.date) facts.push(['วันที่', data.date]);
-  if (data.status) facts.push(['สถานะ', notificationStatus(data.status)]);
+  if (data.status) facts.push(['สถานะ', notificationStatus(data.status), notificationStatusTone(data.status)]);
   if (Array.isArray(data.entries) && data.entries.length) facts.push(['วันที่และสถานะที่บันทึก', data.entries.map(item => [item.date, item.status].filter(Boolean).join(' • ')).join(' / ')]);
-  return facts.length ? '<dl class="notification-event-facts">' + facts.map(([label, value]) => '<div><dt>' + e(label) + '</dt><dd>' + e(value) + '</dd></div>').join('') + '</dl>' : '';
+  return facts.length ? '<dl class="notification-event-facts">' + facts.map(([label, value, tone]) => '<div><dt>' + e(label) + '</dt><dd>' + (tone ? '<span class="notification-status" data-status-tone="' + tone + '">' + e(value) + '</span>' : e(value)) + '</dd></div>').join('') + '</dl>' : '';
 }
 
 function dateLabel(value) {
@@ -74,7 +74,7 @@ export async function render(root, context) {
     list.innerHTML=rows.length?rows.map(row=>{
       const destination=safeRoute(row.route,row,context);
       const openLink=destination==='#/notifications'?'<span class="small-muted">รายละเอียดแสดงอยู่ในแจ้งเตือนนี้</span>':'<a class="button button-small" href="'+e(destination)+'">'+(['daily_report','weekly_report'].includes(row.kind)?'ดูรายงาน':'เปิดข้อมูล')+'</a>';
-      return '<article class="notification-inbox-item'+(row.read_at?'':' is-unread')+'" data-notification-id="'+e(row.id)+'"><div class="notification-inbox-item-heading"><div><h2>'+e(row.title)+'</h2><time datetime="'+e(row.created_at)+'">'+e(dateLabel(row.created_at))+'</time></div>'+(!row.read_at?'<span class="notification-unread-badge">ใหม่</span>':'')+'</div><p class="notification-inbox-body">'+e(row.body)+'</p>'+eventDetails(row)+'<div class="form-actions">'+openLink+(!row.read_at?'<button class="button button-small" type="button" data-mark-read>รับทราบ</button>':'')+'</div></article>';
+      return '<article class="notification-inbox-item'+(row.read_at?'':' is-unread')+'" data-work-category="'+notificationWorkCategory(row.kind)+'" data-notification-id="'+e(row.id)+'"><div class="notification-inbox-item-heading"><div><h2>'+e(row.title)+'</h2><time datetime="'+e(row.created_at)+'">'+e(dateLabel(row.created_at))+'</time></div>'+(!row.read_at?'<span class="notification-unread-badge">ใหม่</span>':'')+'</div><p class="notification-inbox-body">'+e(row.body)+'</p>'+eventDetails(row)+'<div class="form-actions">'+openLink+(!row.read_at?'<button class="button button-small" type="button" data-mark-read>รับทราบ</button>':'')+'</div></article>';
     }).join(''):'<p class="empty-state">ไม่พบข้อความตามเงื่อนไข</p>';
   };
   async function load(append=false){

@@ -53,6 +53,46 @@ test('actual inbox markup links legacy leave/calendar rows to different pages an
  env.dom.window.close();
 });
 
+test('inbox distinguishes work categories and statuses while preserving text and actions',async()=>{
+ const env=environment('#/notifications',{
+ readNotificationInbox:async()=>['pending','approved','rejected','cancelled','unknown'].map((status,index)=>({
+ id:'status-'+index,kind:'leave_submitted',route:'#/notifications',title:'การลา',body:'รายละเอียดเดิม',
+ created_at:'2026-12-02T02:49:00Z',data:{status,employee_name:'<img src=x onerror=alert(1)>'}})),
+ readDeviceNotificationState:async()=>({supported:false})});
+ env.run('pages/notifications/index.js');await env.scope.render(env.root,env.context);
+ const cards=[...env.root.querySelectorAll('[data-notification-id]')];
+ assert.ok(cards.every(card=>card.dataset.workCategory==='leave'));
+ assert.deepEqual(cards.map(card=>card.querySelector('[data-status-tone]').dataset.statusTone),['warning','success','danger','neutral','neutral']);
+ assert.match(cards[0].textContent,/รออนุมัติ/);assert.match(cards[1].textContent,/อนุมัติแล้ว/);
+ assert.match(cards[2].textContent,/ไม่อนุมัติ/);assert.match(cards[3].textContent,/ยกเลิกแล้ว/);
+ assert.equal(env.root.querySelector('img'),null,'employee values remain escaped');
+ assert.equal(env.root.querySelectorAll('[data-mark-read]').length,5);
+ env.dom.window.close();
+});
+
+test('snapshot and full report share category and metric meanings without changing counts',async()=>{
+ const categories={attendance:{records:3,present:2,late:1,absent:0},leave:{requests:2,approved:1,pending:1,rejected:0},
+ calendar:{entries:1,workdays:1,holidays:0},workSessions:{total:2,completed:1,inProgress:1},
+ screen:{entries:1,goodPacks:10,screenDefects:2,productionDefects:0},production:{entries:1,quantity:100,defective:3},
+ delivery:{entries:1,quantity:1},overtime:{reports:1,employees:1,minutes:90}};
+ const report={source:{from:'2026-12-02',to:'2026-12-02',asOf:'2026-12-02T13:50:00Z'},categories};
+ const inbox=environment('#/notifications',{readNotificationInbox:async()=>[{id:'summary',kind:'daily_report',route:'#/notifications',title:'สรุป',body:'เดิม',created_at:'2026-12-02T13:50:00Z',data:{report}}],readDeviceNotificationState:async()=>({supported:false})});
+ inbox.run('pages/notifications/index.js');await inbox.scope.render(inbox.root,inbox.context);
+ const detail=environment('#/employee/reports',{api:{readReport:async()=>report}});
+ detail.run('pages/reports/index.js');await detail.scope.render(detail.root,detail.context);
+ for(const env of [inbox,detail]){
+  const selector=env===inbox?'.notification-report-card':'.report-category-card';
+  assert.deepEqual([...env.root.querySelectorAll(selector)].map(card=>card.dataset.workCategory),Object.keys(categories));
+  const attendance=env.root.querySelector(selector+'[data-work-category=attendance]');
+  assert.equal(attendance.querySelector('[data-metric-tone=warning]').textContent,'1');
+  assert.equal(attendance.querySelector('[data-metric-tone=danger]'),null,'zero absence is not an alert');
+  assert.match(env.root.querySelector(selector+'[data-work-category=production]').textContent,/100/);
+  assert.equal(env.root.querySelector(selector+'[data-work-category=production] [data-metric-tone=danger]').textContent.trim(),env===inbox?'3':'3 ใบ');
+  assert.match(env.root.querySelector(selector+'[data-work-category=overtime]').textContent,/01:30/);
+  env.dom.window.close();
+ }
+});
+
 for(const manager of [true,false])test((manager?'manager':'employee')+' calendar opens original month/group without selecting or writing days',async()=>{
  const calls=[];
  const env=environment('#/'+(manager?'executive':'employee')+'/calendar?group='+encodeURIComponent('ออฟฟิศ')+'&date=2026-11-30',{

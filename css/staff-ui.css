@@ -525,3 +525,69 @@
   .sip-ui .bottom-nav .nav-icon .sip-icon { width: 22px; height: 22px; }
   .sip-ui .main-shell { padding-bottom: calc(5rem + env(safe-area-inset-bottom)); }
 }
+
+/* Category colors are shared by inbox snapshots and full reports. */
+[data-work-category] { --work-accent:#435469; --work-soft:#f2f5f8; --work-line:#c6d0d9; }
+[data-work-category="attendance"] { --work-accent:#1d4ed8; --work-soft:#eff6ff; --work-line:#b9cff8; }
+[data-work-category="leave"] { --work-accent:#6d28d9; --work-soft:#f5f0ff; --work-line:#d9c9f8; }
+[data-work-category="calendar"] { --work-accent:#915600; --work-soft:#fff8e6; --work-line:#ead09b; }
+[data-work-category="workSessions"] { --work-accent:#0f766e; --work-soft:#edfafa; --work-line:#b4ded8; }
+[data-work-category="screen"] { --work-accent:#a32963; --work-soft:#fff0f7; --work-line:#efbfd5; }
+[data-work-category="production"] { --work-accent:#176844; --work-soft:#edf9f1; --work-line:#b1d9bf; }
+[data-work-category="delivery"] { --work-accent:#9a4312; --work-soft:#fff4ea; --work-line:#edc6ab; }
+[data-work-category="overtime"] { --work-accent:#4338a1; --work-soft:#f1f0ff; --work-line:#c9c5ed; }
+[data-work-category="report"] { --work-accent:#123e60; --work-soft:#edf5fb; --work-line:#b9cedd; }
+[data-work-category="registration"] { --work-accent:#0e6575; --work-soft:#edf9fc; --work-line:#b4d8df; }
+.sip-ui #page-root .notification-inbox-item {
+  padding:0; overflow:hidden; border-color:var(--work-line); background:#fff;
+}
+.sip-ui #page-root .notification-inbox-item-heading {
+  padding:.85rem 1rem; border-bottom:1px solid var(--work-line); background:var(--work-soft);
+}
+.sip-ui #page-root .notification-inbox-item-heading h2 { color:var(--work-accent); }
+.sip-ui #page-root .notification-inbox-item-heading time { display:block; margin-top:.2rem; color:#435469; }
+.sip-ui #page-root .notification-inbox-body { margin:.8rem 1rem; color:#435469; }
+.sip-ui #page-root .notification-inbox-item > :is(.notification-report,.notification-event-facts,.form-actions) { margin:1rem; }
+.sip-ui #page-root .notification-unread-badge { flex-shrink:0; background:#e4f3f4; color:#075e68; }
+.sip-ui #page-root .notification-event-facts > div { background:#f7f9fb; border-color:#d7e1e8; }
+.sip-ui #page-root .notification-event-facts dt { color:#435469; }
+.sip-ui #page-root .notification-event-facts dd { color:#183e50; }
+.sip-ui #page-root .notification-report-card {
+  padding:0; overflow:hidden; background:#fff; border-color:var(--work-line);
+}
+.sip-ui #page-root .notification-report-card h4 {
+  margin:0; padding:.6rem .75rem; background:var(--work-accent); color:#fff;
+  font-size:.9rem; line-height:1.5;
+}
+.sip-ui #page-root .notification-report-card > div { padding:.5rem .65rem .65rem; }
+.sip-ui #page-root .notification-report-card p { align-items:baseline; gap:.4rem; margin:.25rem 0; }
+.sip-ui #page-root .notification-report-card p span { color:#435469; }
+.sip-ui #page-root .notification-report-card p strong { min-width:2.1rem; font-variant-numeric:tabular-nums; }
+.sip-ui #page-root .report-category-card { padding:0; overflow:hidden; border-color:var(--work-line); box-shadow:none; }
+.sip-ui #page-root .report-category-card > header { padding:.8rem 1rem; background:var(--work-accent); }
+.sip-ui #page-root .report-category-card > header h2 { color:#fff; }
+.sip-ui #page-root .report-category-primary { margin:1rem; border-color:var(--work-line); }
+.sip-ui #page-root .report-category-primary strong { color:var(--work-accent); font-variant-numeric:tabular-nums; }
+.sip-ui #page-root .report-category-primary span { color:#435469; }
+.sip-ui #page-root .report-category-metrics { margin:1rem; }
+.sip-ui #page-root .report-category-metric { background:var(--work-soft); }
+.sip-ui #page-root .report-category-metric span { color:#435469; }
+.sip-ui #page-root .report-category-card > .small-muted { margin:1rem; color:#435469; }
+.sip-ui #page-root [data-metric-tone],.sip-ui #page-root .notification-status {
+  color:#183e50; border-radius:6px; padding:.12rem .4rem; line-height:1.6;
+}
+.sip-ui #page-root .notification-status { display:inline-block; font-weight:700; }
+.sip-ui #page-root :is([data-metric-tone="success"],[data-status-tone="success"]) { background:#e6f4eb; color:#17603c; }
+.sip-ui #page-root :is([data-metric-tone="warning"],[data-status-tone="warning"]) { background:#fff1ce; color:#7a4700; }
+.sip-ui #page-root :is([data-metric-tone="danger"],[data-status-tone="danger"]) { background:#fce8e8; color:#a1252b; }
+.sip-ui #page-root [data-status-tone="neutral"] { background:#edf1f5; color:#435469; }
+@media(max-width:520px) {
+  .sip-ui #page-root .notification-report-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:.5rem; }
+  .sip-ui #page-root .notification-report-card h4 { padding:.55rem .6rem; font-size:.85rem; }
+  .sip-ui #page-root .notification-report-card > div { padding:.45rem .5rem; }
+  .sip-ui #page-root .notification-report-card p { flex-wrap:wrap; }
+  .sip-ui #page-root .notification-report-card p strong { margin-left:auto; }
+  .sip-ui #page-root .notification-inbox-item-heading { padding:.75rem; }
+  .sip-ui #page-root .notification-inbox-body { margin:.75rem; }
+  .sip-ui #page-root .notification-inbox-item > :is(.notification-report,.notification-event-facts,.form-actions) { margin:.75rem; }
+}

@@ -1,29 +1,30 @@
-import { readNotificationTarget } from '../../js/notification-destination.js?v=1.3.427';
-import { readNotificationReport } from '../../js/notification-client.js?v=1.3.427';
-import { notificationReport } from '../../js/notification-report.js?v=1.3.427';
-import * as api from '../../adapters/package06.js?v=1.3.427';
-import { escapeHtml as e, thaiDate } from '../../js/utils.js?v=1.3.427';
+import { readNotificationTarget } from '../../js/notification-destination.js?v=1.3.428';
+import { readNotificationReport } from '../../js/notification-client.js?v=1.3.428';
+import { notificationReport } from '../../js/notification-report.js?v=1.3.428';
+import { notificationMetricTone } from '../../js/notification-display.js?v=1.3.428';
+import * as api from '../../adapters/package06.js?v=1.3.428';
+import { escapeHtml as e, thaiDate } from '../../js/utils.js?v=1.3.428';
 
 const periods=[['today','วันนี้'],['week','สัปดาห์นี้'],['month','เดือนนี้']];
 const numeric=value=>typeof value==='number'?value:typeof value==='string'&&value.trim()?Number(value):NaN;
 const number=value=>Number.isFinite(numeric(value))&&numeric(value)>=0?numeric(value).toLocaleString('th-TH'):'—';
 const duration=minutes=>Number.isFinite(numeric(minutes))&&numeric(minutes)>=0?`${String(Math.floor(numeric(minutes)/60)).padStart(2,'0')}:${String(numeric(minutes)%60).padStart(2,'0')}`:'—';
-const metric=(label,value,unit='')=>'<div class="report-category-metric"><span>'+e(label)+'</span><strong>'+e(number(value))+(unit?' '+e(unit):'')+'</strong></div>';
+const metric=(label,value,unit='',key='')=>'<div class="report-category-metric"><span>'+e(label)+'</span><strong data-metric-tone="'+notificationMetricTone(key,value)+'">'+e(number(value))+(unit?' '+e(unit):'')+'</strong></div>';
 const textMetric=(label,value)=>'<div class="report-category-metric"><span>'+e(label)+'</span><strong>'+e(value)+'</strong></div>';
-function categoryCard(title,value,unit,metrics,note='') {
-  return '<section class="card card-pad report-category-card"><header><h2>'+e(title)+'</h2></header><div class="report-category-primary"><strong>'+e(number(value))+'</strong><span>'+e(unit)+'</span></div><div class="report-category-metrics">'+metrics.join('')+'</div>'+(note?'<p class="small-muted">'+e(note)+'</p>':'')+'</section>';
+function categoryCard(category,title,value,unit,metrics,note='') {
+  return '<section class="card card-pad report-category-card" data-work-category="'+category+'"><header><h2>'+e(title)+'</h2></header><div class="report-category-primary"><strong>'+e(number(value))+'</strong><span>'+e(unit)+'</span></div><div class="report-category-metrics">'+metrics.join('')+'</div>'+(note?'<p class="small-muted">'+e(note)+'</p>':'')+'</section>';
 }
 function reportCategories(data) {
   const c=data.categories;
   return [
-    c.attendance ? categoryCard('เวลาเข้า–ออก',c.attendance.records,'รายการ',[metric('มาทำงาน',c.attendance.present),metric('มาสาย',c.attendance.late),metric('ขาดงาน',c.attendance.absent)]) : '',
-    c.leave ? categoryCard('การลา',c.leave.requests,'คำขอ',[metric('อนุมัติ',c.leave.approved),metric('รอตรวจ',c.leave.pending),metric('ปฏิเสธ',c.leave.rejected)]) : '',
-    c.calendar ? categoryCard('ปฏิทินงาน',c.calendar.entries,'วัน',[metric('กำหนดทำงาน',c.calendar.workdays),metric('วันหยุด',c.calendar.holidays)]) : '',
-    c.workSessions ? categoryCard('เริ่มงาน–จบงาน',c.workSessions.total,'งาน',[metric('จบงานแล้ว',c.workSessions.completed),metric('กำลังทำ',c.workSessions.inProgress),metric('สกรีน',c.workSessions.screen),metric('ผลิต',c.workSessions.production)]) : '',
-    c.screen ? categoryCard('งานสกรีน',c.screen.entries,'รายการ',[metric('แพ็คดี',c.screen.goodPacks,'แพ็ค'),metric('เสียจากสกรีน',c.screen.screenDefects,'ขวด'),metric('เสียจากผลิต',c.screen.productionDefects,'ขวด')],'นับรายการจากแบบฟอร์มสกรีนเดิม; งานที่ผูกกับเริ่มงาน–จบงานแสดงในหมวดนั้น') : '',
-    c.production ? categoryCard('งานผลิต',c.production.entries,'รายการ',[metric('ผลิต',c.production.quantity,'ใบ'),metric('ของเสีย',c.production.defective,'ใบ')]) : '',
-    c.delivery ? categoryCard('การขนส่ง',c.delivery.entries,'รายการ',[metric('จำนวนสินค้าที่ส่ง',c.delivery.quantity)]) : '',
-    c.overtime ? categoryCard('ทำงานล่วงเวลา (OT)',c.overtime.reports,'รายงาน',[metric('พนักงาน',c.overtime.employees),textMetric('เวลารวม',duration(c.overtime.minutes))]) : ''
+    c.attendance ? categoryCard('attendance','เวลาเข้า–ออก',c.attendance.records,'รายการ',[metric('มาทำงาน',c.attendance.present,'','present'),metric('มาสาย',c.attendance.late,'','late'),metric('ขาดงาน',c.attendance.absent,'','absent')]) : '',
+    c.leave ? categoryCard('leave','การลา',c.leave.requests,'คำขอ',[metric('อนุมัติ',c.leave.approved,'','approved'),metric('รอตรวจ',c.leave.pending,'','pending'),metric('ปฏิเสธ',c.leave.rejected,'','rejected')]) : '',
+    c.calendar ? categoryCard('calendar','ปฏิทินงาน',c.calendar.entries,'วัน',[metric('กำหนดทำงาน',c.calendar.workdays),metric('วันหยุด',c.calendar.holidays)]) : '',
+    c.workSessions ? categoryCard('workSessions','เริ่มงาน–จบงาน',c.workSessions.total,'งาน',[metric('จบงานแล้ว',c.workSessions.completed,'','completed'),metric('กำลังทำ',c.workSessions.inProgress,'','inProgress'),metric('สกรีน',c.workSessions.screen),metric('ผลิต',c.workSessions.production)]) : '',
+    c.screen ? categoryCard('screen','งานสกรีน',c.screen.entries,'รายการ',[metric('แพ็คดี',c.screen.goodPacks,'แพ็ค','goodPacks'),metric('เสียจากสกรีน',c.screen.screenDefects,'ขวด','screenDefects'),metric('เสียจากผลิต',c.screen.productionDefects,'ขวด','productionDefects')],'นับรายการจากแบบฟอร์มสกรีนเดิม; งานที่ผูกกับเริ่มงาน–จบงานแสดงในหมวดนั้น') : '',
+    c.production ? categoryCard('production','งานผลิต',c.production.entries,'รายการ',[metric('ผลิต',c.production.quantity,'ใบ'),metric('ของเสีย',c.production.defective,'ใบ','defective')]) : '',
+    c.delivery ? categoryCard('delivery','การขนส่ง',c.delivery.entries,'รายการ',[metric('จำนวนสินค้าที่ส่ง',c.delivery.quantity)]) : '',
+    c.overtime ? categoryCard('overtime','ทำงานล่วงเวลา (OT)',c.overtime.reports,'รายงาน',[metric('พนักงาน',c.overtime.employees),textMetric('เวลารวม',duration(c.overtime.minutes))]) : ''
   ].join('');
 }
 export async function render(root,context){
