@@ -1,18 +1,18 @@
-import { notificationRouteWithTarget } from './notification-destination.js?v=1.3.426';
-import { normalizeRoute, safeReturnRoute } from './route-policy.js?v=1.3.426';
-import { requireAccess, getAuthContext as accessContext, resolveDefaultRoute } from './access-context.js?v=1.3.426';
-import { authProvider } from './auth.js?v=1.3.426';
-import { verifySession,refreshSession,revokeSession,listenAuthState,getAuthContext } from './session-manager.js?v=1.3.426';
-import { startRouter,stopRouter,refreshRoute,invalidateRoute,canNavigateBack,navigateBack } from './router.js?v=1.3.426';
-import { renderAppHeader } from '../components/app-header.js?v=1.3.426';
-import { renderBottomNav } from '../components/bottom-nav.js?v=1.3.426';
-import { renderLoginScreen } from '../components/login-screen.js?v=1.3.426';
-import { showStatusModal,isStatusModalOpen } from '../components/status-modal.js?v=1.3.426';
-import { showToast } from '../components/toast.js?v=1.3.426';
-import { hideActionPopup } from '../components/action-popup.js?v=1.3.426';
-import { escapeHtml } from './utils.js?v=1.3.426';
-import { startCalendarNotifications } from './notifications.js?v=1.3.426';
-import { disableDeviceNotifications, enableDeviceNotifications, readDeviceNotificationState } from './notification-client.js?v=1.3.426';
+import { notificationRouteWithTarget } from './notification-destination.js?v=1.3.427';
+import { normalizeRoute, safeReturnRoute } from './route-policy.js?v=1.3.427';
+import { requireAccess, getAuthContext as accessContext, resolveDefaultRoute } from './access-context.js?v=1.3.427';
+import { authProvider } from './auth.js?v=1.3.427';
+import { verifySession,refreshSession,revokeSession,listenAuthState,getAuthContext } from './session-manager.js?v=1.3.427';
+import { startRouter,stopRouter,refreshRoute,invalidateRoute,canNavigateBack,navigateBack } from './router.js?v=1.3.427';
+import { renderAppHeader } from '../components/app-header.js?v=1.3.427';
+import { renderBottomNav } from '../components/bottom-nav.js?v=1.3.427';
+import { renderLoginScreen } from '../components/login-screen.js?v=1.3.427';
+import { showStatusModal,isStatusModalOpen } from '../components/status-modal.js?v=1.3.427';
+import { showToast } from '../components/toast.js?v=1.3.427';
+import { hideActionPopup } from '../components/action-popup.js?v=1.3.427';
+import { escapeHtml } from './utils.js?v=1.3.427';
+import { startCalendarNotifications } from './notifications.js?v=1.3.427';
+import { disableDeviceNotifications, enableDeviceNotifications, readDeviceNotificationState } from './notification-client.js?v=1.3.427';
 
 const page=document.getElementById('page-root'),header=document.getElementById('header-root'),nav=document.getElementById('nav-root'),loading=document.getElementById('page-loading');
 let modal,session,stopNotifications,timer,working=false,started=false,applicantMounted=false;
@@ -135,7 +135,7 @@ function loginScreen(reason='') {
     const button=event.currentTarget;
     authenticationButtons.forEach(item=>{item.disabled=true;item.setAttribute('data-action-feedback','false');});
     button.textContent=button.hasAttribute('data-auth-register')?'กำลังยืนยัน LINE เพื่อสมัครสมาชิก…':'กำลังเปิดหน้าให้ยืนยันบัญชี LINE…';
-    try {await authProvider.login({disableAutoLogin:false});}catch(error){working=false;loginScreen(error.message);}
+    try {await authProvider.login({disableAutoLogin:true});}catch(error){working=false;loginScreen(error.message);}
     finally {working=false;}
   };
   authenticationButtons.forEach(button=>{button.dataset.actionFeedback='false';button.addEventListener('click',startAuthentication);});
@@ -252,7 +252,7 @@ async function bootOnce() {
     if(!session)return;
     if(session.applicant) {
       stopRouter();started=false;
-      applicantMounted=true;const {mountRegistration}=await import('../pages/registration/index.js?v=1.3.426');
+      applicantMounted=true;const {mountRegistration}=await import('../pages/registration/index.js?v=1.3.427');
       if(!session?.applicant||!applicantMounted)return;
       const registrationRoot=document.createElement('div');page.replaceChildren(registrationRoot);
       await mountRegistration(registrationRoot,{logout});

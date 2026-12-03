@@ -1,5 +1,5 @@
-import { attendanceCalculation } from "./business-rules.js?v=1.3.426";
-import { bangkokToday } from "./utils.js?v=1.3.426";
+import { attendanceCalculation } from "./business-rules.js?v=1.3.427";
+import { bangkokToday } from "./utils.js?v=1.3.427";
 
 // Synthetic development data only. Real names and calculated totals must come
 // from an authenticated, read-only backend joining the existing Sheet sources.

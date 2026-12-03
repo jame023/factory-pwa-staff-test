@@ -242,7 +242,7 @@ test('expired session restores the same notification target after a fresh sign-i
  h.restoreStoredSession();h.entry.startSessionApp();await flush();await h.advance(1000);assert.equal(h.location.hash,'#'+target);assert.equal(h.returnStorage.size,0);
 });
 
-test('sign-in and registration allow opening the signed-in LINE app',async()=>{
+test('sign-in and registration request SSO confirmation and block repeated clicks',async()=>{
   const h=await harness({app:true,storedInitially:false});
   const page=h.document.getElementById('page-root');
   const buttons=['data-auth-login','data-auth-register'].map(name=>({name,disabled:false,dataset:{},
@@ -251,14 +251,17 @@ test('sign-in and registration allow opening the signed-in LINE app',async()=>{
   page.querySelectorAll=()=>buttons;
   h.setResult(()=>null);
   h.entry.startSessionApp();await flush();
-  buttons[0].click();await flush();
-  assert.equal(h.loginCalls[0]?.disableAutoLogin,false);
+  assert.equal(h.loginCalls.length,0,'opening the login screen does not start OAuth');
+  buttons[0].click();buttons[0].click();await flush();
+  assert.equal(h.loginCalls.length,1);
+  assert.equal(h.loginCalls[0]?.disableAutoLogin,true);
+  assert.ok(buttons.every(button=>button.disabled));
   const registration=await harness({app:true,storedInitially:false}),registrationButtons=['data-auth-login','data-auth-register'].map(name=>({name,disabled:false,dataset:{},
     hasAttribute(value){return value===name;},setAttribute(){},addEventListener(type,listener){if(type==='click')this.onClick=listener;},
     click(){this.onClick?.({currentTarget:this});}}));
   registration.document.getElementById('page-root').querySelectorAll=()=>registrationButtons;
   registration.setResult(()=>null);registration.entry.startSessionApp();await flush();registrationButtons[1].click();await flush();
-  assert.equal(registration.loginCalls[0]?.disableAutoLogin,false);
+  assert.equal(registration.loginCalls[0]?.disableAutoLogin,true);
 });
 
 test('page changes preserve the enabled device notification switch without reloading its state',async()=>{

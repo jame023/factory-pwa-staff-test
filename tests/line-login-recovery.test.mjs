@@ -36,14 +36,18 @@ test('LINE SSO confirmation keeps PKCE and disables auto-login', async () => {
   assert.deepEqual(h.events, ['saved','redirect']);
 });
 
-test('PKCE helper does not opt out of auto-login unless requested', async () => {
+test('PKCE defaults to SSO confirmation without forcing password entry or consent', async () => {
   const h = pkceHarness();
   await h.startPkceOAuth({supabaseUrl:'https://example.supabase.co',provider:'custom:factory-pwa-line',
     redirectTo:'https://example.invalid/factory-pwa/'});
-  assert.equal(new URL(h.location.assigned).searchParams.has('disable_auto_login'), false);
+  const params = new URL(h.location.assigned).searchParams;
+  assert.equal(params.get('disable_auto_login'), 'true');
+  assert.equal(params.has('prompt'), false);
+  assert.equal(params.has('max_age'), false);
+  assert.equal(params.has('switch_amr'), false);
 });
 
-test('provider defaults to automatic LINE login without changing the callback', async () => {
+test('provider defaults to LINE SSO confirmation without changing the callback', async () => {
   let options;
   const context=vm.createContext({APP_MODE:'supabase-line',SUPABASE_URL:'https://example.supabase.co',
     SUPABASE_PUBLISHABLE_KEY:'public-test',SUPABASE_LINE_PROVIDER:'custom:factory-pwa-line',
@@ -51,7 +55,7 @@ test('provider defaults to automatic LINE login without changing the callback', 
     localStorage:{removeItem(){}},withSessionLock:action=>action(),startPkceOAuth:async value=>{options=value;}});
   const {authProvider}=vm.runInContext(`(function(){${source('js/auth.js')};return {authProvider};})()`,context);
   await authProvider.login();
-  assert.equal(options.disableAutoLogin,false);
+  assert.equal(options.disableAutoLogin,true);
   assert.equal(options.redirectTo,'https://example.invalid/factory-pwa/');
 });
 
@@ -120,8 +124,9 @@ test('login screen offers one LINE confirmation action and no password form', ()
   }
   const real=render('supabase-line');
   assert.match(real, /data-auth-login>ยืนยันบัญชี LINE/);
-  assert.match(real, /เปิดแอป LINE/);
-  assert.doesNotMatch(real, /ดำเนินการต่อในชื่อ/);
+  assert.match(real, /ดำเนินการต่อในชื่อ/);
+  assert.match(real, /อีเมลและรหัสผ่าน/);
+  assert.doesNotMatch(real, /เปิดแอป LINE/);
   assert.doesNotMatch(real, /data-auth-manual|type="password"|type="email"/);
   assert.match(real, /data-auth-login/);
   assert.doesNotMatch(render('mock'), /ยืนยันบัญชี LINE/);
