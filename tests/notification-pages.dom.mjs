@@ -168,6 +168,21 @@ for(const kind of ['daily_report','weekly_report'])test(kind+' opens the saved p
  env.root.querySelector('[data-refresh]').click();await new Promise(setImmediate);assert.deepEqual(reads,[leaveId,leaveId]);env.dom.window.close();
 });
 
+test('zero and missing primary counts stay neutral while positive totals keep category color',async()=>{
+ const report={source:{from:'2026-12-02',to:'2026-12-02',asOf:'2026-12-02T13:50:00Z'},
+ categories:{attendance:{records:0,present:0},calendar:{},production:{entries:'0',quantity:0,defective:0},delivery:{entries:2,quantity:10}}};
+ const env=environment('#/employee/reports',{api:{readReport:async()=>report}});
+ env.run('pages/reports/index.js');await env.scope.render(env.root,env.context);
+ for(const category of ['attendance','calendar','production']){
+  const value=env.root.querySelector('[data-work-category='+category+'] .report-category-primary strong');
+  assert.equal(value.dataset.primaryCount,'neutral');
+  assert.equal(value.textContent,category==='calendar'?'—':'0');
+ }
+ const positive=env.root.querySelector('[data-work-category=delivery] .report-category-primary strong');
+ assert.equal(positive.dataset.primaryCount,'positive');assert.equal(positive.textContent,'2');
+ env.dom.window.close();
+});
+
 test('report read failure shows retry and never falls back to current totals',async()=>{
  const env=environment('#/employee/reports?report='+leaveId,{readNotificationReport:async()=>{throw new Error('ไม่พบรายงานนี้หรือคุณไม่มีสิทธิ์เปิดรายงาน');},api:{readReport:()=>assert.fail('no fallback to today')}});
  env.run('pages/reports/index.js');await env.scope.render(env.root,env.context);assert.match(env.root.querySelector('[role=alert]').textContent,/ไม่มีสิทธิ์/);assert.ok(env.root.querySelector('[data-retry-summary]'));env.dom.window.close();

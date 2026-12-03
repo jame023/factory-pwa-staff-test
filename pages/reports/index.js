@@ -12,7 +12,8 @@ const duration=minutes=>Number.isFinite(numeric(minutes))&&numeric(minutes)>=0?`
 const metric=(label,value,unit='',key='')=>'<div class="report-category-metric"><span>'+e(label)+'</span><strong data-metric-tone="'+notificationMetricTone(key,value)+'">'+e(number(value))+(unit?' '+e(unit):'')+'</strong></div>';
 const textMetric=(label,value)=>'<div class="report-category-metric"><span>'+e(label)+'</span><strong>'+e(value)+'</strong></div>';
 function categoryCard(category,title,value,unit,metrics,note='') {
-  return '<section class="card card-pad report-category-card" data-work-category="'+category+'"><header><h2>'+e(title)+'</h2></header><div class="report-category-primary"><strong>'+e(number(value))+'</strong><span>'+e(unit)+'</span></div><div class="report-category-metrics">'+metrics.join('')+'</div>'+(note?'<p class="small-muted">'+e(note)+'</p>':'')+'</section>';
+  const primaryCount=Number.isFinite(numeric(value))&&numeric(value)>0?'positive':'neutral';
+  return '<section class="card card-pad report-category-card" data-work-category="'+category+'"><header><h2>'+e(title)+'</h2></header><div class="report-category-primary"><strong data-primary-count="'+primaryCount+'">'+e(number(value))+'</strong><span>'+e(unit)+'</span></div><div class="report-category-metrics">'+metrics.join('')+'</div>'+(note?'<p class="small-muted">'+e(note)+'</p>':'')+'</section>';
 }
 function reportCategories(data) {
   const c=data.categories;

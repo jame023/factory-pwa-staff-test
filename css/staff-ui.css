@@ -567,7 +567,8 @@
 .sip-ui #page-root .report-category-card > header { padding:.8rem 1rem; background:var(--work-accent); }
 .sip-ui #page-root .report-category-card > header h2 { color:#fff; }
 .sip-ui #page-root .report-category-primary { margin:1rem; border-color:var(--work-line); }
-.sip-ui #page-root .report-category-primary strong { color:var(--work-accent); font-variant-numeric:tabular-nums; }
+.sip-ui #page-root .report-category-primary strong { color:#183e50; font-variant-numeric:tabular-nums; }
+.sip-ui #page-root .report-category-primary strong[data-primary-count="positive"] { color:var(--work-accent); }
 .sip-ui #page-root .report-category-primary span { color:#435469; }
 .sip-ui #page-root .report-category-metrics { margin:1rem; }
 .sip-ui #page-root .report-category-metric { background:var(--work-soft); }
