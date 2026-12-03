@@ -42,6 +42,18 @@
 .sip-ui #page-root .login-actions .button { margin: 0; min-height: 52px; align-self: stretch; }
 .sip-ui #page-root .login-actions .login-register { color: var(--sip-blue); background: white; border-color: #95b2c1; }
 .sip-ui #page-root .login-actions .login-register:hover { background: #edf5f7; }
+.sip-ui #page-root .account-confirmation { max-width: 30rem; text-align: center; }
+.account-confirmation .account-sip-logo { display: block; margin: 0 auto 16px; }
+.account-confirmation h1 { margin: 0 0 28px; font-size: clamp(1.35rem, 5.6vw, 1.75rem); line-height: 1.4; }
+.account-portrait { position: relative; display: grid; place-items: center; width: 96px; height: 96px; margin: 0 auto 18px; border-radius: 50%; background: #e4f1f5; color: #174b68; font-size: 2.5rem; overflow: hidden; }
+.account-portrait img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.account-portrait img[hidden] { display: none; }
+.account-confirmation .account-caption { margin: 0 0 4px; color: #436173; }
+.account-confirmation .account-name { margin: 0 0 20px; color: #153b50; font-size: 1.25rem; font-weight: 700; overflow-wrap: anywhere; }
+.account-confirmation .account-description { margin: 0 0 24px; color: #436173; }
+.account-actions { display: grid; gap: 12px; }
+.sip-ui #page-root .account-actions .button { min-height: 52px; width: 100%; margin: 0; }
+.account-confirmation .account-footnote { margin: 24px 0 0; color: #436173; font-size: .85rem; line-height: 1.65; }
 .sip-ui #page-root .login-recovery { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--sip-rule); }
 .sip-ui #page-root .login-recovery p { margin: 0 0 10px; color: var(--ui-muted); font-size: .88rem; line-height: 1.55; }
 .sip-ui #page-root .login-recovery p:last-child { margin: 8px 0 0; }

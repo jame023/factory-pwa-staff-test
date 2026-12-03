@@ -1,4 +1,4 @@
-import {saveOAuthAttempt,loadOAuthAttempt,deleteOAuthAttempt,withOAuthLock} from './session-vault.js?v=1.3.428';
+import {saveOAuthAttempt,loadOAuthAttempt,deleteOAuthAttempt,withOAuthLock} from './session-vault.js?v=1.3.429';
 const VERIFIER_KEY = 'factory-pwa-p18-pkce-verifier';
 const CALLBACK_CODE_KEY='factory-pwa-machine-oauth-code-v1';
 const ATTEMPT_TTL_MS=10*60*1000;
@@ -10,7 +10,7 @@ function base64Url(bytes) {
   return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
 }
 
-export async function startPkceOAuth({ supabaseUrl, provider, redirectTo, disableAutoLogin = true }) {
+export async function startPkceOAuth({ supabaseUrl, provider, redirectTo, disableAutoLogin = false, selectAccount = false }) {
   const random = crypto.getRandomValues(new Uint8Array(32));
   const verifier = base64Url(random);
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
@@ -26,9 +26,10 @@ export async function startPkceOAuth({ supabaseUrl, provider, redirectTo, disabl
   authorize.searchParams.set('redirect_to', redirectTo);
   authorize.searchParams.set('code_challenge', challenge);
   authorize.searchParams.set('code_challenge_method', 's256');
-  // Ask LINE for SSO confirmation when available, otherwise its normal login screen.
-  // Do not force prompt=login: it would bypass the one-tap SSO confirmation.
-  if (disableAutoLogin) authorize.searchParams.set('disable_auto_login', 'true');
+  // The SIP account screen confirms identity after LINE authenticates the user.
+  // Only an explicit account switch forces LINE to ask for credentials again.
+  if (disableAutoLogin || selectAccount) authorize.searchParams.set('disable_auto_login', 'true');
+  if (selectAccount) authorize.searchParams.set('prompt', 'login');
   location.assign(authorize.href);
 }
 

@@ -13,7 +13,7 @@ async function harness({app=false,storedInitially=true}={}) {
   let now=Date.UTC(2026,10,28), nextId=0, stored=storedInitially, expiry=now+3600000;
   const timers=new Map(), listeners=new Map(), docListeners=new Map(), storage=new Map();
   const calls=[], loginCalls=[], events=[], modals=[], toasts=[], roots=new Map(), returnStorage=new Map();
-  let invalidations=0, starts=0, stops=0, notificationReads=0, headerRenders=0, beforeRoute, nextResult;
+  let invalidations=0, starts=0, stops=0, notificationReads=0, headerRenders=0, registrations=0, beforeRoute, nextResult;
   const fixture=(extra={})=>({authenticated:true,employee_id:'employee-1',main_group:'สกรีน',groups:['สกรีน'],active:true,
     session_expiry:new Date(expiry).toISOString(),user:{id:'employee-1',role:'employee',groups:['สกรีน'],main_group:'สกรีน'},...extra});
   const provider={async getSession(options={}) {
@@ -22,8 +22,14 @@ async function harness({app=false,storedInitially=true}={}) {
     if(options.forceRefresh) expiry=now+3600000;
     return fixture();
   }, async login(options) {loginCalls.push(options);}};
-  const element=()=>({hidden:false,inert:false,innerHTML:'',isConnected:true,
-    replaceChildren(){this.innerHTML='';},querySelector(selector){return /data-access-(retry|logout)/.test(selector)?element():null;},querySelectorAll(){return [];},addEventListener(){}});
+  const accountButtons=new Map();
+  const element=()=>({hidden:false,inert:false,innerHTML:'',isConnected:true,dataset:{},disabled:false,
+    replaceChildren(){this.innerHTML='';},querySelector(selector){
+      if(/data-account-(confirm|switch)/.test(selector)&&this.innerHTML.includes('account-confirmation')) {
+        const button=element();accountButtons.set(selector,button);return button;
+      }
+      return /data-access-(retry|logout)/.test(selector)?element():null;
+    },querySelectorAll(){return [];},addEventListener(type,listener){if(type==='click')this.click=listener;}});
   const header=element();
   const logoutButton={setAttribute(){},addEventListener(){}};
   header.button=null;header.workspace=null;
@@ -65,6 +71,7 @@ async function harness({app=false,storedInitially=true}={}) {
     'js/ui-icons.js':{iconMarkup:()=>''},
     'components/bottom-nav.js':{renderBottomNav:()=>'<nav>nav</nav>'},
     'components/login-screen.js':{renderLoginScreen:reason=>'login:'+reason},
+    'pages/registration/index.js':{mountRegistration:async()=>{registrations++;}},
     'components/status-modal.js':{showStatusModal(options){const active=modals.find(m=>m.open);if(active)return active;const modal={options,open:true,isOpen(){return this.open;},update(next){this.options=next;},close(){this.open=false;}};modals.push(modal);return modal;},
       isStatusModalOpen:()=>modals.some(m=>m.open)},
     'components/toast.js':{showToast:message=>toasts.push(message)},
@@ -80,7 +87,8 @@ async function harness({app=false,storedInitially=true}={}) {
   }
   function getModule(id) {
     if(cache.has(id))return cache.get(id);
-    const m=stubs[id]?stub(id,stubs[id]):new vm.SourceTextModule(fs.readFileSync(path.join(root,id),'utf8'),{context,identifier:id});
+    const m=stubs[id]?stub(id,stubs[id]):new vm.SourceTextModule(fs.readFileSync(path.join(root,id),'utf8'),{context,identifier:id,
+      importModuleDynamically:async(specifier,ref)=>{const module=link(specifier,ref);if(module.status==='unlinked')await module.link(link);await module.evaluate();return module;}});
     cache.set(id,m);return m;
   }
   const entry=getModule(app?'js/session-app.js':'js/session-manager.js');
@@ -89,9 +97,9 @@ async function harness({app=false,storedInitially=true}={}) {
   await entry.evaluate();
   const manager=cache.get('js/session-manager.js').namespace;
   manager.listenAuthState(event=>events.push(event));
-  return {manager,entry:entry.namespace,calls,loginCalls,events,modals,toasts,roots,document,location,fixture,returnStorage,header,get notificationReads(){return notificationReads;},get headerRenders(){return headerRenders;},restoreStoredSession:()=>{stored=true;},
+  return {manager,entry:entry.namespace,calls,loginCalls,events,modals,toasts,roots,document,location,fixture,returnStorage,header,accountButtons,get notificationReads(){return notificationReads;},get headerRenders(){return headerRenders;},restoreStoredSession:()=>{stored=true;},
     setResult:fn=>{nextResult=fn;},expire:()=>{now=expiry;},get expiry(){return expiry;},get now(){return now;},
-    get invalidations(){return invalidations;},get notificationStarts(){return starts;},get notificationStops(){return stops;},
+    get invalidations(){return invalidations;},get notificationStarts(){return starts;},get notificationStops(){return stops;},get registrations(){return registrations;},
     async loadModule(id){const m=getModule(id);if(m.status==='unlinked')await m.link(link);await m.evaluate();return m.namespace;},
     navigate:()=>beforeRoute({}),emit:type=>win.dispatchEvent({type}),
     openBusinessModal:options=>stubs['components/status-modal.js'].showStatusModal(options),
@@ -242,7 +250,7 @@ test('expired session restores the same notification target after a fresh sign-i
  h.restoreStoredSession();h.entry.startSessionApp();await flush();await h.advance(1000);assert.equal(h.location.hash,'#'+target);assert.equal(h.returnStorage.size,0);
 });
 
-test('sign-in and registration request SSO confirmation and block repeated clicks',async()=>{
+test('sign-in and registration allow LINE mobile login and block repeated clicks',async()=>{
   const h=await harness({app:true,storedInitially:false});
   const page=h.document.getElementById('page-root');
   const buttons=['data-auth-login','data-auth-register'].map(name=>({name,disabled:false,dataset:{},
@@ -254,14 +262,14 @@ test('sign-in and registration request SSO confirmation and block repeated click
   assert.equal(h.loginCalls.length,0,'opening the login screen does not start OAuth');
   buttons[0].click();buttons[0].click();await flush();
   assert.equal(h.loginCalls.length,1);
-  assert.equal(h.loginCalls[0]?.disableAutoLogin,true);
+  assert.equal(h.loginCalls[0]?.disableAutoLogin,false);
   assert.ok(buttons.every(button=>button.disabled));
   const registration=await harness({app:true,storedInitially:false}),registrationButtons=['data-auth-login','data-auth-register'].map(name=>({name,disabled:false,dataset:{},
     hasAttribute(value){return value===name;},setAttribute(){},addEventListener(type,listener){if(type==='click')this.onClick=listener;},
     click(){this.onClick?.({currentTarget:this});}}));
   registration.document.getElementById('page-root').querySelectorAll=()=>registrationButtons;
   registration.setResult(()=>null);registration.entry.startSessionApp();await flush();registrationButtons[1].click();await flush();
-  assert.equal(registration.loginCalls[0]?.disableAutoLogin,true);
+  assert.equal(registration.loginCalls[0]?.disableAutoLogin,false);
 });
 
 test('page changes preserve the enabled device notification switch without reloading its state',async()=>{
@@ -274,4 +282,62 @@ test('page changes preserve the enabled device notification switch without reloa
   assert.equal(h.notificationReads,1);
   assert.equal(h.header.button,originalButton);
   assert.equal(h.header.button.getAttribute('aria-checked'),'true');
+});
+
+const lineContext=(h,id='account-1',extra={})=>h.fixture({provider:'supabase-line',
+  lineAccount:{id,name:'ชื่อจาก LINE',picture:''},...extra});
+test('SIP shows account confirmation before routes and notification subscriptions, including focus and deep links',async()=>{
+  const h=await harness({app:true});h.setResult(()=>lineContext(h));
+  const target='#/employee/calendar?group='+encodeURIComponent('สกรีน')+'&date=2026-11-30';h.location.hash=target;
+  h.entry.startSessionApp();await flush();
+  assert.match(h.roots.get('page-root').innerHTML,/account-confirmation/);
+  assert.match(h.roots.get('page-root').innerHTML,/ชื่อจาก LINE/);
+  assert.equal(h.notificationStarts,0);assert.equal(h.headerRenders,0);assert.equal(h.registrations,0);
+  h.emit('focus');await flush();assert.equal(h.notificationStarts,0);assert.equal(h.location.hash,target);
+  const button=h.accountButtons.get('[data-account-confirm]');
+  button.click();button.click();await flush();
+  assert.ok(h.roots.get('page-root').innerHTML.startsWith('route:'));
+  assert.equal(h.location.hash,target);assert.equal(h.notificationStarts,1);
+  h.emit('focus');await flush();assert.equal(h.notificationStarts,1);assert.ok(h.roots.get('page-root').innerHTML.startsWith('route:'));
+});
+
+test('a changed LINE account during confirmation must be confirmed separately',async()=>{
+  const h=await harness({app:true});h.setResult(()=>lineContext(h));h.entry.startSessionApp();await flush();
+  const old=h.accountButtons.get('[data-account-confirm]'),wait=deferred();h.setResult(()=>wait.promise);
+  old.click();await flush();wait.resolve(lineContext(h,'account-2'));await flush();
+  assert.match(h.roots.get('page-root').innerHTML,/account-confirmation/);assert.equal(h.notificationStarts,0);
+  old.click();await flush();assert.equal(h.notificationStarts,0,'a stale button cannot confirm the new identity');
+  h.setResult(()=>lineContext(h,'account-2'));h.accountButtons.get('[data-account-confirm]').click();await flush();
+  assert.equal(h.notificationStarts,1);
+});
+
+test('revocation while confirming never opens the workspace',async()=>{
+  const h=await harness({app:true});h.setResult(()=>lineContext(h));h.entry.startSessionApp();await flush();
+  const wait=deferred();h.setResult(()=>wait.promise);h.accountButtons.get('[data-account-confirm]').click();await flush();
+  await h.manager.revokeSession('logout');h.setResult(()=>null);wait.resolve(lineContext(h));await flush();
+  assert.equal(h.notificationStarts,0);assert.equal(h.headerRenders,0);
+  assert.ok(h.roots.get('page-root').innerHTML.includes('login:'));assert.equal(h.roots.get('page-root').hidden,false);
+});
+
+test('switching LINE account revokes the SIP session and explicitly requests account selection',async()=>{
+  const h=await harness({app:true});h.setResult(()=>lineContext(h));h.entry.startSessionApp();await flush();
+  const stale=h.accountButtons.get('[data-account-confirm]'),button=h.accountButtons.get('[data-account-switch]');
+  button.click();button.click();await flush();stale.click();await flush();
+  assert.equal(h.manager.getAuthContext(),null);assert.equal(h.loginCalls.length,1);
+  assert.equal(h.loginCalls[0].selectAccount,true);assert.equal(h.notificationStarts,0);
+});
+
+test('applicants confirm their LINE account before the registration screen is mounted',async()=>{
+  const h=await harness({app:true});h.setResult(()=>lineContext(h,'applicant-1',{authenticated:false,applicant:true,identity:{line_display_name:'ผู้สมัคร'}}));
+  h.entry.startSessionApp();await flush();assert.equal(h.registrations,0);assert.equal(h.notificationStarts,0);
+  assert.match(h.roots.get('page-root').innerHTML,/account-confirmation/);
+  h.accountButtons.get('[data-account-confirm]').click();await flush();
+  assert.equal(h.registrations,1);assert.equal(h.notificationStarts,0);assert.equal(h.manager.getAuthContext(),null);
+});
+
+test('a fresh app document asks for account confirmation even when a session already exists',async()=>{
+  for(let i=0;i<2;i++){
+    const h=await harness({app:true});h.setResult(()=>lineContext(h));h.entry.startSessionApp();await flush();
+    assert.match(h.roots.get('page-root').innerHTML,/account-confirmation/);assert.equal(h.notificationStarts,0);
+  }
 });

@@ -36,18 +36,18 @@ test('LINE SSO confirmation keeps PKCE and disables auto-login', async () => {
   assert.deepEqual(h.events, ['saved','redirect']);
 });
 
-test('PKCE defaults to SSO confirmation without forcing password entry or consent', async () => {
+test('PKCE defaults to allowing LINE mobile login without forcing password entry or consent', async () => {
   const h = pkceHarness();
   await h.startPkceOAuth({supabaseUrl:'https://example.supabase.co',provider:'custom:factory-pwa-line',
     redirectTo:'https://example.invalid/factory-pwa/'});
   const params = new URL(h.location.assigned).searchParams;
-  assert.equal(params.get('disable_auto_login'), 'true');
+  assert.equal(params.has('disable_auto_login'), false);
   assert.equal(params.has('prompt'), false);
   assert.equal(params.has('max_age'), false);
   assert.equal(params.has('switch_amr'), false);
 });
 
-test('provider defaults to LINE SSO confirmation without changing the callback', async () => {
+test('provider allows LINE mobile login without changing the callback', async () => {
   let options;
   const context=vm.createContext({APP_MODE:'supabase-line',SUPABASE_URL:'https://example.supabase.co',
     SUPABASE_PUBLISHABLE_KEY:'public-test',SUPABASE_LINE_PROVIDER:'custom:factory-pwa-line',
@@ -55,7 +55,7 @@ test('provider defaults to LINE SSO confirmation without changing the callback',
     localStorage:{removeItem(){}},withSessionLock:action=>action(),startPkceOAuth:async value=>{options=value;}});
   const {authProvider}=vm.runInContext(`(function(){${source('js/auth.js')};return {authProvider};})()`,context);
   await authProvider.login();
-  assert.equal(options.disableAutoLogin,true);
+  assert.equal(options.disableAutoLogin,false);
   assert.equal(options.redirectTo,'https://example.invalid/factory-pwa/');
 });
 
@@ -96,6 +96,16 @@ test('logout wins over an OAuth callback that is still completing', async () => 
   assert.equal(api.getSupabaseLineAccessToken(),'');
 });
 
+test('explicit account switching forces LINE authentication instead of silently returning the same account', async()=>{
+  const h=pkceHarness();
+  await h.startPkceOAuth({supabaseUrl:'https://example.supabase.co',provider:'custom:factory-pwa-line',
+    redirectTo:'https://example.invalid/factory-pwa/',selectAccount:true});
+  const params=new URL(h.location.assigned).searchParams;
+  assert.equal(params.get('prompt'),'login');
+  assert.equal(params.get('disable_auto_login'),'true');
+  assert.match(params.get('code_challenge'),/^[A-Za-z0-9_-]{43}$/);
+});
+
 test('an explicit new LINE login clears the sign-out guard under the session lock', async () => {
   const local=new Map([['factory-pwa-session-signed-out','1']]);let startCalls=0,lockTail=Promise.resolve();
   const withSessionLock=action=>{
@@ -124,10 +134,47 @@ test('login screen offers one LINE confirmation action and no password form', ()
   }
   const real=render('supabase-line');
   assert.match(real, /data-auth-login>ยืนยันบัญชี LINE/);
-  assert.match(real, /ดำเนินการต่อในชื่อ/);
+  assert.match(real, /หน้ายืนยันของ SIP/);
   assert.match(real, /อีเมลและรหัสผ่าน/);
   assert.doesNotMatch(real, /เปิดแอป LINE/);
   assert.doesNotMatch(real, /data-auth-manual|type="password"|type="email"/);
   assert.match(real, /data-auth-login/);
   assert.doesNotMatch(render('mock'), /ยืนยันบัญชี LINE/);
+});
+
+test('SIP confirmation escapes names and only displays HTTPS LINE CDN portraits',()=>{
+  const context=vm.createContext({URL});
+  vm.runInContext(source('js/utils.js'),context);
+  const render=vm.runInContext(`(function(){${source('components/account-confirmation.js')};return renderAccountConfirmation;})()`,context);
+  const valid=render({name:'ชื่อ <script>alert(1)</script>',picture:'https://profile.line-scdn.net/example'});
+  assert.match(valid,/หน้ายืนยันของ SIP/);assert.match(valid,/ยืนยันตัวตนผ่าน LINE แล้ว/);
+  assert.match(valid,/&lt;script&gt;/);assert.doesNotMatch(valid,/<script>/);
+  assert.match(valid,/data-account-confirm>เข้าสู่ระบบ/);assert.match(valid,/data-account-switch>ใช้บัญชี LINE อื่น/);
+  assert.match(valid,/src="https:\/\/profile.line-scdn.net\/example"/);assert.match(valid,/referrerpolicy="no-referrer"/);
+  for(const picture of ['',null,'http://profile.line-scdn.net/abc','javascript:alert(1)','https://profile.line-scdn.net.evil.invalid/a','https://user:pass@profile.line-scdn.net/a']){
+    assert.doesNotMatch(render({name:'ชื่อ',picture}),/data-account-portrait/);
+  }
+});
+
+test('validated LINE identity supplies the confirmation profile for employees and applicants',async()=>{
+  for(const applicant of [false,true]) {
+    const provider='custom:factory-pwa-line',sub='U'+'a'.repeat(32),expiry=Math.floor(Date.now()/1000)+3600;
+    const claims={session_id:'session-1',iat:1,app_metadata:applicant?{employee_status:'not_found',role:'applicant'}:{role:'employee'}};
+    const token='header.'+Buffer.from(JSON.stringify(claims)).toString('base64url')+'.signature';
+    const user={id:'auth-1',user_metadata:{name:'not the source',picture:'https://evil.invalid/profile'},
+      identities:[{provider,identity_data:{sub,name:'Current LINE name',picture:'https://profile.line-scdn.net/current'}}]};
+    const context=vm.createContext({APP_MODE:'supabase-line',SUPABASE_URL:'https://example.supabase.co',SUPABASE_PUBLISHABLE_KEY:'test',SUPABASE_LINE_PROVIDER:provider,
+      ROLE_LABELS:{employee:'พนักงาน'},URL,URLSearchParams,atob,Date,withSessionLock:action=>action(),completePkceOAuth:async()=>null,
+      localStorage:{getItem:()=>null},sessionStorage:{setItem(){}},
+      getAuthClient:()=>({auth:{getSession:async()=>({data:{session:{access_token:token,expires_at:expiry}}}),getUser:async()=>({data:{user}})}}),
+      fetch:async url=>({ok:true,json:async()=>url.pathname.endsWith('registration_current_identity')?{employee_exists:false,line_display_name:'Applicant'}
+        :url.pathname.endsWith('factory_session_status')?{authorized:true,employee_id:'employee-1',role:'employee',main_group:'สกรีน',groups:['สกรีน']}
+        :url.pathname.endsWith('/employees')?[{id:'employee-1',employee_name:'Employee',line_display_name:'Old employee name',line_user_id:sub,main_group:'สกรีน',active:true}]
+        :[{group_name:'สกรีน'}]})});
+    const {authProvider}=vm.runInContext(`(function(){${source('js/auth.js')};return {authProvider};})()`,context);
+    const session=await authProvider.getSession();
+    assert.equal(session.lineAccount.id,'auth-1');assert.equal(session.lineAccount.name,'Current LINE name');
+    assert.equal(session.lineAccount.picture,'https://profile.line-scdn.net/current');
+    assert.equal(Boolean(session.applicant),applicant);
+  }
 });

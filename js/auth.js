@@ -1,13 +1,13 @@
-import { loadSession, deleteSession, withSessionLock } from './session-vault.js?v=1.3.428';
-import { getAuthClient } from './supabase-auth-client.js?v=1.3.428';
+import { loadSession, deleteSession, withSessionLock } from './session-vault.js?v=1.3.429';
+import { getAuthClient } from './supabase-auth-client.js?v=1.3.429';
 import { APP_MODE, MOCK_USERS, ROLE_LABELS, MOCK_SESSION_ROLE, MOCK_SESSION_GROUP, LINE_LIFF_ID, API_BASE_URL,
-  SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_LINE_PROVIDER } from "./config.js?v=1.3.428";
-import { startPkceOAuth, completePkceOAuth } from "./pkce-oauth.js?v=1.3.428";
+  SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_LINE_PROVIDER } from "./config.js?v=1.3.429";
+import { startPkceOAuth, completePkceOAuth } from "./pkce-oauth.js?v=1.3.429";
 
-import { requestReadOnly } from "./read-only-api.js?v=1.3.428";
-import { normalizeRole, normalizeGroup } from "./permissions.js?v=1.3.428";
-import { ACTIVE_DIRECTORY_NAMES, DIRECTORY_SNAPSHOT_DATE } from './directory-snapshot.js?v=1.3.428';
-import { getStore } from './state.js?v=1.3.428';
+import { requestReadOnly } from "./read-only-api.js?v=1.3.429";
+import { normalizeRole, normalizeGroup } from "./permissions.js?v=1.3.429";
+import { ACTIVE_DIRECTORY_NAMES, DIRECTORY_SNAPSHOT_DATE } from './directory-snapshot.js?v=1.3.429';
+import { getStore } from './state.js?v=1.3.429';
 
 const MOCK_LOGIN_KEY = "factory-pwa-demo-login-v1";
 const LINE_SIGNED_OUT_KEY = "factory-pwa-line-signed-out-v1";
@@ -254,13 +254,13 @@ function roleForGroups(groups) {
 }
 
 export class SupabaseLineAuthProvider extends AuthProvider {
-  async login({disableAutoLogin = true} = {}) {
+  async login({disableAutoLogin = false,selectAccount = false} = {}) {
     if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY || !SUPABASE_LINE_PROVIDER) {
       throw new Error("การตั้งค่า LINE Login ยังไม่ครบ");
     }
     // An explicit login is the only action that may clear the local sign-out guard.
     await withSessionLock(async()=>localStorage.removeItem('factory-pwa-session-signed-out'));
-    await startPkceOAuth({ supabaseUrl:SUPABASE_URL, provider:SUPABASE_LINE_PROVIDER, disableAutoLogin,
+    await startPkceOAuth({ supabaseUrl:SUPABASE_URL, provider:SUPABASE_LINE_PROVIDER, disableAutoLogin,selectAccount,
       redirectTo:globalThis.location.origin + globalThis.location.pathname });
     return null;
   }
@@ -287,6 +287,12 @@ export class SupabaseLineAuthProvider extends AuthProvider {
     if(authUser.error) throw authUser.error;
     const identity=(authUser.data.user?.identities || []).find(i=>i.provider===SUPABASE_LINE_PROVIDER);
     if(!identity || !/^U[0-9a-fA-F]{32}$/.test(identity.identity_data?.sub||'')) throw authFailure('invalid_identity');
+    // Display-only data from the server-validated LINE identity. Never use it
+    // for permissions or persist provider tokens/profile data in the vault.
+    const profile=identity.identity_data;
+    const lineAccount={id:authUser.data.user.id,
+      name:profile.name||profile.full_name||profile.displayName||'',
+      picture:profile.picture||profile.avatar_url||profile.pictureUrl||''};
     let claims=decodeClaims(saved.access_token);
     let metadata=claims.app_metadata || {};
     // An applicant has an Auth session, never an application authorization context.
@@ -300,7 +306,7 @@ export class SupabaseLineAuthProvider extends AuthProvider {
         if(localStorage.getItem('factory-pwa-session-signed-out')==='1')return null;
         currentAccessToken=saved.access_token;currentAccessExpiry=saved.expires_at*1000;
     sessionStorage.setItem(SUPABASE_SESSION_KEY,JSON.stringify({accessToken:currentAccessToken,expiresAt:currentAccessExpiry}));
-        return {authenticated:false,applicant:true,provider:'supabase-line',identity:applicant,
+        return {authenticated:false,applicant:true,provider:'supabase-line',identity:applicant,lineAccount,
           session_expiry:new Date(currentAccessExpiry).toISOString()};
       }
     }
@@ -334,7 +340,7 @@ export class SupabaseLineAuthProvider extends AuthProvider {
     if(localStorage.getItem('factory-pwa-session-signed-out')==='1')return null;
     currentAccessToken=saved.access_token;currentAccessExpiry=saved.expires_at*1000;
     sessionStorage.setItem(SUPABASE_SESSION_KEY,JSON.stringify({accessToken:currentAccessToken,expiresAt:currentAccessExpiry}));
-    return {authenticated:true,provider:'supabase-line',label:ROLE_LABELS[role],
+    return {authenticated:true,provider:'supabase-line',lineAccount,label:ROLE_LABELS[role],
       session_id:claims.session_id,employee_id:employee.id,employee_name:employee.employee_name,
       main_group:employee.main_group,groups,active:true,
       issued_at:claims.iat,expires_at:saved.expires_at,last_verified_at:Date.now(),
