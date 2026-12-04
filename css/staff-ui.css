@@ -606,3 +606,145 @@
   .sip-ui #page-root .notification-inbox-body { margin:.75rem; }
   .sip-ui #page-root .notification-inbox-item > :is(.notification-report,.notification-event-facts,.form-actions) { margin:.75rem; }
 }
+
+/* Replace compressed admin tables with labeled rows on phone screens. */
+.sip-ui #page-root .work-manager-table-wrap table { min-width:1180px; }
+@media(max-width:700px) {
+  .sip-ui #page-root .mobile-card-table-wrap {
+    overflow:visible !important;
+    border:0 !important;
+    border-radius:0;
+    background:transparent !important;
+  }
+  .sip-ui #page-root table.mobile-card-table {
+    display:block;
+    width:100%;
+    min-width:0;
+    table-layout:auto;
+  }
+  .sip-ui #page-root table.mobile-card-table thead { display:none; }
+  .sip-ui #page-root table.mobile-card-table tbody {
+    display:grid;
+    gap:12px;
+  }
+  .sip-ui #page-root table.mobile-card-table tbody tr {
+    display:grid;
+    gap:11px;
+    margin:0;
+    padding:15px;
+    border:1px solid #dbe5e8;
+    border-radius:14px;
+    background:#fff !important;
+    box-shadow:0 2px 10px #00000008;
+  }
+  .sip-ui #page-root table.mobile-card-table tbody td {
+    display:grid;
+    grid-template-columns:minmax(92px,34%) minmax(0,1fr);
+    gap:9px;
+    align-items:start;
+    width:auto !important;
+    min-width:0 !important;
+    max-width:none !important;
+    padding:0 !important;
+    border:0 !important;
+    background:transparent !important;
+    font-size:.84rem;
+    line-height:1.5;
+    overflow-wrap:anywhere;
+  }
+  .sip-ui #page-root table.mobile-card-table tbody td[data-label]::before {
+    content:attr(data-label);
+    color:#607681;
+    font-size:.74rem;
+    font-weight:750;
+    line-height:1.5;
+  }
+  .sip-ui #page-root table.mobile-card-table tbody td:first-child {
+    display:block;
+    color:#183b4f;
+    font-weight:650;
+  }
+  .sip-ui #page-root table.mobile-card-table tbody td:first-child[data-label]::before {
+    display:block;
+    margin-bottom:4px;
+  }
+  .sip-ui #page-root table.mobile-card-table tbody td[colspan] {
+    display:block;
+    width:auto !important;
+    padding:0 !important;
+  }
+  .sip-ui #page-root table.mobile-card-table tbody td[data-label="การทำงาน"] {
+    display:block;
+    padding-top:10px !important;
+    border-top:1px solid #e7eeec !important;
+  }
+  .sip-ui #page-root table.mobile-card-table tbody td[data-label="การทำงาน"]::before {
+    display:block;
+    margin-bottom:8px;
+  }
+  .sip-ui #page-root table.mobile-card-table .machine-row-actions {
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    min-width:0;
+    gap:7px;
+  }
+  .sip-ui #page-root table.mobile-card-table .machine-row-actions .button {
+    width:100%;
+    min-width:0;
+    min-height:44px;
+    padding:8px;
+    font-size:.72rem;
+    line-height:1.3;
+    white-space:normal;
+  }
+  .sip-ui #page-root .employees-page table.mobile-card-table .employee-person strong {
+    margin-bottom:4px;
+    font-size:1rem;
+  }
+  .sip-ui #page-root .employees-page table.mobile-card-table .employee-mobile-label {
+    display:none !important;
+  }
+  .sip-ui #page-root .employees-page table.mobile-card-table .employee-code-inline {
+    margin-top:7px;
+    line-height:1.55;
+    overflow-wrap:anywhere;
+  }
+  .sip-ui #page-root .employees-page table.mobile-card-table tbody td.employee-actions-cell {
+    display:block;
+    padding-top:10px !important;
+    border-top:1px solid #e7eeec !important;
+  }
+  .sip-ui #page-root .employees-page table.mobile-card-table tbody td.employee-actions-cell::before {
+    display:block;
+    margin-bottom:8px;
+  }
+  .sip-ui #page-root .employees-page table.mobile-card-table .employee-actions {
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:8px;
+  }
+  .sip-ui #page-root .employees-page table.mobile-card-table .employee-actions .button {
+    width:100%;
+    min-width:0;
+    min-height:44px;
+    padding:8px;
+    font-size:.78rem;
+  }
+
+  /* The work-session page already has a full-detail disclosure card per row. */
+  .sip-ui #page-root .work-manager-table-wrap,
+  .sip-ui #page-root .work-manager-detail-heading { display:none !important; }
+  .sip-ui #page-root .work-manager-details { gap:10px; }
+  .sip-ui #page-root .work-manager-detail {
+    padding:15px 16px;
+    border-color:#d6e2de;
+    background:#fff;
+  }
+  .sip-ui #page-root .work-manager-detail summary {
+    min-height:44px;
+    padding:0;
+    color:#234b52;
+    font-size:.88rem;
+    line-height:1.65;
+  }
+}

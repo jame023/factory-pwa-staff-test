@@ -1,4 +1,4 @@
-import { notificationRouteWithTarget } from './notification-destination.js?v=1.3.434';
+import { notificationRouteWithTarget } from './notification-destination.js?v=1.3.435';
 // Display/navigation policy only. Data access remains enforced by Supabase RLS/RPC.
 export const canonicalGroup = value => value === 'ออฟฟิต' ? 'ออฟฟิศ' : value;
 const entries = [

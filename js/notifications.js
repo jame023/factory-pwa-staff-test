@@ -1,12 +1,12 @@
-import { notificationReadKey, readAcknowledgedIds } from './notification-read-state.js?v=1.3.434';
-import { readAttendanceNotifications } from '../adapters/package10.js?v=1.3.434';
-import { readReportNotifications } from '../adapters/package06.js?v=1.3.434';
-import { readCalendarNotifications } from '../adapters/package08.js?v=1.3.434';
-import { readLeaveNotifications } from '../adapters/package09.js?v=1.3.434';
-import { subscribeStore } from './state.js?v=1.3.434';
-import { APP_MODE } from './config.js?v=1.3.434';
-import { readUnreadNotificationCount } from './notification-client.js?v=1.3.434';
-import { setNotificationBadge } from './notification-badge.js?v=1.3.434';
+import { notificationReadKey, readAcknowledgedIds } from './notification-read-state.js?v=1.3.435';
+import { readAttendanceNotifications } from '../adapters/package10.js?v=1.3.435';
+import { readReportNotifications } from '../adapters/package06.js?v=1.3.435';
+import { readCalendarNotifications } from '../adapters/package08.js?v=1.3.435';
+import { readLeaveNotifications } from '../adapters/package09.js?v=1.3.435';
+import { subscribeStore } from './state.js?v=1.3.435';
+import { APP_MODE } from './config.js?v=1.3.435';
+import { readUnreadNotificationCount } from './notification-client.js?v=1.3.435';
+import { setNotificationBadge } from './notification-badge.js?v=1.3.435';
 
 export function startCalendarNotifications(user, showToast) {
   setNotificationBadge(null);

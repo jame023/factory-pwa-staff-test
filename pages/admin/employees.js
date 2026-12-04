@@ -1,6 +1,6 @@
-import { escapeHtml } from '../../js/utils.js?v=1.3.434';
-import { getLiveAdminContext, loginToMachineAdmin } from '../../js/live-admin-context.js?v=1.3.434';
-import { showStatusModal } from '../../components/status-modal.js?v=1.3.434';
+import { escapeHtml } from '../../js/utils.js?v=1.3.435';
+import { getLiveAdminContext, loginToMachineAdmin } from '../../js/live-admin-context.js?v=1.3.435';
+import { showStatusModal } from '../../components/status-modal.js?v=1.3.435';
 
 const GROUPS = Object.freeze(['ออฟฟิศ', 'สกรีน', 'ผลิต', 'ขนส่ง', 'ผู้บริหาร', 'Admin']);
 const text = value => typeof value === 'string' ? value.trim() : '';
@@ -101,7 +101,7 @@ export async function render(root, context) {
     document.body.classList.toggle('is-employee-editor-open', Boolean(editing || managingAccount));
     root.innerHTML = `<div class="employees-page"><div class="page-heading"><div><p class="eyebrow">จัดการข้อมูล</p><h1>จัดการพนักงาน</h1><p>ข้อมูลพนักงาน UID บัตร และ ประวัติการแก้ไข</p></div><div class="form-actions"><a class="button" href="#/${routeWorkspace}/groups">จัดการสิทธิ์กลุ่มงาน</a></div></div>
       <section class="card card-pad"><div class="toolbar"><div class="field"><label for="employee-search">ค้นหาพนักงาน</label><input id="employee-search" type="search" value="${escapeHtml(query)}" placeholder="ชื่อ UID บัตร หรือ LINE User ID"></div><div class="field"><label for="employee-status">สถานะ</label><select id="employee-status"><option value="active"${status === 'active' ? ' selected' : ''}>ใช้งาน</option><option value="inactive"${status === 'inactive' ? ' selected' : ''}>เก็บถาวร / ไม่ใช้งาน</option><option value="all"${status === 'all' ? ' selected' : ''}>ทั้งหมด</option></select></div></div><p class="help-text">พบ ${visible.length} จาก ${rows.length} รายการ</p></section>
-      <section class="card card-pad employee-list-card"><div class="section-title"><div><h2>รายการพนักงาน</h2><p>แสดง UID บัตรแทนรหัสพนักงาน; UID ดูได้เฉพาะ Admin การลบเป็นการเก็บถาวร กู้คืนได้ และไม่ลบประวัติงาน</p></div><button class="button button-primary" type="button" data-new-employee>＋ เพิ่มพนักงาน</button></div><div class="table-wrap"><table><thead><tr><th>พนักงาน</th><th>กลุ่มงานหลัก</th><th>สถานะ</th><th>แก้ไขล่าสุด</th><th>การทำงาน</th></tr></thead><tbody>
+      <section class="card card-pad employee-list-card"><div class="section-title"><div><h2>รายการพนักงาน</h2><p>แสดง UID บัตรแทนรหัสพนักงาน; UID ดูได้เฉพาะ Admin การลบเป็นการเก็บถาวร กู้คืนได้ และไม่ลบประวัติงาน</p></div><button class="button button-primary" type="button" data-new-employee>＋ เพิ่มพนักงาน</button></div><div class="table-wrap mobile-card-table-wrap"><table class="mobile-card-table"><thead><tr><th>พนักงาน</th><th>กลุ่มงานหลัก</th><th>สถานะ</th><th>แก้ไขล่าสุด</th><th>การทำงาน</th></tr></thead><tbody>
       ${visible.length ? visible.map(row => {
         const isAdmin = row.main_group === 'Admin' || adminGroupEmployeeIds.has(row.id);
         const isLastActiveAdmin = isAdmin && row.active === true && activeAdminCount <= 1;

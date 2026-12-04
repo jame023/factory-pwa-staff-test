@@ -1,9 +1,9 @@
-import { escapeHtml } from '../../js/utils.js?v=1.3.434';
-import { showStatusModal, isStatusModalOpen } from '../../components/status-modal.js?v=1.3.434';
-import { confirmAction } from '../../components/modal.js?v=1.3.434';
-import { createSupabaseItemNameRepository } from '../../js/item-name-admin-repository.js?v=1.3.434';
-import { APP_MODE, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from '../../js/config.js?v=1.3.434';
-import { getMachineAdminSession, loginToMachineAdmin, logoutFromMachineAdmin } from '../../js/machine-admin-auth.js?v=1.3.434';
+import { escapeHtml } from '../../js/utils.js?v=1.3.435';
+import { showStatusModal, isStatusModalOpen } from '../../components/status-modal.js?v=1.3.435';
+import { confirmAction } from '../../components/modal.js?v=1.3.435';
+import { createSupabaseItemNameRepository } from '../../js/item-name-admin-repository.js?v=1.3.435';
+import { APP_MODE, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from '../../js/config.js?v=1.3.435';
+import { getMachineAdminSession, loginToMachineAdmin, logoutFromMachineAdmin } from '../../js/machine-admin-auth.js?v=1.3.435';
 
 const DATE = new Intl.DateTimeFormat('th-TH', { timeZone: 'Asia/Bangkok', dateStyle: 'medium', timeStyle: 'short' });
 const esc = escapeHtml;
@@ -176,7 +176,7 @@ export async function render(root, context) {
       '<div class="form-actions"><button class="button" type="submit">ค้นหา</button><button class="button" type="reset">ล้างตัวกรอง</button></div></form></section>' +
       (loadError ? '<section class="notice notice-danger"><h2>' + esc(messageFor(loadError)) + '</h2><p>' + esc(loadError.message) + '</p><button class="button" type="button" data-retry-items>ลองใหม่</button></section>' : '') +
       '<section class="card card-pad item-list"><div class="section-title"><div><h2>รายชื่อสินค้า (' + rows.length + ')</h2><p>เรียงตามชื่อสินค้า ก-ฮ</p></div></div>' +
-      (rows.length ? '<div class="table-wrap" tabindex="0" role="region" aria-label="ตารางรายชื่อสินค้า เลื่อนแนวนอนเพื่อดูข้อมูลทั้งหมด"><table><thead><tr><th>ชื่อสินค้า</th><th>สถานะ</th><th>แก้ไขล่าสุด</th><th>การทำงาน</th></tr></thead><tbody>' + rows.map(row => '<tr><td><strong class="item-name">' + esc(display(row.item_name)) + '</strong></td><td>' + (row.active ? '<span class="badge badge-success">ใช้งาน</span>' : '<span class="badge badge-danger">ปิดใช้งาน</span>') + '</td><td>' + esc(dateText(row.updated_at)) + '</td><td><div class="machine-row-actions"><button class="button button-small" type="button" data-item-detail="' + esc(row.id) + '">ดูรายละเอียด</button>' + (canWrite ? '<button class="button button-small" type="button" data-item-edit="' + esc(row.id) + '">แก้ไข</button><button class="button button-small" type="button" data-item-active="' + esc(row.id) + '" data-next-active="' + String(!row.active) + '">' + (row.active ? 'ปิดใช้งาน' : 'เปิดใช้งาน') + '</button>' : '') + '</div></td></tr>').join('') + '</tbody></table></div>' : '<p class="empty-state">ไม่พบรายชื่อสินค้าตามตัวกรอง</p>') +
+      (rows.length ? '<div class="table-wrap mobile-card-table-wrap" tabindex="0" role="region" aria-label="รายการรายชื่อสินค้า"><table class="mobile-card-table"><thead><tr><th>ชื่อสินค้า</th><th>สถานะ</th><th>แก้ไขล่าสุด</th><th>การทำงาน</th></tr></thead><tbody>' + rows.map(row => '<tr><td data-label="ชื่อสินค้า"><strong class="item-name">' + esc(display(row.item_name)) + '</strong></td><td data-label="สถานะ">' + (row.active ? '<span class="badge badge-success">ใช้งาน</span>' : '<span class="badge badge-danger">ปิดใช้งาน</span>') + '</td><td data-label="แก้ไขล่าสุด">' + esc(dateText(row.updated_at)) + '</td><td data-label="การทำงาน"><div class="machine-row-actions"><button class="button button-small" type="button" data-item-detail="' + esc(row.id) + '">ดูรายละเอียด</button>' + (canWrite ? '<button class="button button-small" type="button" data-item-edit="' + esc(row.id) + '">แก้ไข</button><button class="button button-small" type="button" data-item-active="' + esc(row.id) + '" data-next-active="' + String(!row.active) + '">' + (row.active ? 'ปิดใช้งาน' : 'เปิดใช้งาน') + '</button>' : '') + '</div></td></tr>').join('') + '</tbody></table></div>' : '<p class="empty-state">ไม่พบรายชื่อสินค้าตามตัวกรอง</p>') +
       (details ? '<div class="item-overlay" data-item-overlay><section class="card card-pad machine-details" role="dialog" aria-modal="true" aria-labelledby="item-detail-heading" tabindex="-1"><div class="section-title"><h2 id="item-detail-heading">รายละเอียดรายชื่อสินค้า</h2><button class="button admin-detail-close-button" type="button" data-close-detail aria-label="ปิดรายละเอียดรายชื่อสินค้า">×</button></div><dl class="work-manager-fields">' + Object.entries(details).map(([key,value]) => '<div><dt>' + esc(key) + '</dt><dd>' + esc(value ?? '—') + '</dd></div>').join('') + '</dl></section></div>' : '') +
       (canWrite && editor ? formMarkup(editor.id ? editor : null) : '') + '</section></section>';
     bind();
