@@ -1,7 +1,7 @@
-import { render as renderWorkSession } from './index.js?v=1.3.432';
-import { renderIndependentOutput } from './independent-output.js?v=1.3.432';
-import { render as renderOvertime } from '../ot/index.js?v=1.3.432';
-import { bangkokToday } from '../../js/utils.js?v=1.3.432';
+import { render as renderWorkSession } from './index.js?v=1.3.433';
+import { renderIndependentOutput } from './independent-output.js?v=1.3.433';
+import { render as renderOvertime } from '../ot/index.js?v=1.3.433';
+import { bangkokToday } from '../../js/utils.js?v=1.3.433';
 
 export async function render(root, context) {
   const canEnter = ['employee', 'admin'].includes(context.user.role);

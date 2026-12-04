@@ -1,13 +1,13 @@
-import * as workApi from "../../adapters/package07.js?v=1.3.432";
-import { overtimeGroupsForContext } from "../../js/ot-service.js?v=1.3.432";
-import { escapeHtml as e, bangkokToday, thaiDateTime } from "../../js/utils.js?v=1.3.432";
-import { requireOnlineAction } from "../../js/offline.js?v=1.3.432";
-import { isOvertimeDateAllowed, previousBangkokDate } from "../../js/ot-date-rules.js?v=1.3.432";
-import { showStatusModal, isStatusModalOpen } from "../../components/status-modal.js?v=1.3.432";
-import { getAuthContext } from "../../js/access-context.js?v=1.3.432";
-import { formatReportedDuration, OT_REPORT_PAGE_SIZE, validateExecutiveOtResponse, validateOtReportRange } from "../../js/executive-ot-report-rules.js?v=1.3.432";
-import { loadingView } from "../../components/loading.js?v=1.3.432";
-import { openDetailDialog } from "../../components/detail-dialog.js?v=1.3.432";
+import * as workApi from "../../adapters/package07.js?v=1.3.433";
+import { overtimeGroupsForContext } from "../../js/ot-service.js?v=1.3.433";
+import { escapeHtml as e, bangkokToday, thaiDateTime } from "../../js/utils.js?v=1.3.433";
+import { requireOnlineAction } from "../../js/offline.js?v=1.3.433";
+import { isOvertimeDateAllowed, previousBangkokDate } from "../../js/ot-date-rules.js?v=1.3.433";
+import { showStatusModal, isStatusModalOpen } from "../../components/status-modal.js?v=1.3.433";
+import { getAuthContext } from "../../js/access-context.js?v=1.3.433";
+import { formatReportedDuration, OT_REPORT_PAGE_SIZE, validateExecutiveOtResponse, validateOtReportRange } from "../../js/executive-ot-report-rules.js?v=1.3.433";
+import { loadingView } from "../../components/loading.js?v=1.3.433";
+import { openDetailDialog } from "../../components/detail-dialog.js?v=1.3.433";
 
 const MAX_PHOTOS=5, MAX_FILE_BYTES=512*1024, MAX_TOTAL_BYTES=2*1024*1024, MAX_SOURCE_BYTES=20*1024*1024;
 const formatDuration=row=>{

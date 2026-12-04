@@ -1,7 +1,7 @@
-import { verifySession, revokeSession } from './session-manager.js?v=1.3.432';
-import { authProvider, getSupabaseLineAccessToken } from './auth.js?v=1.3.432';
-import { APP_MODE, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_LINE_PROVIDER } from './config.js?v=1.3.432';
-import { startPkceOAuth, completePkceOAuth } from './pkce-oauth.js?v=1.3.432';
+import { verifySession, revokeSession } from './session-manager.js?v=1.3.433';
+import { authProvider, getSupabaseLineAccessToken } from './auth.js?v=1.3.433';
+import { APP_MODE, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_LINE_PROVIDER } from './config.js?v=1.3.433';
+import { startPkceOAuth, completePkceOAuth } from './pkce-oauth.js?v=1.3.433';
 
 const SESSION_KEY = 'factory-pwa-machine-supabase-session-v1';
 

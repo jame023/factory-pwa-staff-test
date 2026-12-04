@@ -1,6 +1,6 @@
-import { getLiveAdminContext } from '../../js/live-admin-context.js?v=1.3.432';
-import { escapeHtml, thaiDateTime } from '../../js/utils.js?v=1.3.432';
-import { APP_VERSION } from '../../js/config.js?v=1.3.432';
+import { getLiveAdminContext } from '../../js/live-admin-context.js?v=1.3.433';
+import { escapeHtml, thaiDateTime } from '../../js/utils.js?v=1.3.433';
+import { APP_VERSION } from '../../js/config.js?v=1.3.433';
 
 const stamp = value => value ? thaiDateTime(value) : 'ยังไม่มีข้อมูล';
 const number = value => Number.isSafeInteger(value) && value >= 0 ? String(value) : 'ยังตรวจสอบไม่ได้';
