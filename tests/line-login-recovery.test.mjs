@@ -142,6 +142,14 @@ test('login screen offers one LINE confirmation action and no password form', ()
   assert.doesNotMatch(render('mock'), /ยืนยันบัญชี LINE/);
 });
 
+test('browser retry is offered only after a failed handoff and uses no SIP credential form',()=>{
+  const context=vm.createContext({APP_MODE:'supabase-line',escapeHtml:s=>s});
+  const render=vm.runInContext(`(function(){${source('components/login-screen.js')};return renderLoginScreen;})()`,context);
+  assert.doesNotMatch(render(''),/data-auth-browser-retry/);
+  assert.match(render('retry',{allowBrowserRetry:true}),/data-auth-browser-retry/);
+  assert.doesNotMatch(render('retry',{allowBrowserRetry:true}),/type="password"|type="email"/);
+});
+
 test('SIP confirmation escapes names and only displays HTTPS LINE CDN portraits',()=>{
   const context=vm.createContext({URL});
   vm.runInContext(source('js/utils.js'),context);

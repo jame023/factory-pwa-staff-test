@@ -1,6 +1,6 @@
-import { listWorkSessions } from "../../adapters/package07.js?v=1.3.433";
-import { statCard } from "../../components/app-card.js?v=1.3.433";
-import { escapeHtml, thaiDateTime } from "../../js/utils.js?v=1.3.433";
+import { listWorkSessions } from "../../adapters/package07.js?v=1.3.434";
+import { statCard } from "../../components/app-card.js?v=1.3.434";
+import { escapeHtml, thaiDateTime } from "../../js/utils.js?v=1.3.434";
 
 const text = value => escapeHtml(value == null || value === "" ? "—" : String(value));
 const validTime = value => value && Number.isFinite(Date.parse(value));

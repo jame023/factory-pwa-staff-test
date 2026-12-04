@@ -1,7 +1,7 @@
-import { APP_MODE } from "../js/config.js?v=1.3.433";
-import { escapeHtml } from "../js/utils.js?v=1.3.433";
+import { APP_MODE } from "../js/config.js?v=1.3.434";
+import { escapeHtml } from "../js/utils.js?v=1.3.434";
 
-export function renderLoginScreen(message = "") {
+export function renderLoginScreen(message = "", {allowBrowserRetry=false} = {}) {
   const mock = APP_MODE === "mock";
   const heading = mock ? "เข้าสู่ระบบตัวอย่าง" : "เข้าสู่ระบบด้วย LINE";
   const signedOut = message === "ออกจากระบบสำเร็จ";
@@ -14,6 +14,7 @@ export function renderLoginScreen(message = "") {
     '<div class="login-actions">' +
       '<button class="button button-primary login-submit" type="button" data-auth-login>' + (mock ? "เข้าสู่ระบบตัวอย่าง" : "ยืนยันบัญชี LINE") + '</button>' +
       (mock ? '' : '<button class="button login-register" type="button" data-auth-register>สมัครสมาชิก</button>') +
-    '</div>' + lineHint +
+    (!mock && allowBrowserRetry ? '<button class="button" type="button" data-auth-browser-retry>ยืนยันผ่านเบราว์เซอร์</button><p class="login-description">ใช้เมื่อล็อกอินผ่านแอป LINE ไม่สำเร็จ โดย LINE อาจให้กรอกอีเมลและรหัสผ่านบนเว็บไซต์ของ LINE</p>' : '') +
+    '</div>' + lineHint + (!mock ? '<p class="login-description">หาก LINE ขึ้นข้อผิดพลาด ให้ย้อนกลับหรือเปิด SIP อีกครั้ง แล้วเลือก “ยืนยันผ่านเบราว์เซอร์”</p>' : '') +
     '</section>';
 }

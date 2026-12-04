@@ -9,9 +9,9 @@ import path from 'node:path';
 const root = process.env.SIP_SOURCE_ROOT || path.resolve(import.meta.dirname, '..');
 const flush = async () => { for (let i = 0; i < 8; i++) await new Promise(setImmediate); };
 const deferred = () => { let resolve, reject; const promise = new Promise((a,b) => { resolve=a; reject=b; }); return {promise,resolve,reject}; };
-async function harness({app=false,storedInitially=true}={}) {
-  let now=Date.UTC(2026,10,28), nextId=0, stored=storedInitially, expiry=now+3600000;
-  const timers=new Map(), listeners=new Map(), docListeners=new Map(), storage=new Map();
+async function harness({app=false,storedInitially=true,storageRecords=new Map(),clockStart=Date.UTC(2026,10,28),pathname='/factory-pwa/'}={}) {
+  let now=clockStart, nextId=0, stored=storedInitially, expiry=now+3600000;
+  const timers=new Map(), listeners=new Map(), docListeners=new Map(), storage=storageRecords;
   const calls=[], loginCalls=[], events=[], modals=[], toasts=[], roots=new Map(), returnStorage=new Map();
   let invalidations=0, starts=0, stops=0, notificationReads=0, headerRenders=0, registrations=0, beforeRoute, nextResult;
   const fixture=(extra={})=>({authenticated:true,employee_id:'employee-1',main_group:'สกรีน',groups:['สกรีน'],active:true,
@@ -50,7 +50,7 @@ async function harness({app=false,storedInitially=true}={}) {
   const document={hidden:false,getElementById(id){if(id==='header-root')return header;if(!roots.has(id))roots.set(id,element());return roots.get(id);},
     addEventListener:(type,fn)=>on(docListeners,type,fn),createElement:element};
   class ClockDate extends Date { static now(){return now;} }
-  const location={hash:'#/employee/screen'};
+  const location={hash:'#/employee/screen',pathname};
   const context=vm.createContext({Date:ClockDate,console,URLSearchParams,crypto:{randomUUID:()=>`event-${++nextId}`},
     window:win,document,location,history:{replaceState(a,b,value){location.hash=value;}},
     localStorage:{getItem:key=>storage.get(key)||null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},
@@ -70,7 +70,7 @@ async function harness({app=false,storedInitially=true}={}) {
     'js/notification-badge.js':{notificationBellMarkup:()=>''},
     'js/ui-icons.js':{iconMarkup:()=>''},
     'components/bottom-nav.js':{renderBottomNav:()=>'<nav>nav</nav>'},
-    'components/login-screen.js':{renderLoginScreen:reason=>'login:'+reason},
+    'components/login-screen.js':{renderLoginScreen:(reason,options)=>'login:'+reason+(options?.allowBrowserRetry?':browser-retry':'')},
     'pages/registration/index.js':{mountRegistration:async()=>{registrations++;}},
     'components/status-modal.js':{showStatusModal(options){const active=modals.find(m=>m.open);if(active)return active;const modal={options,open:true,isOpen(){return this.open;},update(next){this.options=next;},close(){this.open=false;}};modals.push(modal);return modal;},
       isStatusModalOpen:()=>modals.some(m=>m.open)},
@@ -272,6 +272,91 @@ test('sign-in and registration allow LINE mobile login and block repeated clicks
   assert.equal(registration.loginCalls[0]?.disableAutoLogin,false);
 });
 
+async function stalledLoginHarness(options={}) {
+  const h=await harness({app:true,storedInitially:false,...options});
+  h.setResult(()=>null);
+  const page=h.document.getElementById('page-root');let buttons=[];
+  page.querySelectorAll=()=>{
+    const names=['data-auth-login','data-auth-register'];
+    if(page.innerHTML.includes(':browser-retry'))names.push('data-auth-browser-retry');
+    buttons=names.map(name=>({name,disabled:false,dataset:{},
+      hasAttribute:value=>value===name,setAttribute(){},
+      addEventListener(type,listener){if(type==='click')this.onClick=listener;},
+      click(){if(!this.disabled)this.onClick?.({currentTarget:this});}}));
+    return buttons;
+  };
+  h.entry.startSessionApp();await flush();
+  return {...h,page,get buttons(){return buttons;}};
+}
+test('a rejected LINE app handoff restores controls and offers an explicit browser retry',async()=>{
+  const h=await stalledLoginHarness();
+  assert.equal(h.buttons.length,2);h.buttons[0].click();await flush();
+  assert.equal(h.loginCalls[0].disableAutoLogin,false);
+  await h.advance(15000);
+  assert.match(h.page.innerHTML,/:browser-retry/);
+  assert.ok(h.buttons.every(button=>!button.disabled));
+  assert.equal(h.loginCalls.length,1,'no automatic repeated redirects');
+  h.buttons.find(button=>button.name==='data-auth-browser-retry').click();await flush();
+  assert.equal(h.loginCalls[1].disableAutoLogin,true);
+});
+test('a successful LINE callback is not replaced by the handoff recovery timeout',async()=>{
+  const h=await stalledLoginHarness();h.buttons[0].click();await flush();
+  h.setResult(()=>lineContext(h));h.emit('focus');await flush();
+  assert.match(h.page.innerHTML,/account-confirmation/);
+  await h.advance(16000);
+  assert.match(h.page.innerHTML,/account-confirmation/);
+  assert.equal(h.notificationStarts,0);
+});
+
+test('browser retry survives destruction of the departing SIP document during OAuth navigation',async()=>{
+  const storageRecords=new Map();
+  const departing=await stalledLoginHarness({storageRecords});
+  departing.buttons[0].click();await flush();
+  // No timer or callbacks from the old document run. A new document shares
+  // only browser storage, as on Back, provider error return, or app reopening.
+  const returned=await stalledLoginHarness({storageRecords});
+  assert.match(returned.page.innerHTML,/:browser-retry/);
+  assert.equal(returned.loginCalls.length,0,'returning never starts OAuth automatically');
+  returned.buttons.find(button=>button.name==='data-auth-browser-retry').click();await flush();
+  assert.equal(returned.loginCalls[0].disableAutoLogin,true);
+});
+test('browser recovery follows both the public root and installed index.html entry point',async()=>{
+  for(const paths of [['/factory-pwa/','/factory-pwa/index.html'],['/factory-pwa/index.html','/factory-pwa/']]) {
+    const storageRecords=new Map(),departing=await stalledLoginHarness({storageRecords,pathname:paths[0]});
+    departing.buttons[0].click();await flush();
+    const returned=await stalledLoginHarness({storageRecords,pathname:paths[1]});
+    assert.match(returned.page.innerHTML,/:browser-retry/);
+  }
+});
+test('browser recovery expires after ten minutes and is scoped to the SIP path',async()=>{
+  const expiredStorage=new Map(),expiredSource=await stalledLoginHarness({storageRecords:expiredStorage});
+  expiredSource.buttons[0].click();await flush();
+  const expired=await stalledLoginHarness({storageRecords:expiredStorage,clockStart:Date.UTC(2026,10,28)+10*60*1000});
+  assert.doesNotMatch(expired.page.innerHTML,/:browser-retry/);
+
+  const sharedStorage=new Map(),source=await stalledLoginHarness({storageRecords:sharedStorage});
+  source.buttons[0].click();await flush();
+  const otherPath=await stalledLoginHarness({storageRecords:sharedStorage,pathname:'/other-app/'});
+  assert.doesNotMatch(otherPath.page.innerHTML,/:browser-retry/);
+  const originalPath=await stalledLoginHarness({storageRecords:sharedStorage});
+  assert.match(originalPath.page.innerHTML,/:browser-retry/,'another app path must not delete this SIP path recovery marker');
+});
+test('successful account verification clears recovery from a subsequent SIP document',async()=>{
+  const storageRecords=new Map(),departing=await stalledLoginHarness({storageRecords});
+  departing.buttons[0].click();await flush();
+  departing.setResult(()=>lineContext(departing));departing.emit('focus');await flush();
+  assert.match(departing.page.innerHTML,/account-confirmation/);
+  const reopened=await stalledLoginHarness({storageRecords});
+  assert.doesNotMatch(reopened.page.innerHTML,/:browser-retry/);
+});
+test('explicit logout clears recovery instead of offering the previous attempt again',async()=>{
+  const storageRecords=new Map(),departing=await stalledLoginHarness({storageRecords});
+  departing.buttons[0].click();await flush();
+  await departing.manager.revokeSession('logout');await flush();
+  const reopened=await stalledLoginHarness({storageRecords});
+  assert.doesNotMatch(reopened.page.innerHTML,/:browser-retry/);
+});
+
 test('page changes preserve the enabled device notification switch without reloading its state',async()=>{
   const h=await harness({app:true});h.entry.startSessionApp();await flush();
   assert.equal(h.notificationReads,1);assert.equal(h.headerRenders,1);
@@ -327,6 +412,29 @@ test('switching LINE account revokes the SIP session and explicitly requests acc
   button.click();button.click();await flush();stale.click();await flush();
   assert.equal(h.manager.getAuthContext(),null);assert.equal(h.loginCalls.length,1);
   assert.equal(h.loginCalls[0].selectAccount,true);assert.equal(h.notificationStarts,0);
+});
+async function switchAccountHarness(storageRecords=new Map()) {
+  const h=await harness({app:true,storageRecords});h.setResult(()=>lineContext(h));
+  h.entry.startSessionApp();await flush();
+  h.accountButtons.get('[data-account-switch]').click();await flush();
+  return h;
+}
+test('account-switch retry survives a new document and keeps account selection explicit',async()=>{
+  const storageRecords=new Map(),switching=await switchAccountHarness(storageRecords);
+  assert.equal(switching.loginCalls[0].selectAccount,true);
+  const returned=await stalledLoginHarness({storageRecords});
+  assert.match(returned.page.innerHTML,/:browser-retry/);
+  returned.buttons.find(button=>button.name==='data-auth-browser-retry').click();await flush();
+  assert.equal(returned.loginCalls[0].disableAutoLogin,true);
+  assert.equal(returned.loginCalls[0].selectAccount,true);
+});
+test('the primary sign-in action does not inherit account-switch intent',async()=>{
+  const storageRecords=new Map();await switchAccountHarness(storageRecords);
+  const returned=await stalledLoginHarness({storageRecords});
+  assert.match(returned.page.innerHTML,/:browser-retry/);
+  returned.buttons.find(button=>button.name==='data-auth-login').click();await flush();
+  assert.equal(returned.loginCalls[0].disableAutoLogin,false);
+  assert.equal(returned.loginCalls[0].selectAccount,undefined);
 });
 
 test('applicants confirm their LINE account before the registration screen is mounted',async()=>{

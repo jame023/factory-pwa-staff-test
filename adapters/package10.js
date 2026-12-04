@@ -1,7 +1,7 @@
-import { request } from "../js/api.js?v=1.3.433";
-import { APP_MODE } from "../js/config.js?v=1.3.433";
-import { authProvider } from "../js/auth.js?v=1.3.433";
-import { normalizeAttendanceQuery } from "../js/attendance-contract.js?v=1.3.433";
+import { request } from "../js/api.js?v=1.3.434";
+import { APP_MODE } from "../js/config.js?v=1.3.434";
+import { authProvider } from "../js/auth.js?v=1.3.434";
+import { normalizeAttendanceQuery } from "../js/attendance-contract.js?v=1.3.434";
 export const readMyAttendance = (query = {}, options = {}) =>
   request("package10", APP_MODE === "mock" || APP_MODE === "development" ? "attendance.read" : "profile.attendance.read", normalizeAttendanceQuery(query), options);
 export const readMyProfile = async (options = {}) => {

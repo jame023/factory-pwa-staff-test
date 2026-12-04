@@ -1,23 +1,59 @@
-import { notificationRouteWithTarget } from './notification-destination.js?v=1.3.433';
-import { normalizeRoute, safeReturnRoute } from './route-policy.js?v=1.3.433';
-import { requireAccess, getAuthContext as accessContext, resolveDefaultRoute } from './access-context.js?v=1.3.433';
-import { authProvider } from './auth.js?v=1.3.433';
-import { verifySession,refreshSession,revokeSession,listenAuthState,getAuthContext } from './session-manager.js?v=1.3.433';
-import { startRouter,stopRouter,refreshRoute,invalidateRoute,canNavigateBack,navigateBack } from './router.js?v=1.3.433';
-import { renderAppHeader } from '../components/app-header.js?v=1.3.433';
-import { renderBottomNav } from '../components/bottom-nav.js?v=1.3.433';
-import { renderLoginScreen } from '../components/login-screen.js?v=1.3.433';
-import { renderAccountConfirmation } from '../components/account-confirmation.js?v=1.3.433';
-import { showStatusModal,isStatusModalOpen } from '../components/status-modal.js?v=1.3.433';
-import { showToast } from '../components/toast.js?v=1.3.433';
-import { hideActionPopup } from '../components/action-popup.js?v=1.3.433';
-import { escapeHtml } from './utils.js?v=1.3.433';
-import { startCalendarNotifications } from './notifications.js?v=1.3.433';
-import { disableDeviceNotifications, enableDeviceNotifications, readDeviceNotificationState } from './notification-client.js?v=1.3.433';
+import { notificationRouteWithTarget } from './notification-destination.js?v=1.3.434';
+import { normalizeRoute, safeReturnRoute } from './route-policy.js?v=1.3.434';
+import { requireAccess, getAuthContext as accessContext, resolveDefaultRoute } from './access-context.js?v=1.3.434';
+import { authProvider } from './auth.js?v=1.3.434';
+import { verifySession,refreshSession,revokeSession,listenAuthState,getAuthContext } from './session-manager.js?v=1.3.434';
+import { startRouter,stopRouter,refreshRoute,invalidateRoute,canNavigateBack,navigateBack } from './router.js?v=1.3.434';
+import { renderAppHeader } from '../components/app-header.js?v=1.3.434';
+import { renderBottomNav } from '../components/bottom-nav.js?v=1.3.434';
+import { renderLoginScreen } from '../components/login-screen.js?v=1.3.434';
+import { renderAccountConfirmation } from '../components/account-confirmation.js?v=1.3.434';
+import { showStatusModal,isStatusModalOpen } from '../components/status-modal.js?v=1.3.434';
+import { showToast } from '../components/toast.js?v=1.3.434';
+import { hideActionPopup } from '../components/action-popup.js?v=1.3.434';
+import { escapeHtml } from './utils.js?v=1.3.434';
+import { startCalendarNotifications } from './notifications.js?v=1.3.434';
+import { disableDeviceNotifications, enableDeviceNotifications, readDeviceNotificationState } from './notification-client.js?v=1.3.434';
 
 const page=document.getElementById('page-root'),header=document.getElementById('header-root'),nav=document.getElementById('nav-root'),loading=document.getElementById('page-loading');
 let modal,session,stopNotifications,timer,working=false,started=false,applicantMounted=false;
 let booting=null,permissionsRefresh;
+let loginRecoveryTimer,loginAttempt;
+const LOGIN_RECOVERY_KEY='factory-pwa-login-recovery-v1';
+const LOGIN_RECOVERY_TTL=10*60*1000;
+function loginRecoveryPath(){return location.pathname.replace(/\/index\.html$/,'/');}
+function loginRecoveryStorageKey(path=loginRecoveryPath()){return LOGIN_RECOVERY_KEY+':'+path;}
+function rememberLoginAttempt({selectAccount=false}={}) {
+  loginAttempt={createdAt:Date.now(),path:loginRecoveryPath(),selectAccount:Boolean(selectAccount)};
+  try{localStorage.setItem(loginRecoveryStorageKey(loginAttempt.path),JSON.stringify(loginAttempt));}catch{}
+}
+function clearLoginRecovery() {
+  const path=loginRecoveryPath();
+  if(loginAttempt?.path===path)loginAttempt=null;
+  try{localStorage.removeItem(loginRecoveryStorageKey(path));}catch{}
+}
+function readLoginAttempt() {
+  const path=loginRecoveryPath();
+  let attempt=loginAttempt?.path===path?loginAttempt:null;
+  try{attempt=JSON.parse(localStorage.getItem(loginRecoveryStorageKey(path)))||attempt;}catch{}
+  const age=Date.now()-Number(attempt?.createdAt);
+  if(attempt&&attempt.path===path&&Number.isFinite(age)&&age>=0&&age<LOGIN_RECOVERY_TTL)return attempt;
+  if(attempt)clearLoginRecovery();
+  return null;
+}
+function canRetryLogin(){return Boolean(readLoginAttempt());}
+async function startLoginHandoff({disableAutoLogin=false,selectAccount=false}={}) {
+  // Store intent before leaving SIP so a fresh document can resume the same
+  // account-selection flow without retaining any credentials.
+  rememberLoginAttempt({selectAccount});
+  await authProvider.login({disableAutoLogin,...(selectAccount?{selectAccount:true}:{})});
+  // Android can reject the app handoff without navigating away or invoking
+  // an OAuth callback. Restore usable controls after the user can retry.
+  loginRecoveryTimer=setTimeout(async()=>{
+    if(booting)await booting;
+    if(!session&&!document.hidden)loginScreen('ยังยืนยันบัญชี LINE ไม่สำเร็จ ลองอีกครั้ง หรือเลือกยืนยันผ่านเบราว์เซอร์');
+  },15000);
+}
 // Confirmation is local to this open app, never a replacement for server Auth.
 // Reloading or opening the app again asks the user to confirm the current account.
 let confirmedAccount=null,confirmingAccount=null;
@@ -126,6 +162,7 @@ function refreshAfterPermissionChange(){
   permissionsRefresh=setTimeout(retry,0);
 }
 function loginScreen(reason='') {
+  clearTimeout(loginRecoveryTimer);
   confirmedAccount=null;confirmingAccount=null;
   reason=({logout:'ออกจากระบบแล้ว กรุณายืนยัน LINE ใหม่',session_expired:'Session หมดอายุ ต้องยืนยัน LINE ใหม่',inactive:'บัญชีถูกระงับ กรุณาติดต่อ Admin',not_found:'ไม่พบบัญชีพนักงาน กรุณายืนยัน LINE ใหม่',invalid_identity:'ข้อมูลตัวตนไม่ตรงกัน ต้องยืนยัน LINE ใหม่',permissions_changed:'สิทธิ์ถูกเปลี่ยน กรุณายืนยัน LINE ใหม่',data_conflict:'ข้อมูลสิทธิ์ไม่สอดคล้อง กรุณาติดต่อ Admin'})[reason]||reason;
   stopRouter();stopCalendarWatch();session=null;started=false;applicantMounted=false;
@@ -133,14 +170,19 @@ function loginScreen(reason='') {
   const publicPath=location.hash.replace(/^#/, '');
   if(!['','/','/login','/login/line','/register','/register/status','/unauthorized','/account-blocked','/not-found'].includes(publicPath))history.replaceState(null,'','#/login');
   const publicMessage=publicPath==='/account-blocked'?'บัญชีถูกระงับ':publicPath==='/unauthorized'?'ไม่มีสิทธิ์เข้าหน้านี้':publicPath==='/not-found'?'ไม่พบหน้าที่ต้องการ':'';
-  page.innerHTML=(publicMessage?'<section class="notice notice-danger"><h1>'+publicMessage+'</h1></section>':'')+renderLoginScreen(reason);mask(false);
-  const authenticationButtons=page.querySelectorAll('[data-auth-login],[data-auth-register]');
+  page.innerHTML=(publicMessage?'<section class="notice notice-danger"><h1>'+publicMessage+'</h1></section>':'')+renderLoginScreen(reason,{allowBrowserRetry:canRetryLogin()});mask(false);
+  const authenticationButtons=page.querySelectorAll('[data-auth-login],[data-auth-register],[data-auth-browser-retry]');
   const startAuthentication=async event=>{
     if(working)return;working=true;
     const button=event.currentTarget;
     authenticationButtons.forEach(item=>{item.disabled=true;item.setAttribute('data-action-feedback','false');});
     button.textContent=button.hasAttribute('data-auth-register')?'กำลังยืนยัน LINE เพื่อสมัครสมาชิก…':'กำลังเปิดหน้าให้ยืนยันบัญชี LINE…';
-    try {await authProvider.login({disableAutoLogin:false});}catch(error){working=false;loginScreen(error.message);}
+    // Keep mobile SSO as the primary action. A separate, explicit retry can
+    // avoid a broken Android App Link without changing the normal login flow.
+    const disableAutoLogin=button.hasAttribute('data-auth-browser-retry');
+    const selectAccount=button.hasAttribute('data-auth-browser-retry')&&readLoginAttempt()?.selectAccount===true;
+    try {await startLoginHandoff({disableAutoLogin,selectAccount});}
+    catch(error){working=false;loginScreen(error.message);}
     finally {working=false;}
   };
   authenticationButtons.forEach(button=>{button.dataset.actionFeedback='false';button.addEventListener('click',startAuthentication);});
@@ -149,6 +191,7 @@ function needsAccountConfirmation(value) {
   return value?.provider==='supabase-line'&&(!value.lineAccount?.id||confirmedAccount!==value.lineAccount.id);
 }
 function accountConfirmation(value,message='') {
+  clearTimeout(loginRecoveryTimer);clearLoginRecovery();
   stopRouter();stopCalendarWatch();started=false;applicantMounted=false;
   clearTimeout(timer);clearTimeout(permissionsRefresh);clearHeader();nav.replaceChildren();
   const account=value?.lineAccount?.id;
@@ -187,7 +230,7 @@ function accountConfirmation(value,message='') {
     confirmedAccount=null;confirmingAccount=null;session=null;mask(true);
     try {
       await revokeSession('logout');
-      await authProvider.login({selectAccount:true});
+      await startLoginHandoff({selectAccount:true});
     } catch(error) {loginScreen(error.message||'เปลี่ยนบัญชีไม่สำเร็จ กรุณาลองใหม่');mask(false);}
     finally {working=false;}
   });
@@ -215,6 +258,7 @@ function chrome() {
 }
 async function logout() {
   if(working||isStatusModalOpen())return;working=true;takeReturn();stopRouter();started=false;session=null;clearHeader();nav.replaceChildren();mask(true);
+  clearTimeout(loginRecoveryTimer);clearLoginRecovery();
   modal=showStatusModal({message:'กำลังออกจากระบบ',tone:'working'});
   let message='ออกจากระบบสำเร็จ';
   try{await revokeSession('logout');}catch{message='ออกจากระบบในเครื่องแล้ว แต่ยังยืนยันการตัด Session ที่ Server ไม่สำเร็จ';}
@@ -276,6 +320,7 @@ listenAuthState(event=>{
     if(needsAccountConfirmation(session)){if(!working)accountConfirmation(session);return;}
     mask(false);
   } else {
+    if(event.reason==='logout'||event.state==='blocked')clearLoginRecovery();
     confirmedAccount=null;confirmingAccount=null;
     session=null;
     stopCalendarWatch();
@@ -319,7 +364,7 @@ async function mountVerifiedSession() {
     if(needsAccountConfirmation(session)){accountConfirmation(session);return;}
     if(session.applicant) {
       stopRouter();started=false;
-      applicantMounted=true;const {mountRegistration}=await import('../pages/registration/index.js?v=1.3.433');
+      applicantMounted=true;const {mountRegistration}=await import('../pages/registration/index.js?v=1.3.434');
       if(!session?.applicant||!applicantMounted)return;
       const registrationRoot=document.createElement('div');page.replaceChildren(registrationRoot);
       await mountRegistration(registrationRoot,{logout});

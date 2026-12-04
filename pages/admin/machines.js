@@ -1,9 +1,9 @@
-import { escapeHtml } from '../../js/utils.js?v=1.3.433';
-import { showStatusModal, isStatusModalOpen } from '../../components/status-modal.js?v=1.3.433';
-import { confirmAction } from '../../components/modal.js?v=1.3.433';
-import { createSupabaseMachineRepository } from '../../js/machine-admin-repository.js?v=1.3.433';
-import { APP_MODE, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from '../../js/config.js?v=1.3.433';
-import { getMachineAdminSession, loginToMachineAdmin, logoutFromMachineAdmin } from '../../js/machine-admin-auth.js?v=1.3.433';
+import { escapeHtml } from '../../js/utils.js?v=1.3.434';
+import { showStatusModal, isStatusModalOpen } from '../../components/status-modal.js?v=1.3.434';
+import { confirmAction } from '../../components/modal.js?v=1.3.434';
+import { createSupabaseMachineRepository } from '../../js/machine-admin-repository.js?v=1.3.434';
+import { APP_MODE, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from '../../js/config.js?v=1.3.434';
+import { getMachineAdminSession, loginToMachineAdmin, logoutFromMachineAdmin } from '../../js/machine-admin-auth.js?v=1.3.434';
 
 const GROUPS = Object.freeze(['สกรีน', 'ผลิต', 'ขนส่ง', 'ออฟฟิศ', 'ผู้บริหาร', 'Admin']);
 const DATE = new Intl.DateTimeFormat('th-TH', { timeZone: 'Asia/Bangkok', dateStyle: 'medium', timeStyle: 'short' });
