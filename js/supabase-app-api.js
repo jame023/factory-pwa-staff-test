@@ -1,14 +1,14 @@
-import { createLeaveService } from './leave-service.js?v=1.3.435';
-import { createOtService } from './ot-service.js?v=1.3.435';
-import { createDeliveryService } from './delivery-service.js?v=1.3.435';
-import { validateLeaveSubmission, storedLeaveItems } from './leave-rules.js?v=1.3.435';
-import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js?v=1.3.435';
+import { createLeaveService } from './leave-service.js?v=1.3.436';
+import { createOtService } from './ot-service.js?v=1.3.436';
+import { createDeliveryService } from './delivery-service.js?v=1.3.436';
+import { validateLeaveSubmission, storedLeaveItems } from './leave-rules.js?v=1.3.436';
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js?v=1.3.436';
 
-import { RECORD_SCHEMAS, validateRecord } from './record-schema.js?v=1.3.435';
-import { bangkokToday } from './utils.js?v=1.3.435';
-import { getSupabaseLineAccessToken } from './auth.js?v=1.3.435';
-import { normalizeExecutiveAttendanceRows, summarizeExecutiveAttendance, validateAttendanceRange } from './executive-attendance-rules.js?v=1.3.435';
-import { ADMIN_AUDIT_PAGE_SIZE, buildAuditDetailSelect, buildAuditListParams, auditAllowsReason, resolveAuditActor, safeAuditChanges, validateAuditFilters } from './admin-audit-contract.js?v=1.3.435';
+import { RECORD_SCHEMAS, validateRecord } from './record-schema.js?v=1.3.436';
+import { bangkokToday } from './utils.js?v=1.3.436';
+import { getSupabaseLineAccessToken } from './auth.js?v=1.3.436';
+import { normalizeExecutiveAttendanceRows, summarizeExecutiveAttendance, validateAttendanceRange } from './executive-attendance-rules.js?v=1.3.436';
+import { ADMIN_AUDIT_PAGE_SIZE, buildAuditDetailSelect, buildAuditListParams, auditAllowsReason, resolveAuditActor, safeAuditChanges, validateAuditFilters } from './admin-audit-contract.js?v=1.3.436';
 
 const CATEGORIES = new Set(['attendance','workSessions','leaveRequests','calendar','deliveries','production','screenEntries','otRequests']);
 const GENERIC_ADMIN_WRITE_BLOCKED = new Set(['workSessions','leaveRequests','deliveries','production','screenEntries','otRequests']);
@@ -625,13 +625,14 @@ let normalized;
     if (module==='package10' && action==='attendance.manager') return {pendingLeaves:(await rows('leaveRequests',{ 'payload->>status':'eq.pending'})).length,date:bangkokToday(),source:{kind:'real'}};
     if (module==='package10' && action==='profile.read') {
       const id=await userId();
-      const [employees,groups]=await Promise.all([
+      const [employees,groups,cards]=await Promise.all([
         call('/rest/v1/employees?select=id,employee_name,employee_code,main_group,active&id=eq.'+encodeURIComponent(id)),
-        call('/rest/v1/employee_groups?select=group_name,active&employee_id=eq.'+encodeURIComponent(id)+'&active=eq.true&order=group_name.asc')
+        call('/rest/v1/employee_groups?select=group_name,active&employee_id=eq.'+encodeURIComponent(id)+'&active=eq.true&order=group_name.asc'),
+        call('/rest/v1/employee_rfid_cards?select=card_uid,active&employee_id=eq.'+encodeURIComponent(id)+'&active=eq.true&order=card_uid.asc')
       ]);
       const employee=employees?.[0];
       if(!employee || employee.id!==id || employee.active!==true) throw fail('ไม่มีสิทธิ์ดูข้อมูลบัญชีนี้','PERMISSION_DENIED');
-      return {id:employee.id,name:employee.employee_name,code:employee.employee_code||null,mainGroup:canonical(employee.main_group),groups:[...new Set((groups||[]).filter(row=>row.active===true).map(row=>canonical(row.group_name)).filter(Boolean))],source:{kind:'real'}};
+      return {id:employee.id,name:employee.employee_name,code:employee.employee_code||null,rfidUids:[...new Set((cards||[]).filter(card=>card.active===true).map(card=>String(card.card_uid||'').trim()).filter(Boolean))],mainGroup:canonical(employee.main_group),groups:[...new Set((groups||[]).filter(row=>row.active===true).map(row=>canonical(row.group_name)).filter(Boolean))],source:{kind:'real'}};
     }
     if (module==='package10' && action==='profile.attendance.read') {
       const id=await userId();

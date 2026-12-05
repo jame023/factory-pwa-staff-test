@@ -1,8 +1,8 @@
-import { APP_MODE } from "../../js/config.js?v=1.3.435";
-import * as attendanceApi from "../../adapters/package10.js?v=1.3.435";
-import { statCard } from "../../components/app-card.js?v=1.3.435";
-import { attendanceCheckInLabel, bangkokToday, escapeHtml, thaiDate } from "../../js/utils.js?v=1.3.435";
-import { renderManagerAttendance } from "./manager.js?v=1.3.435";
+import { APP_MODE } from "../../js/config.js?v=1.3.436";
+import * as attendanceApi from "../../adapters/package10.js?v=1.3.436";
+import { statCard } from "../../components/app-card.js?v=1.3.436";
+import { attendanceCheckInLabel, bangkokToday, escapeHtml, thaiDate } from "../../js/utils.js?v=1.3.436";
+import { renderManagerAttendance } from "./manager.js?v=1.3.436";
 
 export const attendancePeriodForDay = day => Number(day) <= 15 ? "first" : "second";
 export function attendancePeriodRange(month, period) {
@@ -26,7 +26,7 @@ const periodTitle = (month, period, range) => {
 function renderProfile(profile) {
   return '<section class="card card-pad"><h2>บัญชีพนักงาน</h2><dl class="my-profile-fields">' +
     '<div><dt>ชื่อพนักงาน</dt><dd>' + safeText(profile.name) + '</dd></div>' +
-    '<div><dt>รหัสพนักงาน</dt><dd>' + safeText(profile.code) + '</dd></div>' +
+    '<div><dt>UID บัตร RFID</dt><dd>' + safeText(profile.rfidUids?.length ? profile.rfidUids.join(' · ') : 'ยังไม่ผูกบัตร') + '</dd></div>' +
     '<div><dt>กลุ่มงานหลัก</dt><dd>' + safeText(profile.mainGroup) + '</dd></div>' +
     '<div><dt>กลุ่มงานที่ได้รับสิทธิ์และยังใช้งาน</dt><dd>' + safeText(profile.groups.length ? profile.groups.join("、") : null) + '</dd></div>' +
     '</dl></section>';

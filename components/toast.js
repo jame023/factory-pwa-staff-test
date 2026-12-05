@@ -1,4 +1,4 @@
-import { hideActionPopup, showActionPopup } from "./action-popup.js?v=1.3.435";
+import { hideActionPopup, showActionPopup } from "./action-popup.js?v=1.3.436";
 
 export function showToast(message, tone = "info") {
   hideActionPopup();

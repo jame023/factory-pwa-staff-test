@@ -596,7 +596,7 @@ a:focus-visible, button:focus-visible, .leave-page .button:focus-visible {
 @media(max-width:1050px){
  .attendance-mobile-list{display:grid;gap:.7rem;margin:.75rem 0 0}
  .attendance-mobile-list--summary{grid-template-columns:1fr;align-items:start}
- .attendance-daily-section .attendance-table-wrap,.attendance-summary-section .attendance-table-wrap{display:none}
+ .attendance-daily-section .attendance-table-wrap,.attendance-summary-section .attendance-table-wrap,.attendance-latest .attendance-table-wrap{display:none}
  .attendance-person-card{padding:1rem;border:1px solid #d9e5ed;border-radius:16px;background:#fff;box-shadow:0 5px 16px rgba(0,0,0,.055)}
  .attendance-person-card__head{display:flex;justify-content:space-between;align-items:flex-start;gap:.75rem}
  .attendance-person-card__head h3{margin:0;color:var(--navy);font-size:1.02rem;line-height:1.4}

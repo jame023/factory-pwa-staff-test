@@ -1,5 +1,5 @@
-import { isStatusModalOpen } from '../components/status-modal.js?v=1.3.435';
-import { pageBusy } from './live-updates.js?v=1.3.435';
+import { isStatusModalOpen } from '../components/status-modal.js?v=1.3.436';
+import { pageBusy } from './live-updates.js?v=1.3.436';
 
 const changedControls = new Set();
 const pageChecks = new Set();
