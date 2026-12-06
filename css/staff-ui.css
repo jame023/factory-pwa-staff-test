@@ -331,11 +331,11 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
-/* Keep the current work section navigation available while scrolling. */
+/* Work section shortcuts stay at the top of the page and scroll with its content. */
 @media(max-width:700px){
- .sip-ui #page-root nav.form-actions:has([data-screen-jump], [data-production-jump], [data-delivery-jump]){position:sticky;top:var(--sip-header-height,72px);z-index:8;display:flex;flex-wrap:nowrap;overflow-x:auto;gap:8px;padding:10px 0;background:var(--sip-canvas);}
- .sip-ui #page-root nav.form-actions :is([data-screen-jump],[data-production-jump],[data-delivery-jump]){flex:none;white-space:nowrap;}
- .sip-ui #page-root :is([data-screen-section],[data-production-section],[data-delivery-section]){scroll-margin-top:calc(var(--sip-header-height,72px) + 90px);}
+ .sip-ui #page-root nav.form-actions:has([data-screen-jump], [data-production-jump], [data-delivery-jump]){position:static;display:flex;flex-wrap:wrap;overflow:visible;gap:8px;padding:10px 0;background:var(--sip-canvas);}
+ .sip-ui #page-root nav.form-actions :is([data-screen-jump],[data-production-jump],[data-delivery-jump]){flex:1 1 120px;min-width:0;white-space:normal;}
+ .sip-ui #page-root :is([data-screen-section],[data-production-section],[data-delivery-section]){scroll-margin-top:calc(var(--sip-header-height,72px) + 16px);}
 }
 
 /* Responsive SIP header: brand, account context and device controls. */

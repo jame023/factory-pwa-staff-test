@@ -1,6 +1,6 @@
-import { escapeHtml } from '../../js/utils.js?v=1.3.437';
-import { getLiveAdminContext, loginToMachineAdmin } from '../../js/live-admin-context.js?v=1.3.437';
-import { showStatusModal } from '../../components/status-modal.js?v=1.3.437';
+import { escapeHtml } from '../../js/utils.js?v=1.3.438';
+import { getLiveAdminContext, loginToMachineAdmin } from '../../js/live-admin-context.js?v=1.3.438';
+import { showStatusModal } from '../../components/status-modal.js?v=1.3.438';
 
 const GROUPS = Object.freeze(['ออฟฟิศ', 'สกรีน', 'ผลิต', 'ขนส่ง', 'ผู้บริหาร', 'Admin']);
 const text = value => typeof value === 'string' ? value.trim() : '';
@@ -32,7 +32,6 @@ export async function render(root, context) {
   }
   if (!live.session) { loginView(root); return; }
   const repository = live.repository;
-  const routeWorkspace = context?.workspace === 'executive' ? 'executive' : 'admin';
   const canReadRfid = live.session.user.role === 'admin';
   const employeeIdentifier = employee => canReadRfid
     ? 'UID บัตร: ' + ((employee.rfid_uids || []).join(' · ') || 'ยังไม่ผูกบัตร')
@@ -105,7 +104,7 @@ export async function render(root, context) {
     const accountAction = managingAccount ? employees.find(employee => employee.id === managingAccount.id) : null;
     const current = editor ? activeGroups(editor.id) : [];
     document.body.classList.toggle('is-permission-editor-open', Boolean(editor || accountAction));
-    root.innerHTML = '<div class="groups-page"><div class="page-heading"><div><p class="eyebrow">จัดการข้อมูล</p><h1>จัดการสิทธิ์กลุ่มงาน</h1><p>ข้อมูลพนักงานและสิทธิ์เข้าใช้งานแต่ละกลุ่มงาน</p></div><div class="form-actions"><a class="button" href="#/' + routeWorkspace + '/employees">จัดการพนักงาน</a></div></div>' +
+    root.innerHTML = '<div class="groups-page"><div class="page-heading"><div><p class="eyebrow">จัดการข้อมูล</p><h1>จัดการสิทธิ์กลุ่มงาน</h1><p>ข้อมูลพนักงานและสิทธิ์เข้าใช้งานแต่ละกลุ่มงาน</p></div></div>' +
       '<section class="card card-pad"><div class="field"><label for="permission-search">' + (canReadRfid ? 'ค้นหาชื่อ UID หรือกลุ่มงาน' : 'ค้นหาชื่อหรือกลุ่มงาน') + '</label><input id="permission-search" type="search" value="' + escapeHtml(query) + '" placeholder="ค้นหา"></div><div class="field"><label for="permission-status">สถานะพนักงาน</label><select id="permission-status"><option value="active"' + (status === 'active' ? ' selected' : '') + '>ใช้งาน</option><option value="inactive"' + (status === 'inactive' ? ' selected' : '') + '>เก็บถาวร / ไม่ใช้งาน</option><option value="all"' + (status === 'all' ? ' selected' : '') + '>ทั้งหมด</option></select></div><p class="help-text">พบ ' + visible.length + ' จาก ' + employees.length + ' รายการ · บันทึกประวัติการแก้ไขทุกครั้ง · Admin ลบแบบเก็บถาวรและกู้คืนได้ โดยเก็บประวัติงานไว้</p></section>' +
       '<section class="card card-pad groups-list-card"><div class="table-wrap"><table><thead><tr><th>พนักงาน</th><th>กลุ่มงานหลัก</th><th>สิทธิ์ที่ได้รับ</th><th>สถานะ</th><th>แก้ไขล่าสุด</th><th>การทำงาน</th></tr></thead><tbody>' +
       (visible.length ? visible.map(employee => {
