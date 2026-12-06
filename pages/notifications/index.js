@@ -1,13 +1,13 @@
-import { notificationStatus, notificationPeriod, notificationWorkCategory, notificationStatusTone, notificationMetricTone } from '../../js/notification-display.js?v=1.3.436';
-import { resolveNotificationRoute } from '../../js/notification-destination.js?v=1.3.436';
+import { notificationStatus, notificationPeriod, notificationWorkCategory, notificationStatusTone, notificationMetricTone } from '../../js/notification-display.js?v=1.3.437';
+import { resolveNotificationRoute } from '../../js/notification-destination.js?v=1.3.437';
 import {
   disableDeviceNotifications,
   enableDeviceNotifications,
   markNotificationRead,
   readDeviceNotificationState,
   readNotificationInbox
-} from '../../js/notification-client.js?v=1.3.436';
-import { escapeHtml as e } from '../../js/utils.js?v=1.3.436';
+} from '../../js/notification-client.js?v=1.3.437';
+import { escapeHtml as e } from '../../js/utils.js?v=1.3.437';
 
 const number = value => Number(value || 0).toLocaleString('th-TH');
 const duration = value => {

@@ -351,10 +351,17 @@ td.attendance-tone { font-weight: 700; font-variant-numeric: tabular-nums; }
 .approved-leave-facts { display:grid; gap:.8rem; margin:0; }
 .approved-leave-facts dt { color:var(--muted); font-size:.85rem; }
 .approved-leave-facts dd { margin:.2rem 0 0; font-weight:750; overflow-wrap:anywhere; }
-@media(max-width:520px) {
-  .calendar-scroll .calendar-cell { padding:4px; min-height:110px; gap:5px; }
+@media(max-width:700px) {
+  .calendar-scroll { width:100%; min-width:0; padding:3px; box-sizing:border-box; }
+  .calendar-scroll > .calendar-grid { width:100%; min-width:0; box-sizing:border-box; }
+  .calendar-scroll .calendar-cell { min-width:0; padding:3px 2px; min-height:98px; gap:4px; }
+  .calendar-scroll .calendar-date-button { width:100%; max-width:44px; min-width:0; padding:2px 0; }
+  .calendar-scroll .calendar-day-number { width:28px; height:28px; max-width:100%; font-size:.9rem; }
+  .calendar-scroll .calendar-day-type,.calendar-scroll .calendar-status-label { justify-content:center; font-size:clamp(.625rem,2.6vw,.75rem); line-height:1.4; }
+  .calendar-scroll .calendar-day-type > span:nth-child(2) { overflow-wrap:normal; white-space:normal; }
+  .calendar-scroll .calendar-leave-person > span { display:block; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .calendar-scroll .calendar-leave-person { padding:6px 4px; font-size:.74rem; }
-  .calendar-scroll .calendar-leave-person small { font-size:.68rem; }
+  .calendar-scroll .calendar-leave-person small { display:none; }
   .calendar-today-label { display:none; }
   .calendar-day-type,.calendar-status-label { padding:5px 3px; gap:3px; font-size:.72rem; }
   .calendar-day-type > svg,.calendar-day-type > .calendar-type-dot { display:none; }

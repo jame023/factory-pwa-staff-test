@@ -1,8 +1,8 @@
-import { APP_MODE } from "../../js/config.js?v=1.3.436";
-import * as attendanceApi from "../../adapters/package10.js?v=1.3.436";
-import { statCard } from "../../components/app-card.js?v=1.3.436";
-import { attendanceCheckInLabel, bangkokToday, escapeHtml, thaiDate } from "../../js/utils.js?v=1.3.436";
-import { renderManagerAttendance } from "./manager.js?v=1.3.436";
+import { APP_MODE } from "../../js/config.js?v=1.3.437";
+import * as attendanceApi from "../../adapters/package10.js?v=1.3.437";
+import { statCard } from "../../components/app-card.js?v=1.3.437";
+import { attendanceCheckInLabel, bangkokToday, escapeHtml, thaiDate } from "../../js/utils.js?v=1.3.437";
+import { renderManagerAttendance } from "./manager.js?v=1.3.437";
 
 export const attendancePeriodForDay = day => Number(day) <= 15 ? "first" : "second";
 export function attendancePeriodRange(month, period) {
@@ -23,7 +23,7 @@ const periodTitle = (month, period, range) => {
   const monthName = new Date(`${month}-01T00:00:00Z`).toLocaleDateString("th-TH", { month: "long", year: "numeric", timeZone: "UTC" });
   return `${period === "first" ? "วันที่ 1–15" : `วันที่ 16–${range.lastDay}`} ${monthName}`;
 };
-function renderProfile(profile) {
+export function renderProfile(profile) {
   return '<section class="card card-pad"><h2>บัญชีพนักงาน</h2><dl class="my-profile-fields">' +
     '<div><dt>ชื่อพนักงาน</dt><dd>' + safeText(profile.name) + '</dd></div>' +
     '<div><dt>UID บัตร RFID</dt><dd>' + safeText(profile.rfidUids?.length ? profile.rfidUids.join(' · ') : 'ยังไม่ผูกบัตร') + '</dd></div>' +
@@ -58,8 +58,8 @@ function renderHistory(data, profile) {
 }
 function isSessionError(error) { return ["SESSION_EXPIRED", "PERMISSION_DENIED"].includes(error?.code); }
 
-export async function render(root, { user, showToast = () => {}, signal, onDataChange }) {
-  if (["executive", "admin"].includes(user?.role)) return renderManagerAttendance(root, { signal, showToast, onDataChange });
+export async function render(root, { user, workspace, showToast = () => {}, signal, onDataChange }) {
+  if (workspace !== "employee" && ["executive", "admin"].includes(user?.role)) return renderManagerAttendance(root, { signal, showToast, onDataChange });
   const expectedEmployeeId = user?.employee_id || user?.id;
   let month = bangkokToday().slice(0, 7);
   let period = selectedPeriod();
@@ -67,7 +67,7 @@ export async function render(root, { user, showToast = () => {}, signal, onDataC
   let historyVersion = 0;
   let historyController;
   let profileController;
-  root.innerHTML = '<div class="page-heading"><div><p class="eyebrow">บัญชีและเวลา</p><h1>ข้อมูลของฉัน</h1><p>ข้อมูลส่วนตัวและประวัติตามช่วงครึ่งเดือน</p></div><button class="button button-small" data-refresh>รีเฟรช</button></div>' +
+  root.innerHTML = '<div class="page-heading"><div><p class="eyebrow">บัญชีและเวลา</p><h1>เวลาของฉัน</h1><p>ตรวจสอบเวลาเข้า–ออกและประวัติตามช่วงครึ่งเดือน</p></div><button class="button button-small" data-refresh>รีเฟรช</button></div>' +
     '<section class="card card-pad form-grid"><div class="field"><label for="attendance-month">เลือกเดือนและปี</label><input id="attendance-month" type="month" value="' + month + '"></div><div class="field"><label for="attendance-period">ช่วงวันที่</label><select id="attendance-period"><option value="first">วันที่ 1–15</option><option value="second">วันที่ 16–สิ้นเดือน</option></select></div></section>' +
     '<div data-profile-status role="status" aria-live="polite"></div><div data-profile-content></div>' +
     '<div data-history-status role="status" aria-live="polite"></div><div data-history-content></div>';
