@@ -1,4 +1,4 @@
-import { notificationRouteWithTarget } from './notification-destination.js?v=1.3.438';
+import { notificationRouteWithTarget } from './notification-destination.js?v=1.3.439';
 // Display/navigation policy only. Data access remains enforced by Supabase RLS/RPC.
 export const canonicalGroup = value => value === 'ออฟฟิต' ? 'ออฟฟิศ' : value;
 const entries = [
@@ -83,7 +83,8 @@ export function routeDecision(context,value) {
   if(!context.employee_id||!['employee','executive','admin'].includes(context.role))return {allowed:false,path,redirect:'/unauthorized',reason:'ข้อมูลสิทธิ์ไม่สอดคล้อง'};
   const groups=workspaceGroups(context),rule=entry?.rule;
   // Admin can enter every workspace; Executive has the routes explicitly assigned to that role.
-  const allowed=Boolean(entry&&(rule==='member'||rule===context.role||
+  const employeeEntryOnly = ['/employee/screen/data','/employee/production-data','/employee/production/work-session'].includes(path);
+  const allowed=Boolean(entry&&!(context.role==='executive'&&employeeEntryOnly)&&(rule==='member'||rule===context.role||
     (context.role==='admin')||
     (rule==='ot'&&context.role==='employee'&&groups.some(g=>['สกรีน','ผลิต','ขนส่ง'].includes(g)))||
     groups.includes(rule)));

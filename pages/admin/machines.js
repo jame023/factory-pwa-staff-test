@@ -1,9 +1,10 @@
-import { escapeHtml } from '../../js/utils.js?v=1.3.438';
-import { showStatusModal, isStatusModalOpen } from '../../components/status-modal.js?v=1.3.438';
-import { confirmAction } from '../../components/modal.js?v=1.3.438';
-import { createSupabaseMachineRepository } from '../../js/machine-admin-repository.js?v=1.3.438';
-import { APP_MODE, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from '../../js/config.js?v=1.3.438';
-import { getMachineAdminSession, loginToMachineAdmin, logoutFromMachineAdmin } from '../../js/machine-admin-auth.js?v=1.3.438';
+import { createReadStatus } from '../../components/read-status.js?v=1.3.439';
+import { escapeHtml } from '../../js/utils.js?v=1.3.439';
+import { showStatusModal, isStatusModalOpen } from '../../components/status-modal.js?v=1.3.439';
+import { confirmAction } from '../../components/modal.js?v=1.3.439';
+import { createSupabaseMachineRepository } from '../../js/machine-admin-repository.js?v=1.3.439';
+import { APP_MODE, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from '../../js/config.js?v=1.3.439';
+import { getMachineAdminSession, loginToMachineAdmin, logoutFromMachineAdmin } from '../../js/machine-admin-auth.js?v=1.3.439';
 
 const GROUPS = Object.freeze(['สกรีน', 'ผลิต', 'ขนส่ง', 'ออฟฟิศ', 'ผู้บริหาร', 'Admin']);
 const DATE = new Intl.DateTimeFormat('th-TH', { timeZone: 'Asia/Bangkok', dateStyle: 'medium', timeStyle: 'short' });
@@ -55,11 +56,13 @@ function formMarkup(machine = null) {
 }
 
 export async function render(root, context) {
+  if (context.signal?.aborted) return;
   let machineSession;
   let keepConnectionModal = false;
-  const connectionModal = showStatusModal({ title: 'กำลังเชื่อมต่อ', message: 'กำลังตรวจสอบสิทธิ์' });
-  try { machineSession = await getMachineAdminSession(); }
+  const connectionModal = createReadStatus(root, { title: 'กำลังเชื่อมต่อ', message: 'กำลังตรวจสอบสิทธิ์' }, context.signal);
+  try { machineSession = await getMachineAdminSession(); if (context.signal?.aborted) return; }
   catch (error) {
+    if (context.signal?.aborted) return;
     keepConnectionModal = true;
     connectionModal.update({ title: 'เชื่อมต่อไม่สำเร็จ', message: messageFor(error), detail: error.message, tone: 'error', close: () => connectionModal.close() });
     root.innerHTML = '<section class="notice notice-danger"><h1>ตรวจสอบ Session ไม่สำเร็จ</h1><p>' + esc(error.message) + '</p>' + (APP_MODE === 'supabase-line' ? '' : '<button class="button button-primary" data-machine-login>เข้าสู่ระบบ LINE อีกครั้ง</button>') + '</section>';
@@ -155,17 +158,20 @@ export async function render(root, context) {
   }
 
   const load = async (message = 'กำลังโหลดข้อมูล') => {
-    const modal = showStatusModal({ title: 'กำลังเชื่อมต่อ', message: 'กำลังโหลดข้อมูลเครื่องจักร' });
+    const modal = createReadStatus(root, { title: 'กำลังเชื่อมต่อ', message: 'กำลังโหลดข้อมูลเครื่องจักร' }, context.signal);
     let keepModalOpen = false;
     try {
-      rows = await repository.listMachines({});
+      const loadedRows = await repository.listMachines({});
+      if (context.signal?.aborted) return;
+      rows = loadedRows;
       paint();
     } catch (error) {
+      if (context.signal?.aborted) return;
       keepModalOpen = true;
-      root.innerHTML = '<section class="notice notice-danger"><h1>' + esc(messageFor(error)) + '</h1><p>' + esc(error.message) + '</p><button class="button button-primary" data-retry-machines>ลองใหม่</button></section>';
+      root.replaceChildren();
       modal.update({ title: 'โหลดข้อมูลไม่สำเร็จ', message: messageFor(error), detail: error.message, tone: 'error', retry: () => { modal.close(); return load(message); }, close: () => modal.close() });
       context.showToast?.(messageFor(error), 'error');
-    } finally { opening=false; if (!keepModalOpen) { modal.close(); root.querySelector('[data-machine-overlay] [role="dialog"]')?.focus({preventScroll:true}); } }
+    } finally { opening=false; if (!keepModalOpen) { modal.close(); if (!context.signal?.aborted) root.querySelector('[data-machine-overlay] [role="dialog"]')?.focus({preventScroll:true}); } }
   };
 
   function filteredRows() {
@@ -253,7 +259,7 @@ export async function render(root, context) {
     root.querySelectorAll('[data-machine-detail]').forEach(button => button.addEventListener('click', async () => {
       if(busy||opening)return; opening=true;
       returnTarget={attribute:'[data-machine-detail]',key:'machineDetail',id:button.dataset.machineDetail};
-      const modal = showStatusModal({ title: 'กำลังโหลดข้อมูล', message: 'กำลังโหลดรายละเอียดเครื่องจักร' });
+      const modal = createReadStatus(root, { title: 'กำลังโหลดข้อมูล', message: 'กำลังโหลดรายละเอียดเครื่องจักร' }, context.signal);
       let keepModalOpen = false;
       try {
         const row = await repository.getMachineById(button.dataset.machineDetail);
@@ -268,7 +274,7 @@ export async function render(root, context) {
     root.querySelectorAll('[data-machine-edit]').forEach(button => button.addEventListener('click', async () => {
       if(busy||opening)return; opening=true;
       returnTarget={attribute:'[data-machine-edit]',key:'machineEdit',id:button.dataset.machineEdit};
-      const modal = showStatusModal({ title: 'กำลังโหลดข้อมูล', message: 'กำลังโหลดข้อมูลเครื่องจักร' });
+      const modal = createReadStatus(root, { title: 'กำลังโหลดข้อมูล', message: 'กำลังโหลดข้อมูลเครื่องจักร' }, context.signal);
       let keepModalOpen = false;
       try { const row = await repository.getMachineById(button.dataset.machineEdit); if(context.signal?.aborted)return; if(!row)throw new Error('ไม่พบเครื่องจักร หรือไม่มีสิทธิ์เข้าถึง'); editor=row; details = null; paint(); }
       catch (error) { keepModalOpen = true; modal.update({ title: 'โหลดข้อมูลไม่สำเร็จ', message: messageFor(error), detail: error.message, tone: 'error', close: () => modal.close() }); context.showToast?.(messageFor(error), 'error'); }

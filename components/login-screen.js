@@ -1,5 +1,5 @@
-import { APP_MODE } from "../js/config.js?v=1.3.438";
-import { escapeHtml } from "../js/utils.js?v=1.3.438";
+import { APP_MODE } from "../js/config.js?v=1.3.439";
+import { escapeHtml } from "../js/utils.js?v=1.3.439";
 
 export function renderLoginScreen(message = "", {allowBrowserRetry=false} = {}) {
   const mock = APP_MODE === "mock";

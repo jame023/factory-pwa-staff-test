@@ -56,3 +56,15 @@ test('missing or forbidden report records never substitute another report',async
  }
  const client=exportsFrom('js/notification-client.js',{SUPABASE_URL:'https://example.invalid',getSupabaseLineAccessToken:()=>null,SUPABASE_PUBLISHABLE_KEY:'public-test-key',AbortSignal,fetch:()=>assert.fail('no request without session')});await assert.rejects(client.readNotificationReport(id),/SESSION_EXPIRED/);
 });
+
+test('executive menus omit employee data-entry routes that the page router cannot open',()=>{
+ const policy=exportsFrom('js/route-policy.js',destination);
+ const context={authenticated:true,active:true,employee_id:'self',groups:['สกรีน','ผลิต'],selected_group:'สกรีน',session_expires_at:new Date(Date.now()+3600000).toISOString()};
+ for(const route of ['/employee/screen/data','/employee/production-data','/employee/production/work-session']){
+  assert.equal(policy.routeDecision({...context,role:'executive'},route).allowed,false);
+  assert.equal(policy.routeDecision({...context,role:'employee'},route).allowed,true);
+  assert.equal(policy.routeDecision({...context,role:'admin'},route).allowed,true);
+ }
+ assert.equal(policy.routeDecision({...context,role:'executive'},'/executive/production').allowed,true);
+ assert.equal(policy.routeDecision({...context,role:'executive'},'/executive/production-record').allowed,true);
+});

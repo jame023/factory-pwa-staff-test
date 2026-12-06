@@ -1,9 +1,10 @@
-import { escapeHtml } from '../../js/utils.js?v=1.3.438';
-import { showStatusModal, isStatusModalOpen } from '../../components/status-modal.js?v=1.3.438';
-import { confirmAction } from '../../components/modal.js?v=1.3.438';
-import { createSupabaseItemNameRepository } from '../../js/item-name-admin-repository.js?v=1.3.438';
-import { APP_MODE, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from '../../js/config.js?v=1.3.438';
-import { getMachineAdminSession, loginToMachineAdmin, logoutFromMachineAdmin } from '../../js/machine-admin-auth.js?v=1.3.438';
+import { createReadStatus } from '../../components/read-status.js?v=1.3.439';
+import { escapeHtml } from '../../js/utils.js?v=1.3.439';
+import { showStatusModal, isStatusModalOpen } from '../../components/status-modal.js?v=1.3.439';
+import { confirmAction } from '../../components/modal.js?v=1.3.439';
+import { createSupabaseItemNameRepository } from '../../js/item-name-admin-repository.js?v=1.3.439';
+import { APP_MODE, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from '../../js/config.js?v=1.3.439';
+import { getMachineAdminSession, loginToMachineAdmin, logoutFromMachineAdmin } from '../../js/machine-admin-auth.js?v=1.3.439';
 
 const DATE = new Intl.DateTimeFormat('th-TH', { timeZone: 'Asia/Bangkok', dateStyle: 'medium', timeStyle: 'short' });
 const esc = escapeHtml;
@@ -39,7 +40,7 @@ export async function render(root, context) {
   if (context.signal?.aborted) return;
   let session;
   let keepConnectionModal = false;
-  const connectionModal = showStatusModal({ title: 'กำลังเชื่อมต่อ', message: 'กำลังตรวจสอบสิทธิ์' });
+  const connectionModal = createReadStatus(root, { title: 'กำลังเชื่อมต่อ', message: 'กำลังตรวจสอบสิทธิ์' }, context.signal);
   const closeConnectionOnAbort = () => connectionModal.close();
   context.signal?.addEventListener('abort', closeConnectionOnAbort, { once: true });
   try { session = await getMachineAdminSession(); }
@@ -147,7 +148,7 @@ export async function render(root, context) {
 
   async function load() {
     if (context.signal?.aborted) return;
-    const modal = showStatusModal({ title: 'กำลังเชื่อมต่อ', message: 'กำลังโหลดข้อมูลรายชื่อสินค้า' });
+    const modal = createReadStatus(root, { title: 'กำลังเชื่อมต่อ', message: 'กำลังโหลดข้อมูลรายชื่อสินค้า' }, context.signal);
     const closeOnAbort = () => modal.close();
     context.signal?.addEventListener('abort', closeOnAbort, { once: true });
     let keepModalOpen = false;

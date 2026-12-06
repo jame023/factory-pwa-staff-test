@@ -1,12 +1,12 @@
-import { renderLeaveMedia } from "../../js/leave-media.js?v=1.3.438";
-import * as api from "../../adapters/package09-legacy.js?v=1.3.438";
-import * as adminApi from "../../adapters/package11.js?v=1.3.438";
-import { enumerateLeaveDates, storedLeaveItems, isLeaveSubmissionOpen, LEAVE_WINDOW_MESSAGE } from "../../js/leave-rules-legacy.js?v=1.3.438";
-import { mountApprovedLeaveCalendar } from "./approved-calendar-legacy.js?v=1.3.438";
-import { escapeHtml as e, thaiDate, statusText, bangkokToday } from "../../js/utils.js?v=1.3.438";
-import { canManage } from "../../js/permissions.js?v=1.3.438";
-import { requireOnlineAction } from "../../js/offline.js?v=1.3.438";
-import { confirmAction } from "../../components/modal.js?v=1.3.438";
+import { renderLeaveMedia } from "../../js/leave-media.js?v=1.3.439";
+import * as api from "../../adapters/package09-legacy.js?v=1.3.439";
+import * as adminApi from "../../adapters/package11.js?v=1.3.439";
+import { enumerateLeaveDates, storedLeaveItems, isLeaveSubmissionOpen, LEAVE_WINDOW_MESSAGE } from "../../js/leave-rules-legacy.js?v=1.3.439";
+import { mountApprovedLeaveCalendar } from "./approved-calendar-legacy.js?v=1.3.439";
+import { escapeHtml as e, thaiDate, statusText, bangkokToday } from "../../js/utils.js?v=1.3.439";
+import { canManage } from "../../js/permissions.js?v=1.3.439";
+import { requireOnlineAction } from "../../js/offline.js?v=1.3.439";
+import { confirmAction } from "../../components/modal.js?v=1.3.439";
 
 const MAX_LEAVE_PHOTOS = 5;
 const MAX_LEAVE_FILE_BYTES = 1024 * 1024;

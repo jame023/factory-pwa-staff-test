@@ -1,6 +1,7 @@
-import { escapeHtml } from '../../js/utils.js?v=1.3.438';
-import { getLiveAdminContext, loginToMachineAdmin } from '../../js/live-admin-context.js?v=1.3.438';
-import { showStatusModal } from '../../components/status-modal.js?v=1.3.438';
+import { createReadStatus } from '../../components/read-status.js?v=1.3.439';
+import { escapeHtml } from '../../js/utils.js?v=1.3.439';
+import { getLiveAdminContext, loginToMachineAdmin } from '../../js/live-admin-context.js?v=1.3.439';
+import { showStatusModal } from '../../components/status-modal.js?v=1.3.439';
 
 const GROUPS = Object.freeze(['ออฟฟิศ', 'สกรีน', 'ผลิต', 'ขนส่ง', 'ผู้บริหาร', 'Admin']);
 const text = value => typeof value === 'string' ? value.trim() : '';
@@ -48,13 +49,16 @@ function accountActionMarkup(row) {
 export async function render(root, context) {
   document.body.classList.remove('is-employee-editor-open');
   root.innerHTML = '<section class="page-loading"><span class="loading-spinner"></span><span>กำลังเชื่อมต่อและโหลดข้อมูลพนักงาน…</span></section>';
+  if (context.signal?.aborted) return;
   let live;
   try { live = await getLiveAdminContext(); }
   catch (error) {
+    if (context.signal?.aborted) return;
     const modal = showStatusModal({ title: 'ไม่สามารถเชื่อมต่อได้', message: friendlyError(error), tone: 'error', close: () => modal.close(), retry: () => location.reload() });
     root.innerHTML = '<section class="notice notice-danger"><h1>โหลดข้อมูลพนักงานไม่สำเร็จ</h1><p>' + escapeHtml(friendlyError(error)) + '</p></section>';
     return;
   }
+  if (context.signal?.aborted) return;
   if (!live.session) { liveLogin(root); return; }
   const repository = live.repository;
   const canReadRfid = live.session.user.role === 'admin';
@@ -70,22 +74,25 @@ export async function render(root, context) {
   let busy = false;
 
   async function load({ initial = false } = {}) {
-    const modal = showStatusModal({ title: 'กำลังโหลดข้อมูล', message: initial ? 'กำลังเชื่อมต่อ Supabase' : 'กำลังโหลดข้อมูลพนักงาน' });
+    const modal = createReadStatus(root, { title: 'กำลังโหลดข้อมูล', message: initial ? 'กำลังโหลดข้อมูลพนักงาน' : 'กำลังโหลดข้อมูลพนักงาน' }, context.signal);
     try {
-      rows = await repository.listEmployees({ includeInactive: true });
+      const loadedRows = await repository.listEmployees({ includeInactive: true });
+      if (context.signal?.aborted) { modal.close(); return; }
+      rows = loadedRows;
       try {
         const memberships = await repository.listAllEmployeeGroups();
+        if (context.signal?.aborted) { modal.close(); return; }
         adminGroupEmployeeIds = new Set(memberships.filter(group => group.active === true && group.group_name === 'Admin').map(group => group.employee_id));
         adminGroupsLoaded = true;
       } catch (_) { adminGroupsLoaded = false; }
+      if (context.signal?.aborted) { modal.close(); return; }
       draw();
     }
     catch (error) {
       modal.update({ title: 'โหลดข้อมูลไม่สำเร็จ', message: friendlyError(error), tone: 'error', detail: error?.message, retry: () => load({ initial: false }), close: () => modal.close() });
       return;
     }
-    modal.update({ title: 'โหลดข้อมูลสำเร็จ', message: 'อ่านข้อมูลพนักงานจาก Supabase แล้ว', tone: 'success', close: () => modal.close() });
-    setTimeout(() => modal.close(), 700);
+    modal.close();
   }
 
   function visibleRows() {

@@ -1,4 +1,4 @@
-import { request } from "../js/api.js?v=1.3.438";
+import { request } from "../js/api.js?v=1.3.439";
 export const readCalendar = (month, group) => request("package08", "calendar.read", { month, ...(group === undefined ? {} : { group }) });
 export const saveCalendarDay = values => request("package08", "calendar.save", values);
 

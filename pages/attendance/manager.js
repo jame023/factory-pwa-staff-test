@@ -1,9 +1,8 @@
-import { subscribeStore } from "../../js/state.js?v=1.3.438";
-import { APP_MODE } from "../../js/config.js?v=1.3.438";
-import { readAttendanceDashboard } from "../../adapters/package03.js?v=1.3.438";
-import { showStatusModal } from "../../components/status-modal.js?v=1.3.438";
-import { attendanceCheckInLabel, bangkokToday, escapeHtml, thaiDate } from "../../js/utils.js?v=1.3.438";
-import { formatMinuteDuration, normalizeExecutiveAttendanceRows, summarizeExecutiveAttendance, validateAttendanceRange } from "../../js/executive-attendance-rules.js?v=1.3.438";
+import { subscribeStore } from "../../js/state.js?v=1.3.439";
+import { APP_MODE } from "../../js/config.js?v=1.3.439";
+import { readAttendanceDashboard } from "../../adapters/package03.js?v=1.3.439";
+import { attendanceCheckInLabel, bangkokToday, escapeHtml, thaiDate } from "../../js/utils.js?v=1.3.439";
+import { formatMinuteDuration, normalizeExecutiveAttendanceRows, summarizeExecutiveAttendance, validateAttendanceRange } from "../../js/executive-attendance-rules.js?v=1.3.439";
 
 const esc = value => escapeHtml(value == null ? "" : String(value));
 const groupsText = groups => Array.isArray(groups) && groups.length ? groups.join(", ") : "—";
@@ -128,11 +127,9 @@ export async function renderManagerAttendance(root, { signal, showToast, onDataC
   let dailyController = null;
   let summaryVersion = 0;
   let dailyVersion = 0;
-  let loadingModal = null;
-  const blockingLoads = new Map();
   const defaultRange = () => ({ start: bangkokToday().slice(0, 7) + "-01", end: bangkokToday() });
 
-  root.innerHTML = '<div class="page-heading"><div><p class="eyebrow">Supabase · ผู้บริหาร</p><h1>เวลาเข้าออก</h1><p>รายละเอียดการลงเวลาและสรุปตามข้อมูลที่บัญชีนี้มีสิทธิ์อ่าน</p></div></div>' +
+  root.innerHTML = '<div class="page-heading"><div><p class="eyebrow">ผู้บริหาร</p><h1>เวลาเข้าออก</h1><p>รายละเอียดการลงเวลาและสรุปตามข้อมูลที่บัญชีนี้มีสิทธิ์อ่าน</p></div></div>' +
     '<section class="attendance-section attendance-latest"><div class="section-title"><div><h2>รายละเอียดรายวัน</h2><p class="small-muted" data-today-date></p></div><button class="button button-small" type="button" data-retry-today>รีเฟรช</button></div><p class="small-muted">รายละเอียดวันนี้ตามเวลา Asia/Bangkok</p><div data-daily-status role="status" aria-live="polite"></div><div data-daily-results></div></section>' +
     '<section class="card card-pad attendance-section manager-filters"><div class="section-title"><div><h2>ค้นหาพนักงานและดูสรุปตามช่วงวันที่</h2><p class="small-muted">ตัวกรองมีผลเฉพาะตารางสรุปแต่ละคน</p></div></div><form novalidate data-manager-filters><div class="manager-filter-grid">' +
       '<div class="field"><label for="manager-search">ชื่อหรือรหัสพนักงาน</label><input id="manager-search" name="search" type="search" autocomplete="off" placeholder="พิมพ์ชื่อหรือรหัส"></div>' +
@@ -156,19 +153,6 @@ export async function renderManagerAttendance(root, { signal, showToast, onDataC
   form.elements.startDate.value = dateValues.start;
   form.elements.endDate.value = dateValues.end;
 
-  function startBlockingLoad(message) {
-    const key = Symbol(message);
-    blockingLoads.set(key, message);
-    const combined = [...blockingLoads.values()].join(" · ");
-    if (!loadingModal || !loadingModal.isOpen()) loadingModal = showStatusModal({ title: "กำลังโหลดข้อมูล", message: combined, tone: "working" });
-    else loadingModal.update({ title: "กำลังโหลดข้อมูล", message: combined, tone: "working" });
-    return () => {
-      blockingLoads.delete(key);
-      if (!blockingLoads.size) { loadingModal?.close(); loadingModal = null; }
-      else loadingModal?.update({ title: "กำลังโหลดข้อมูล", message: [...blockingLoads.values()].join(" · "), tone: "working" });
-    };
-  }
-
   async function loadDaily() {
     if (signal?.aborted) return;
     const version = ++dailyVersion;
@@ -179,7 +163,6 @@ export async function renderManagerAttendance(root, { signal, showToast, onDataC
     currentDate = browserDate;
     dailyDateLabel.textContent = "กำลังตรวจวันที่อ้างอิงตามเวลาไทย…";
     dailyStatus.textContent = "กำลังโหลดรายละเอียดรายวัน…";
-    const finish = startBlockingLoad("กำลังโหลดรายละเอียดรายวัน");
     try {
       const data = await readAttendanceDashboard({ todayOnly: true, startDate: browserDate, endDate: browserDate }, { signal: requestSignal });
       if (version !== dailyVersion || requestSignal.aborted || signal?.aborted) return;
@@ -188,13 +171,11 @@ export async function renderManagerAttendance(root, { signal, showToast, onDataC
       currentDate = shaped.currentDate;
       dailyDateLabel.textContent = "วันที่ " + thaiDate(currentDate);
       dailyResults.innerHTML = renderDaily(shaped, currentDate);
-      dailyStatus.textContent = shaped.source.kind === "real" ? "แหล่งข้อมูล: Supabase attendance" : "ข้อมูล Fixture สำหรับตรวจหน้าจอเท่านั้น";
+      dailyStatus.textContent = shaped.source.kind === "real" ? "" : "ข้อมูล Fixture สำหรับตรวจหน้าจอเท่านั้น";
     } catch (error) {
       if (version !== dailyVersion || requestSignal.aborted || signal?.aborted || error?.name === "AbortError") return;
       dailyResults.replaceChildren();
       setRetryState(dailyStatus, errorMessage(error), () => void loadDaily());
-    } finally {
-      finish();
     }
   }
 
@@ -229,7 +210,6 @@ export async function renderManagerAttendance(root, { signal, showToast, onDataC
     summaryStatus.textContent = "กำลังคำนวณสรุปตามช่วงวันที่…";
     summaryResults.replaceChildren();
     summaryButton.disabled = true;
-    const finish = startBlockingLoad("กำลังคำนวณสรุปตามช่วงวันที่");
     try {
       const data = await readAttendanceDashboard(query, { signal: requestSignal });
       if (version !== summaryVersion || requestSignal.aborted || signal?.aborted) return;
@@ -246,7 +226,6 @@ export async function renderManagerAttendance(root, { signal, showToast, onDataC
       setRetryState(summaryStatus, errorMessage(error), () => void loadSummary());
     } finally {
       if (version === summaryVersion) summaryButton.disabled = false;
-      finish();
     }
   }
 
@@ -277,8 +256,6 @@ export async function renderManagerAttendance(root, { signal, showToast, onDataC
     document.removeEventListener("visibilitychange", onVisibility);
     summaryController?.abort();
     dailyController?.abort();
-    loadingModal?.close();
-    loadingModal = null;
   };
   signal?.addEventListener("abort", cleanup, { once: true });
   if (APP_MODE === "mock" && !onDataChange) {
