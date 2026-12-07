@@ -1,13 +1,14 @@
-import { loadSession, deleteSession, withSessionLock } from './session-vault.js?v=1.3.439';
-import { getAuthClient } from './supabase-auth-client.js?v=1.3.439';
+import { clearAccountConfirmation } from './account-confirmation-state.js?v=1.3.440';
+import { loadSession, deleteSession, withSessionLock } from './session-vault.js?v=1.3.440';
+import { getAuthClient } from './supabase-auth-client.js?v=1.3.440';
 import { APP_MODE, MOCK_USERS, ROLE_LABELS, MOCK_SESSION_ROLE, MOCK_SESSION_GROUP, LINE_LIFF_ID, API_BASE_URL,
-  SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_LINE_PROVIDER } from "./config.js?v=1.3.439";
-import { startPkceOAuth, completePkceOAuth } from "./pkce-oauth.js?v=1.3.439";
+  SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_LINE_PROVIDER } from "./config.js?v=1.3.440";
+import { startPkceOAuth, completePkceOAuth } from "./pkce-oauth.js?v=1.3.440";
 
-import { requestReadOnly } from "./read-only-api.js?v=1.3.439";
-import { normalizeRole, normalizeGroup } from "./permissions.js?v=1.3.439";
-import { ACTIVE_DIRECTORY_NAMES, DIRECTORY_SNAPSHOT_DATE } from './directory-snapshot.js?v=1.3.439';
-import { getStore } from './state.js?v=1.3.439';
+import { requestReadOnly } from "./read-only-api.js?v=1.3.440";
+import { normalizeRole, normalizeGroup } from "./permissions.js?v=1.3.440";
+import { ACTIVE_DIRECTORY_NAMES, DIRECTORY_SNAPSHOT_DATE } from './directory-snapshot.js?v=1.3.440';
+import { getStore } from './state.js?v=1.3.440';
 
 const MOCK_LOGIN_KEY = "factory-pwa-demo-login-v1";
 const LINE_SIGNED_OUT_KEY = "factory-pwa-line-signed-out-v1";
@@ -211,6 +212,7 @@ async function clearStoredSession() {
   await deleteSession();
 }
 export async function clearSupabaseSession() {
+  clearAccountConfirmation();
   // Close token access immediately, then serialize remote and local cleanup with
   // callback/session adoption so a late OAuth response cannot undo logout.
   localStorage.setItem('factory-pwa-session-signed-out','1');

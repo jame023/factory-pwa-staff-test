@@ -1,6 +1,6 @@
-import { getMachineAdminSession } from './machine-admin-auth.js?v=1.3.439';
-import { createSupabaseItemNameRepository } from './item-name-admin-repository.js?v=1.3.439';
-import { APP_MODE, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js?v=1.3.439';
+import { getMachineAdminSession } from './machine-admin-auth.js?v=1.3.440';
+import { createSupabaseItemNameRepository } from './item-name-admin-repository.js?v=1.3.440';
+import { APP_MODE, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js?v=1.3.440';
 
 async function repository() {
   let session;

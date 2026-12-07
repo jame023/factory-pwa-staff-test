@@ -9,7 +9,7 @@ import { TextEncoder } from 'node:util';
 const root = process.env.SIP_SOURCE_ROOT || path.resolve(import.meta.dirname, '..');
 const plain = source => source.replace(/^import[\s\S]*?from\s+['"][^'"]+['"];\r?\n/gm, '')
   .replace(/\bexport\s+(?=(?:async\s+)?(?:class|function|const|let))/g, '');
-function source(file) { return plain(fs.readFileSync(path.join(root, file), 'utf8')); }
+function source(file) { return (file==='js/auth.js' ? plain(fs.readFileSync(path.join(root,'js/account-confirmation-state.js'),'utf8'))+'\n' : '')+plain(fs.readFileSync(path.join(root, file), 'utf8')); }
 
 function pkceHarness() {
   const events = [], storage = new Map();
@@ -61,7 +61,7 @@ test('provider allows LINE mobile login without changing the callback', async ()
 
 test('logout wins over an OAuth callback that is still completing', async () => {
   const callback={};callback.promise=new Promise(resolve=>{callback.resolve=resolve;});
-  const local=new Map(),sessionStorage=new Map();
+  const local=new Map([['factory-pwa-account-confirmed-v1:/factory-pwa/','old-confirmation']]),sessionStorage=new Map();
   let lockTail=Promise.resolve(),setSessionCalls=0,signOutCalls=0;
   const withSessionLock=action=>{
     const previous=lockTail;let release;
@@ -87,6 +87,7 @@ test('logout wins over an OAuth callback that is still completing', async () => 
   await new Promise(setImmediate);
   assert.equal(local.get('factory-pwa-session-signed-out'),'1');
   assert.equal(signOutCalls,0,'logout waits for callback adoption to release the shared lock');
+  assert.equal(local.has('factory-pwa-account-confirmed-v1:/factory-pwa/'),false);
   callback.resolve({accessToken:'late-access-token',refreshToken:'late-refresh-token'});
   assert.equal(await checking,null);
   await logout;

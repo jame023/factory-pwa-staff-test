@@ -1,19 +1,20 @@
-import { notificationRouteWithTarget } from './notification-destination.js?v=1.3.439';
-import { normalizeRoute, safeReturnRoute } from './route-policy.js?v=1.3.439';
-import { requireAccess, getAuthContext as accessContext, resolveDefaultRoute } from './access-context.js?v=1.3.439';
-import { authProvider } from './auth.js?v=1.3.439';
-import { verifySession,refreshSession,revokeSession,listenAuthState,getAuthContext } from './session-manager.js?v=1.3.439';
-import { startRouter,stopRouter,refreshRoute,invalidateRoute,canNavigateBack,navigateBack } from './router.js?v=1.3.439';
-import { renderAppHeader } from '../components/app-header.js?v=1.3.439';
-import { renderBottomNav } from '../components/bottom-nav.js?v=1.3.439';
-import { renderLoginScreen } from '../components/login-screen.js?v=1.3.439';
-import { renderAccountConfirmation } from '../components/account-confirmation.js?v=1.3.439';
-import { showStatusModal,isStatusModalOpen } from '../components/status-modal.js?v=1.3.439';
-import { showToast } from '../components/toast.js?v=1.3.439';
-import { hideActionPopup } from '../components/action-popup.js?v=1.3.439';
-import { escapeHtml } from './utils.js?v=1.3.439';
-import { startCalendarNotifications } from './notifications.js?v=1.3.439';
-import { disableDeviceNotifications, enableDeviceNotifications, readDeviceNotificationState } from './notification-client.js?v=1.3.439';
+import { accountConfirmationIdentity, hasAccountConfirmation, rememberAccountConfirmation, clearAccountConfirmation } from './account-confirmation-state.js?v=1.3.440';
+import { notificationRouteWithTarget } from './notification-destination.js?v=1.3.440';
+import { normalizeRoute, safeReturnRoute } from './route-policy.js?v=1.3.440';
+import { requireAccess, getAuthContext as accessContext, resolveDefaultRoute } from './access-context.js?v=1.3.440';
+import { authProvider } from './auth.js?v=1.3.440';
+import { verifySession,refreshSession,revokeSession,listenAuthState,getAuthContext } from './session-manager.js?v=1.3.440';
+import { startRouter,stopRouter,refreshRoute,invalidateRoute,canNavigateBack,navigateBack } from './router.js?v=1.3.440';
+import { renderAppHeader } from '../components/app-header.js?v=1.3.440';
+import { renderBottomNav } from '../components/bottom-nav.js?v=1.3.440';
+import { renderLoginScreen } from '../components/login-screen.js?v=1.3.440';
+import { renderAccountConfirmation } from '../components/account-confirmation.js?v=1.3.440';
+import { showStatusModal,isStatusModalOpen } from '../components/status-modal.js?v=1.3.440';
+import { showToast } from '../components/toast.js?v=1.3.440';
+import { hideActionPopup } from '../components/action-popup.js?v=1.3.440';
+import { escapeHtml } from './utils.js?v=1.3.440';
+import { startCalendarNotifications } from './notifications.js?v=1.3.440';
+import { disableDeviceNotifications, enableDeviceNotifications, readDeviceNotificationState } from './notification-client.js?v=1.3.440';
 
 const page=document.getElementById('page-root'),header=document.getElementById('header-root'),nav=document.getElementById('nav-root'),loading=document.getElementById('page-loading');
 let modal,session,stopNotifications,timer,working=false,started=false,applicantMounted=false;
@@ -54,8 +55,8 @@ async function startLoginHandoff({disableAutoLogin=false,selectAccount=false}={}
     if(!session&&!document.hidden)loginScreen('ยังยืนยันบัญชี LINE ไม่สำเร็จ ลองอีกครั้ง หรือเลือกยืนยันผ่านเบราว์เซอร์');
   },15000);
 }
-// Confirmation is local to this open app, never a replacement for server Auth.
-// Reloading or opening the app again asks the user to confirm the current account.
+// Remember confirmation for the same verified Auth session across app restarts.
+// Every boot and route guard still verifies Auth and server permissions.
 let confirmedAccount=null,confirmingAccount=null;
 let headerUserIdentity=null;
 let headerNotificationButton=null,headerNotificationState=null,headerNotificationBusy=false,headerNotificationRead=0;
@@ -163,6 +164,7 @@ function refreshAfterPermissionChange(){
 }
 function loginScreen(reason='') {
   clearTimeout(loginRecoveryTimer);
+  clearAccountConfirmation();
   confirmedAccount=null;confirmingAccount=null;
   reason=({logout:'ออกจากระบบแล้ว กรุณายืนยัน LINE ใหม่',session_expired:'Session หมดอายุ ต้องยืนยัน LINE ใหม่',inactive:'บัญชีถูกระงับ กรุณาติดต่อ Admin',not_found:'ไม่พบบัญชีพนักงาน กรุณายืนยัน LINE ใหม่',invalid_identity:'ข้อมูลตัวตนไม่ตรงกัน ต้องยืนยัน LINE ใหม่',permissions_changed:'สิทธิ์ถูกเปลี่ยน กรุณายืนยัน LINE ใหม่',data_conflict:'ข้อมูลสิทธิ์ไม่สอดคล้อง กรุณาติดต่อ Admin'})[reason]||reason;
   stopRouter();stopCalendarWatch();session=null;started=false;applicantMounted=false;
@@ -187,8 +189,14 @@ function loginScreen(reason='') {
   };
   authenticationButtons.forEach(button=>{button.dataset.actionFeedback='false';button.addEventListener('click',startAuthentication);});
 }
+function confirmationIdentity(value) {
+  return accountConfirmationIdentity(value)||value?.lineAccount?.id;
+}
 function needsAccountConfirmation(value) {
-  return value?.provider==='supabase-line'&&(!value.lineAccount?.id||confirmedAccount!==value.lineAccount.id);
+  if (value?.provider!=='supabase-line') return false;
+  if (!value.lineAccount?.id) return true;
+  if (hasAccountConfirmation(value)) { confirmedAccount=confirmationIdentity(value); return false; }
+  return confirmedAccount!==confirmationIdentity(value);
 }
 function accountConfirmation(value,message='') {
   clearTimeout(loginRecoveryTimer);clearLoginRecovery();
@@ -210,9 +218,9 @@ function accountConfirmation(value,message='') {
     try {
       const latest=await verifySession();
       verified=latest;
-      if(latest?.lineAccount?.id===account&&isCurrent()){confirmedAccount=account;confirmingAccount=null;}
+      if(latest?.lineAccount?.id===account&&isCurrent()){confirmedAccount=confirmationIdentity(latest);rememberAccountConfirmation(latest);confirmingAccount=null;}
     } catch {} finally {working=false;}
-    if(confirmedAccount===account&&session===verified&&session.authenticated&&getAuthContext()===verified) {
+    if(confirmedAccount===confirmationIdentity(verified)&&session===verified&&session.authenticated&&getAuthContext()===verified) {
       // The confirm click just performed a full verification. Mount that exact
       // result; route guards still obtain fresh server permissions as usual.
       if(session.authenticated){
@@ -227,6 +235,7 @@ function accountConfirmation(value,message='') {
   switchAccount.addEventListener('click',async()=>{
     if(working||!isCurrent())return;
     working=true;disable();switchAccount.textContent='กำลังเปิด LINE เพื่อเปลี่ยนบัญชี…';
+    clearAccountConfirmation();
     confirmedAccount=null;confirmingAccount=null;session=null;mask(true);
     try {
       await revokeSession('logout');
@@ -321,6 +330,7 @@ listenAuthState(event=>{
     mask(false);
   } else {
     if(event.reason==='logout'||event.state==='blocked')clearLoginRecovery();
+    if(event.state!=='error')clearAccountConfirmation();
     confirmedAccount=null;confirmingAccount=null;
     session=null;
     stopCalendarWatch();
@@ -364,7 +374,7 @@ async function mountVerifiedSession() {
     if(needsAccountConfirmation(session)){accountConfirmation(session);return;}
     if(session.applicant) {
       stopRouter();started=false;
-      applicantMounted=true;const {mountRegistration}=await import('../pages/registration/index.js?v=1.3.439');
+      applicantMounted=true;const {mountRegistration}=await import('../pages/registration/index.js?v=1.3.440');
       if(!session?.applicant||!applicantMounted)return;
       const registrationRoot=document.createElement('div');page.replaceChildren(registrationRoot);
       await mountRegistration(registrationRoot,{logout});

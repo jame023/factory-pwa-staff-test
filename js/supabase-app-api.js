@@ -1,14 +1,14 @@
-import { createLeaveService } from './leave-service.js?v=1.3.439';
-import { createOtService } from './ot-service.js?v=1.3.439';
-import { createDeliveryService } from './delivery-service.js?v=1.3.439';
-import { validateLeaveSubmission, storedLeaveItems } from './leave-rules.js?v=1.3.439';
-import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js?v=1.3.439';
+import { createLeaveService } from './leave-service.js?v=1.3.440';
+import { createOtService } from './ot-service.js?v=1.3.440';
+import { createDeliveryService } from './delivery-service.js?v=1.3.440';
+import { validateLeaveSubmission, storedLeaveItems } from './leave-rules.js?v=1.3.440';
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js?v=1.3.440';
 
-import { RECORD_SCHEMAS, validateRecord } from './record-schema.js?v=1.3.439';
-import { bangkokToday } from './utils.js?v=1.3.439';
-import { getSupabaseLineAccessToken } from './auth.js?v=1.3.439';
-import { normalizeExecutiveAttendanceRows, summarizeExecutiveAttendance, validateAttendanceRange } from './executive-attendance-rules.js?v=1.3.439';
-import { ADMIN_AUDIT_PAGE_SIZE, buildAuditDetailSelect, buildAuditListParams, auditAllowsReason, resolveAuditActor, safeAuditChanges, validateAuditFilters } from './admin-audit-contract.js?v=1.3.439';
+import { RECORD_SCHEMAS, validateRecord } from './record-schema.js?v=1.3.440';
+import { bangkokToday } from './utils.js?v=1.3.440';
+import { getSupabaseLineAccessToken } from './auth.js?v=1.3.440';
+import { normalizeExecutiveAttendanceRows, summarizeExecutiveAttendance, validateAttendanceRange } from './executive-attendance-rules.js?v=1.3.440';
+import { ADMIN_AUDIT_PAGE_SIZE, buildAuditDetailSelect, buildAuditListParams, auditAllowsReason, resolveAuditActor, safeAuditChanges, validateAuditFilters } from './admin-audit-contract.js?v=1.3.440';
 
 const CATEGORIES = new Set(['attendance','workSessions','leaveRequests','calendar','deliveries','production','screenEntries','otRequests']);
 const GENERIC_ADMIN_WRITE_BLOCKED = new Set(['workSessions','leaveRequests','deliveries','production','screenEntries','otRequests']);

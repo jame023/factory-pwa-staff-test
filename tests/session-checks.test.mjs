@@ -369,7 +369,7 @@ test('page changes preserve the enabled device notification switch without reloa
   assert.equal(h.header.button.getAttribute('aria-checked'),'true');
 });
 
-const lineContext=(h,id='account-1',extra={})=>h.fixture({provider:'supabase-line',
+const lineContext=(h,id='account-1',extra={})=>h.fixture({provider:'supabase-line',session_id:'auth-session-1',
   lineAccount:{id,name:'ชื่อจาก LINE',picture:''},...extra});
 test('SIP shows account confirmation before routes and notification subscriptions, including focus and deep links',async()=>{
   const h=await harness({app:true});h.setResult(()=>lineContext(h));
@@ -445,9 +445,43 @@ test('applicants confirm their LINE account before the registration screen is mo
   assert.equal(h.registrations,1);assert.equal(h.notificationStarts,0);assert.equal(h.manager.getAuthContext(),null);
 });
 
-test('a fresh app document asks for account confirmation even when a session already exists',async()=>{
-  for(let i=0;i<2;i++){
-    const h=await harness({app:true});h.setResult(()=>lineContext(h));h.entry.startSessionApp();await flush();
-    assert.match(h.roots.get('page-root').innerHTML,/account-confirmation/);assert.equal(h.notificationStarts,0);
+test('reopening the app with the same verified session preserves confirmation and the notification target',async()=>{
+  const storageRecords=new Map(),first=await harness({app:true,storageRecords});first.setResult(()=>lineContext(first));
+  first.entry.startSessionApp();await flush();first.accountButtons.get('[data-account-confirm]').click();await flush();
+  const reopened=await harness({app:true,storageRecords});reopened.setResult(()=>lineContext(reopened));
+  reopened.location.hash='#/employee/leave';reopened.entry.startSessionApp();await flush();
+  assert.ok(reopened.roots.get('page-root').innerHTML.startsWith('route:'));
+  assert.equal(reopened.location.hash,'#/employee/leave');assert.equal(reopened.notificationStarts,1);
+  assert.ok(reopened.calls.length>0,'boot still verifies the session with the provider');
+});
+
+async function confirmedStorage(){
+  const storageRecords=new Map(),h=await harness({app:true,storageRecords});h.setResult(()=>lineContext(h));
+  h.entry.startSessionApp();await flush();h.accountButtons.get('[data-account-confirm]').click();await flush();
+  return {storageRecords,h};
+}
+for(const [label,extra,id] of [['new Auth session',{session_id:'auth-session-2'}],['different employee mapping',{employee_id:'employee-2'}],['different LINE account',{},'account-2']])test(label+' requires fresh account confirmation',async()=>{
+  const {storageRecords}=await confirmedStorage(),h=await harness({app:true,storageRecords});h.setResult(()=>lineContext(h,id||'account-1',extra));
+  h.entry.startSessionApp();await flush();assert.match(h.roots.get('page-root').innerHTML,/account-confirmation/);assert.equal(h.notificationStarts,0);
+});
+test('logout clears remembered confirmation before the same account signs in again',async()=>{
+  const {storageRecords,h}=await confirmedStorage();await h.manager.revokeSession('logout');
+  const next=await harness({app:true,storageRecords});next.setResult(()=>lineContext(next));next.entry.startSessionApp();await flush();
+  assert.match(next.roots.get('page-root').innerHTML,/account-confirmation/);assert.equal(next.notificationStarts,0);
+});
+test('remembered confirmation never lets a revoked or expired server session open routes',async()=>{
+  for(const result of ['inactive','missing']){
+    const {storageRecords}=await confirmedStorage(),h=await harness({app:true,storageRecords});
+    h.setResult(()=>result==='inactive'?lineContext(h,'account-1',{active:false}):null);
+    h.entry.startSessionApp();await flush();assert.equal(h.notificationStarts,0);assert.equal(h.headerRenders,0);
+    assert.ok(!h.roots.get('page-root').innerHTML.startsWith('route:'));
   }
+});
+
+test('temporary network failure preserves confirmation but blocks routes until server verification recovers',async()=>{
+  const {storageRecords}=await confirmedStorage(),h=await harness({app:true,storageRecords});
+  h.setResult(()=>{throw Object.assign(new Error('network unavailable'),{code:'NETWORK_ERROR'});});
+  h.entry.startSessionApp();await flush();assert.equal(h.notificationStarts,0);assert.equal(h.headerRenders,0);
+  h.setResult(()=>lineContext(h));h.emit('focus');await flush();
+  assert.ok(h.roots.get('page-root').innerHTML.startsWith('route:'));assert.equal(h.notificationStarts,1);
 });

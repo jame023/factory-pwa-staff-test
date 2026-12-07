@@ -1,11 +1,11 @@
-import { APP_MODE } from "../../js/config.js?v=1.3.439";
-import * as deliveryApi from "../../adapters/package04.js?v=1.3.439";
-import { escapeHtml, thaiDateTime } from "../../js/utils.js?v=1.3.439";
-import { requireOnlineAction } from "../../js/offline.js?v=1.3.439";
-import { canEnterData } from "../../js/permissions.js?v=1.3.439";
-import { showStatusModal } from "../../components/status-modal.js?v=1.3.439";
-import { openDetailDialog } from "../../components/detail-dialog.js?v=1.3.439";
-import { deriveDeliveryRequestId, normalizeDeliveryBillNumber, normalizeDeliveryEventAt } from "../../js/delivery-service.js?v=1.3.439";
+import { APP_MODE } from "../../js/config.js?v=1.3.440";
+import * as deliveryApi from "../../adapters/package04.js?v=1.3.440";
+import { escapeHtml, thaiDateTime } from "../../js/utils.js?v=1.3.440";
+import { requireOnlineAction } from "../../js/offline.js?v=1.3.440";
+import { canEnterData } from "../../js/permissions.js?v=1.3.440";
+import { showStatusModal } from "../../components/status-modal.js?v=1.3.440";
+import { openDetailDialog } from "../../components/detail-dialog.js?v=1.3.440";
+import { deriveDeliveryRequestId, normalizeDeliveryBillNumber, normalizeDeliveryEventAt } from "../../js/delivery-service.js?v=1.3.440";
 
 const PAGE_SIZE = 25;
 const MAX_DELIVERY_PHOTOS = 10;
