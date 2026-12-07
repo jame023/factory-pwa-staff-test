@@ -79,9 +79,11 @@ BEGIN
   body:=coalesce(oldrow.payload,'{}')||jsonb_build_object('employee',employee.employee_name,'date',p_date,
     'checkIn',clock_in,'checkOut',clock_out,'lateMinutes',late,'earlyLeaveMinutes',early,'overtimeMinutes',greatest(ot,0),
     'recordedLateMinutes',CASE WHEN in_seconds>=43200 THEN 0 ELSE late END,
-    'workdayStatus','present','workPeriod',CASE WHEN in_seconds>=43200 OR (out_seconds>=0 AND out_seconds<57600) THEN 'ครึ่งวัน'
+    'workdayStatus',CASE WHEN p_id IS NOT NULL THEN coalesce(oldrow.payload->>'workdayStatus','present') ELSE 'present' END,
+    'workPeriod',CASE WHEN in_seconds>=43200 OR (out_seconds>=0 AND out_seconds<57600) THEN 'ครึ่งวัน'
       WHEN out_seconds>=57600 THEN 'เต็มวัน' ELSE '' END,
-    'absent',false,'status',CASE WHEN out_seconds>=0 THEN 'เลิกงาน' ELSE 'เข้างาน' END,
+    'absent',CASE WHEN p_id IS NOT NULL THEN coalesce(oldrow.payload->'absent','false'::jsonb) ELSE 'false'::jsonb END,
+    'status',CASE WHEN out_seconds>=0 THEN 'เลิกงาน' ELSE 'เข้างาน' END,
     'adminRequestFingerprint',fingerprint);
   IF p_id IS NULL THEN
     INSERT INTO public.factory_records(category,owner_id,group_name,payload,request_id,reason,created_by,updated_by)

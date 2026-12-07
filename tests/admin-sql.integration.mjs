@@ -41,6 +41,21 @@ async function attendanceSetup(){
 async function attendanceSave(db,{id=null,owner=OWNER,date='2026-12-01',checkIn='08:15',checkOut='17:00',expected=null,request='88888888-8888-4888-8888-888888888888',reason='Correct missing scan'}={}){
  return (await db.query('select public.factory_admin_attendance_save($1,$2,$3,$4,$5,$6,$7,$8) as result',[id,owner,date,checkIn,checkOut,expected,request,reason])).rows[0].result;
 }
+
+test('time corrections preserve existing absence leave and holiday classifications',async()=>{
+ const db=await attendanceSetup();try{
+  for(const [index,classification] of ['absent','leave','holiday'].entries()){
+   const id=randomUUID(),date='2026-11-'+String(index+1).padStart(2,'0');
+   const payload={employee:'Worker',date,checkIn:'08:30',checkOut:'17:00',workdayStatus:classification,absent:classification==='absent',leaveStatus:'Existing classification'};
+   await db.query("insert into public.factory_records(id,category,owner_id,group_name,payload,created_by,updated_at) values ($1,'attendance',$2,'ผลิต',$3,$2,$4)",[id,OWNER,JSON.stringify(payload),STAMP]);
+   await attendanceSave(db,{id,date,checkIn:'08:00',checkOut:'18:00',expected:STAMP,request:randomUUID()});
+   const saved=(await db.query('select payload,created_by,updated_by from public.factory_records where id=$1',[id])).rows[0];
+   assert.equal(saved.payload.workdayStatus,classification);assert.equal(saved.payload.absent,payload.absent);
+   assert.equal(saved.payload.leaveStatus,payload.leaveStatus);assert.equal(saved.payload.checkIn,'08:00');assert.equal(saved.payload.overtimeMinutes,60);
+   assert.equal(saved.created_by,OWNER);assert.equal(saved.updated_by,ACTOR);
+  }
+ }finally{await db.close();}
+});
 test('attendance RPC records chosen employee separately from acting Admin and retries only once',async()=>{
  const db=await attendanceSetup();try{
   const result=await attendanceSave(db);assert.equal(result.owner_id,OWNER);assert.equal(result.audit_verified,true);
