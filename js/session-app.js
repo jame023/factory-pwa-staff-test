@@ -43,11 +43,11 @@ function readLoginAttempt() {
   return null;
 }
 function canRetryLogin(){return Boolean(readLoginAttempt());}
-async function startLoginHandoff({disableAutoLogin=false,selectAccount=false}={}) {
+async function startLoginHandoff({disableAutoLogin=false,selectAccount=false,authWindow=null}={}) {
   // Store intent before leaving SIP so a fresh document can resume the same
   // account-selection flow without retaining any credentials.
   rememberLoginAttempt({selectAccount});
-  const handoff=await authProvider.login({disableAutoLogin,...(selectAccount?{selectAccount:true}:{})});
+  const handoff=await authProvider.login({disableAutoLogin,...(selectAccount?{selectAccount:true}:{}),...(authWindow?{authWindow}:{})});
   // The OAuth window returns to this app and closes after saving a verified session.
   if(handoff?.popup)return;
   // Android can reject the app handoff without navigating away or invoking
@@ -237,12 +237,14 @@ function accountConfirmation(value,message='') {
   switchAccount.addEventListener('click',async()=>{
     if(working||!isCurrent())return;
     working=true;disable();switchAccount.textContent='กำลังเปิด LINE เพื่อเปลี่ยนบัญชี…';
-    clearAccountConfirmation();
-    confirmedAccount=null;confirmingAccount=null;session=null;mask(true);
+    let authWindow=null;
     try {
+      authWindow=authProvider.reserveLoginWindow?.()||null;
+      clearAccountConfirmation();
+      confirmedAccount=null;confirmingAccount=null;session=null;mask(true);
       await revokeSession('logout');
-      await startLoginHandoff({selectAccount:true});
-    } catch(error) {loginScreen(error.message||'เปลี่ยนบัญชีไม่สำเร็จ กรุณาลองใหม่');mask(false);}
+      await startLoginHandoff({selectAccount:true,authWindow});
+    } catch(error) {try{authWindow?.close();}catch{}loginScreen(error.message||'เปลี่ยนบัญชีไม่สำเร็จ กรุณาลองใหม่');mask(false);}
     finally {working=false;}
   });
   page.querySelector('#account-confirm-title')?.focus();

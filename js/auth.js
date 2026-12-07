@@ -266,25 +266,31 @@ function roleForGroups(groups) {
 }
 
 export class SupabaseLineAuthProvider extends AuthProvider {
-  async login({disableAutoLogin = false,selectAccount = false} = {}) {
+  reserveLoginWindow() {
+    if (!isIosHomeScreenPwa()) return null;
+    let alreadyInAuthWindow = false;
+    try { alreadyInAuthWindow = globalThis.sessionStorage?.getItem(PWA_LINE_AUTH_POPUP_KEY) === '1'; } catch {}
+    if (alreadyInAuthWindow) return null;
+    let authWindow = null;
+    try { authWindow = globalThis.open?.('about:blank', '_blank') || null; } catch {}
+    if (!authWindow) throw new Error('ไม่สามารถเปิดหน้าล็อกอิน LINE ในแอปได้ กรุณาอนุญาตป๊อปอัปแล้วลองอีกครั้ง');
+    try { authWindow.sessionStorage.setItem(PWA_LINE_AUTH_POPUP_KEY, '1'); }
+    catch {
+      try { authWindow.close(); } catch {}
+      throw new Error('ไม่สามารถเปิดหน้าล็อกอิน LINE ในแอปได้ กรุณาอนุญาตป๊อปอัปแล้วลองอีกครั้ง');
+    }
+    return authWindow;
+  }
+
+  async login({disableAutoLogin = false,selectAccount = false,authWindow = null} = {}) {
     if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY || !SUPABASE_LINE_PROVIDER) {
+      try { authWindow?.close(); } catch {}
       throw new Error("การตั้งค่า LINE Login ยังไม่ครบ");
     }
     // iOS Home Screen web apps use separate storage from Safari. Open OAuth
     // from the tap so its callback returns in the PWA's own storage context.
-    let authWindow = null;
-    let alreadyInAuthWindow = false;
-    try { alreadyInAuthWindow = globalThis.sessionStorage?.getItem(PWA_LINE_AUTH_POPUP_KEY) === '1'; } catch {}
-    if (isIosHomeScreenPwa() && !alreadyInAuthWindow) {
-      try { authWindow = globalThis.open?.('about:blank', '_blank') || null; } catch {}
-      if (!authWindow) throw new Error('ไม่สามารถเปิดหน้าล็อกอิน LINE ในแอปได้ กรุณาอนุญาตป๊อปอัปแล้วลองอีกครั้ง');
-      try { authWindow.sessionStorage.setItem(PWA_LINE_AUTH_POPUP_KEY, '1'); }
-      catch {
-        try { authWindow.close(); } catch {}
-        throw new Error('ไม่สามารถเปิดหน้าล็อกอิน LINE ในแอปได้ กรุณาอนุญาตป๊อปอัปแล้วลองอีกครั้ง');
-      }
-    }
     try {
+      authWindow ||= this.reserveLoginWindow();
       // An explicit login is the only action that may clear the local sign-out guard.
       await withSessionLock(async()=>localStorage.removeItem('factory-pwa-session-signed-out'));
       const handoff = await startPkceOAuth({ supabaseUrl:SUPABASE_URL, provider:SUPABASE_LINE_PROVIDER,
