@@ -1,17 +1,18 @@
-import { requireActiveItemName } from './active-item-names.js?v=1.3.440';
-import { attendanceRecords, personalAttendanceRows, attendanceDashboard, normalizeAttendanceRecord } from "./attendance-data.js?v=1.3.440";
-import { canReadLeaveNotice, leaveMediaPreview } from "./leave-media.js?v=1.3.440";
-import { createMockReport, acceptMockReport, reportNotice, REPORT_KINDS } from "./report-inbox.js?v=1.3.440";
-import { assertActive, assertWorkStart, assertWorkEnd, normalizeCalendar, deliveryValues, productionTotals, requestId, assertUndo, validDay } from "./business-rules.js?v=1.3.440";
-import { validateLeaveSubmission, storedLeaveItems, assertLeaveCancellation } from "./leave-rules.js?v=1.3.440";
-import { createManagerAttendanceFixture } from "./manager-attendance-fixture.js?v=1.3.440";
-import { getStore, updateStore } from "./state.js?v=1.3.440";
-import { sleep, bangkokToday } from "./utils.js?v=1.3.440";
-import { authProvider } from "./auth.js?v=1.3.440";
-import { assertMockPermission, calendarGroupsForUser, canAccessModule, isProductionEmployee, isScreenEmployee, PRODUCTION_WORK_MACHINES, SCREEN_WORK_MACHINES } from "./permissions.js?v=1.3.440";
-import { validateRecord, RECORD_SCHEMAS } from "./record-schema.js?v=1.3.440";
-import { createAttendanceFixture } from "./attendance-fixture.js?v=1.3.440";
-import { summarizeReportCategories } from "./report-summary.js?v=1.3.440";
+import { requireActiveItemName } from './active-item-names.js?v=1.3.441';
+import { validateScreenHistoryRange } from './screen-history-service.js?v=1.3.441';
+import { attendanceRecords, personalAttendanceRows, attendanceDashboard, normalizeAttendanceRecord } from "./attendance-data.js?v=1.3.441";
+import { canReadLeaveNotice, leaveMediaPreview } from "./leave-media.js?v=1.3.441";
+import { createMockReport, acceptMockReport, reportNotice, REPORT_KINDS } from "./report-inbox.js?v=1.3.441";
+import { assertActive, assertWorkStart, assertWorkEnd, normalizeCalendar, deliveryValues, productionTotals, requestId, assertUndo, validDay } from "./business-rules.js?v=1.3.441";
+import { validateLeaveSubmission, storedLeaveItems, assertLeaveCancellation } from "./leave-rules.js?v=1.3.441";
+import { createManagerAttendanceFixture } from "./manager-attendance-fixture.js?v=1.3.441";
+import { getStore, updateStore } from "./state.js?v=1.3.441";
+import { sleep, bangkokToday } from "./utils.js?v=1.3.441";
+import { authProvider } from "./auth.js?v=1.3.441";
+import { assertMockPermission, calendarGroupsForUser, canAccessModule, isProductionEmployee, isScreenEmployee, PRODUCTION_WORK_MACHINES, SCREEN_WORK_MACHINES } from "./permissions.js?v=1.3.441";
+import { validateRecord, RECORD_SCHEMAS } from "./record-schema.js?v=1.3.441";
+import { createAttendanceFixture } from "./attendance-fixture.js?v=1.3.441";
+import { summarizeReportCategories } from "./report-summary.js?v=1.3.441";
 
 const clone = value => JSON.parse(JSON.stringify(value));
 const newId = prefix => prefix + "-" + (globalThis.crypto?.randomUUID?.() || Date.now().toString(36) + Math.random().toString(36).slice(2));
@@ -120,6 +121,10 @@ export const createMockApi = sessionProvider => async (module, action, payload =
     case "package03.attendance.read":
       return clone({ attendance:state.attendance });
     case "package01.screenManual.read": return visible("screenEntries");
+    case "package01.screenManual.history": {
+      const {from, to} = validateScreenHistoryRange(payload);
+      return visible("screenEntries").filter(row => row.date >= from && row.date <= to);
+    }
     case "package01.screenManual.create": {
       if(user.role === "admin")throw new Error("กรุณาเพิ่มข้อมูลสกรีนผ่านศูนย์ควบคุม Admin พร้อมระบุเหตุผล");
       if (!isScreenEmployee(user) && user.role !== "admin") throw new Error("เฉพาะพนักงานกลุ่มสกรีนเท่านั้น");

@@ -1,5 +1,5 @@
-import { getAuthContext as sessionContext, verifySession, revokeSession } from './session-manager.js?v=1.3.440';
-import { canonicalGroup, routeDecision, defaultRoute, workspaceGroups, groupRoute } from './route-policy.js?v=1.3.440';
+import { getAuthContext as sessionContext, verifySession, revokeSession } from './session-manager.js?v=1.3.441';
+import { canonicalGroup, routeDecision, defaultRoute, workspaceGroups, groupRoute } from './route-policy.js?v=1.3.441';
 const KEY='factory-pwa-last-workspace-v2';
 let volatileEmployee=null, volatileWorkspace=null;
 const preferenceKey=employee=>KEY+':'+encodeURIComponent(employee);

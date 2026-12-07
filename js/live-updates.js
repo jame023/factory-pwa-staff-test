@@ -1,6 +1,6 @@
-import { subscribeStore } from './state.js?v=1.3.440';
-import { APP_MODE } from './config.js?v=1.3.440';
-import { showActionPopup } from '../components/action-popup.js?v=1.3.440';
+import { subscribeStore } from './state.js?v=1.3.441';
+import { APP_MODE } from './config.js?v=1.3.441';
+import { showActionPopup } from '../components/action-popup.js?v=1.3.441';
 
 // Serial, coalesced refreshes. A write/confirmation in progress keeps its controls.
 export function watchChanges(refresh, { signal, busy = () => false, subscribe = subscribeStore,
@@ -48,8 +48,37 @@ export function watchChanges(refresh, { signal, busy = () => false, subscribe = 
   return { request, stop };
 }
 
+// Read filters never create unsaved business data, regardless of their input type.
+export const READ_FILTER_SELECTOR = '[data-machine-filters],[data-item-filters],[data-manager-filters],[data-inbox-filter],[data-history-filters],[data-admin-search],[data-work-filter],[data-filter],[data-production-history-filter],#delivery-filters';
+export function isReadOnlyFilter(field) {
+  return Boolean(field?.closest?.(READ_FILTER_SELECTOR));
+}
+
+const submittedForms = new WeakSet();
+const invokedActions = new WeakSet();
+const trackedDocuments = new WeakSet();
+export function installPageOperationTracking(doc = globalThis.document) {
+  if (!doc || trackedDocuments.has(doc)) return;
+  trackedDocuments.add(doc);
+  doc.addEventListener('submit', event => {
+    if (event.target?.matches?.('form') && !isReadOnlyFilter(event.target)) submittedForms.add(event.target);
+  }, true);
+  doc.addEventListener('click', event => {
+    const action = event.target?.closest?.('[data-decision],[data-cancel],[data-end]');
+    if (action && !action.disabled) invokedActions.add(action);
+  }, true);
+  doc.addEventListener('reset', event => {
+    queueMicrotask(() => { if (!event.defaultPrevented) submittedForms.delete(event.target); });
+  }, true);
+}
+// Install before the first interaction, including browsers without service workers.
+installPageOperationTracking();
+
 export function pageBusy(root) {
-  return !!root.querySelector('button[type="submit"]:disabled:not([data-live-disabled]), [data-decision]:disabled, [data-cancel]:disabled, [data-end]:disabled');
+  if (!root) return false;
+  if (root.matches?.('[data-operation-busy="true"]') || root.querySelector('[data-operation-busy="true"]')) return true;
+  return [...root.querySelectorAll('button[type="submit"]:disabled:not([data-live-disabled]), [data-decision]:disabled, [data-cancel]:disabled, [data-end]:disabled')]
+    .some(button => invokedActions.has(button) || (button.form && submittedForms.has(button.form) && !isReadOnlyFilter(button.form)));
 }
 
 // Values stay in memory only. Readonly identity/derived values always come from the fresh read.

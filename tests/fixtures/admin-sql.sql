@@ -1,0 +1,24 @@
+-- Minimal local PostgreSQL contract fixture. Never executed against Supabase.
+create schema auth;
+create schema private;
+create schema extensions;
+create role anon;
+create role authenticated;
+create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('test.auth_uid',true),'')::uuid $$;
+create function auth.jwt() returns jsonb language sql stable as $$ select coalesce(nullif(current_setting('test.claims',true),''),'{}')::jsonb $$;
+create function public.current_employee_id() returns uuid language sql stable as $$ select (auth.jwt()->'app_metadata'->>'employee_id')::uuid $$;
+create function public.is_admin() returns boolean language sql stable as $$ select auth.jwt()->'app_metadata'->>'role'='admin' $$;
+create function extensions.digest(bytea,text) returns bytea language sql immutable as $$ select sha256($1) $$;
+create table public.employees(id uuid primary key, employee_name text, employee_code text, main_group text, active boolean default true);
+create table public.employee_groups(id uuid default gen_random_uuid(), employee_id uuid references public.employees, group_name text, active boolean default true);
+create table public.machines(id uuid primary key, machine_name text, machine_code text, work_group text, active boolean default true);
+create table public.item_names(id uuid primary key, item_name text, active boolean default true);
+create table public.factory_records(id uuid primary key default gen_random_uuid(), category text, owner_id uuid references public.employees, group_name text, payload jsonb default '{}', created_by uuid, updated_by uuid, reason text, request_id uuid, created_at timestamptz default now(), updated_at timestamptz default now(), reviewed_by uuid, reviewed_at timestamptz, duration_minutes int, ot_version bigint default 0, ot_request_fingerprint text, item_name_id uuid, bill_number text, quantity numeric, event_at timestamptz, delivery_version int default 1);
+create table private.factory_admin_record_operations(actor_id uuid, request_id uuid, record_id uuid, owner_id uuid, category text, fingerprint text, state text, apply_tx bigint, result jsonb, created_at timestamptz default now(), primary key(actor_id,request_id));
+create table public.factory_production_work(work_session_id uuid);
+create table public.factory_screen_work(work_session_id uuid);
+create table public.factory_record_attachments(record_id uuid, storage_path text, original_name text, mime_type text, byte_size int, sha256 text);
+create table public.audit_logs(id uuid primary key default gen_random_uuid(), record_id uuid, actor_employee_id uuid, table_name text, action text, reason text, old_value jsonb, new_value jsonb, created_at timestamptz default now());
+create function public.factory_admin_record_options() returns jsonb language plpgsql as $$ begin if auth.uid() is null or not coalesce(public.is_admin(),false) then raise exception 'ADMIN_RECORD_FORBIDDEN' using errcode='42501'; end if; return '{}'::jsonb; end $$;
+create function public.factory_records_audit_trigger() returns trigger language plpgsql as $$ begin insert into public.audit_logs(record_id,actor_employee_id,table_name,action,reason,old_value,new_value) values(new.id,public.current_employee_id(),'factory_records:'||new.category,TG_OP,new.reason,case when TG_OP='UPDATE' then to_jsonb(old) else null end,to_jsonb(new)); return new; end $$;
+create trigger factory_records_audit after insert or update on public.factory_records for each row execute function public.factory_records_audit_trigger();

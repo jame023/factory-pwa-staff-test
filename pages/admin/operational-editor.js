@@ -1,6 +1,6 @@
-import { request } from '../../js/api.js?v=1.3.440';
-import { openDetailDialog } from '../../components/detail-dialog.js?v=1.3.440';
-import { escapeHtml as e, bangkokToday } from '../../js/utils.js?v=1.3.440';
+import { request } from '../../js/api.js?v=1.3.441';
+import { openDetailDialog } from '../../components/detail-dialog.js?v=1.3.441';
+import { escapeHtml as e, bangkokToday } from '../../js/utils.js?v=1.3.441';
 
 const labels={workSessions:'เริ่มงาน–จบงาน',production:'ข้อมูลผลิต',screenEntries:'ข้อมูลสกรีน',deliveries:'การขนส่ง',otRequests:'รายงาน OT',leaveRequests:'คำขอลา'};
 const field=(key,label,type='text',value='',extra='')=>'<label class="field">'+e(label)+'<input name="'+key+'" type="'+type+'" value="'+e(value??'')+'" '+extra+'></label>';
@@ -25,7 +25,14 @@ export async function openOperationalEditor({category,id=null,context,onSaved=()
   let owner=record?.owner_id||employeesForGroup(group)[0]?.id;
   const itemChoices=[...options.items.map(i=>[i.id,i.name])];
   if(p.itemNameId&&!itemChoices.some(([value])=>value===p.itemNameId))itemChoices.unshift([p.itemNameId,(p.orderName||'รายการเดิม')+' (รายการเดิม)']);
-  const machineOptions=g=>[['','เลือกเครื่องจักร'],...options.machines.filter(m=>m.active&&m.work_group===g).map(m=>[m.id,m.machine_name])];
+  const machineOptions=g=>{
+   const choices=options.machines.filter(m=>m.active&&m.work_group===g).map(m=>[m.id,m.machine_name]);
+   if(id&&g===record.group_name&&p.machineId&&!choices.some(([value])=>value===p.machineId)){
+    const original=options.machines.find(m=>m.id===p.machineId);
+    choices.unshift([p.machineId,(p.machine||p.sheetName||original?.machine_name||'เครื่องจักรเดิม')+' (คงเครื่องเดิมที่ปิดใช้งาน)']);
+   }
+   return [['','เลือกเครื่องจักร'],...choices];
+  };
   let fields='';
   if(['workSessions','production','screenEntries'].includes(category))fields+=select('machineId','เครื่องจักร',machineOptions(group),p.machineId||'');
   if(category==='workSessions')fields+=select('itemNameId','งาน/ออเดอร์',group==='สกรีน'?[['','เลือกงาน/ออเดอร์'],...itemChoices]:[['','ไม่ระบุสำหรับงานผลิต']],p.itemNameId||'');

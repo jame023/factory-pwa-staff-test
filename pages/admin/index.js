@@ -1,18 +1,18 @@
-import { openOperationalEditor } from './operational-editor.js?v=1.3.440';
-import { pageBusy } from '../../js/live-updates.js?v=1.3.440';
-import { attendanceCalculation } from '../../js/business-rules.js?v=1.3.440';
-import { render as renderWorkCalendar } from "../calendar/index.js?v=1.3.440";
-import * as adminApi from "../../adapters/package11.js?v=1.3.440";
-import * as workApi from "../../adapters/package07.js?v=1.3.440";
-import * as deliveryApi from "../../adapters/package04.js?v=1.3.440";
-import * as leaveApi from "../../adapters/package09.js?v=1.3.440";
-import { escapeHtml, thaiDateTime } from "../../js/utils.js?v=1.3.440";
-import { RECORD_SCHEMAS, blankRecord, validateRecord } from "../../js/record-schema.js?v=1.3.440";
-import { requireOnlineAction } from "../../js/offline.js?v=1.3.440";
-import { confirmAction } from "../../components/modal.js?v=1.3.440";
-import { normalizeRoute } from "../../js/route-policy.js?v=1.3.440";
-import { adminLeaveProxyMarkup, bindAdminLeaveProxy } from "./leave-proxy.js?v=1.3.440";
-import { ADMIN_AUDIT_PAGE_SIZE, AUDIT_TABLE_OPTIONS, auditTableLabel, validateAuditFilters } from "../../js/admin-audit-contract.js?v=1.3.440";
+import { openOperationalEditor } from './operational-editor.js?v=1.3.441';
+import { pageBusy } from '../../js/live-updates.js?v=1.3.441';
+import { attendanceCalculation } from '../../js/business-rules.js?v=1.3.441';
+import { render as renderWorkCalendar } from "../calendar/index.js?v=1.3.441";
+import * as adminApi from "../../adapters/package11.js?v=1.3.441";
+import * as workApi from "../../adapters/package07.js?v=1.3.441";
+import * as deliveryApi from "../../adapters/package04.js?v=1.3.441";
+import * as leaveApi from "../../adapters/package09.js?v=1.3.441";
+import { escapeHtml, thaiDateTime } from "../../js/utils.js?v=1.3.441";
+import { RECORD_SCHEMAS, blankRecord, validateRecord } from "../../js/record-schema.js?v=1.3.441";
+import { requireOnlineAction } from "../../js/offline.js?v=1.3.441";
+import { confirmAction } from "../../components/modal.js?v=1.3.441";
+import { normalizeRoute } from "../../js/route-policy.js?v=1.3.441";
+import { adminLeaveProxyMarkup, bindAdminLeaveProxy } from "./leave-proxy.js?v=1.3.441";
+import { ADMIN_AUDIT_PAGE_SIZE, AUDIT_TABLE_OPTIONS, auditTableLabel, validateAuditFilters } from "../../js/admin-audit-contract.js?v=1.3.441";
 
 const modules = [
   ["employees","พนักงานและสิทธิ์","ชื่อ กลุ่มงาน บทบาท และสถานะบัญชี"],
@@ -212,6 +212,54 @@ function screenRecordDetailMarkup(detail) {
 function adminRecordDetailDialogMarkup(title,body) {
   return '<dialog class="admin-record-detail-dialog" data-admin-record-detail-dialog aria-labelledby="admin-record-detail-title">'+
     '<div class="admin-record-detail-dialog__body"><header class="admin-record-detail-dialog__header"><h2 id="admin-record-detail-title">'+escapeHtml(title)+'</h2><button class="button admin-record-detail-dialog__close admin-detail-close-button" type="button" data-admin-record-detail-close aria-label="ปิดรายละเอียด">×</button></header>'+body+'</div></dialog>';
+}
+
+export function createAttendanceRetry(storage, actorId, targetId) {
+  const key='factory-admin-attendance:'+actorId+':'+(targetId||'new');
+  const copy=value=>JSON.parse(JSON.stringify(value));
+  const read=()=>{
+    const pending=JSON.parse(storage.getItem(key)||'null');
+    if(pending===null)return null;
+    if(pending.actorId!==actorId||pending.id!==(targetId||null)||!pending.requestId||!pending.values?.employeeId||typeof pending.reason!=='string'||!Object.hasOwn(pending,'expectedBefore'))
+      throw new Error('ข้อมูลคำขอลงเวลาค้างไม่ครบ กรุณาติดต่อ Admin เพื่อตรวจผลก่อนส่งใหม่');
+    return pending;
+  };
+  return {read,prepare(values,reason,expectedBefore){
+    const previous=read();if(previous)return previous;
+    const pending=copy({actorId,id:targetId||null,requestId:crypto.randomUUID(),values,reason,expectedBefore:expectedBefore||null});
+    storage.setItem(key,JSON.stringify(pending));return pending;
+  },clear(){storage.removeItem(key);}};
+}
+
+export function restoreAttendancePending(form,pending) {
+  if(!form||!pending)return;
+  for(const [name,value] of Object.entries(pending.values)){
+    const field=form.elements.namedItem(name);if(!field)continue;
+    if(field.tagName==='SELECT'&&!Array.from(field.options).some(option=>option.value===String(value))){
+      field.add(new Option(name==='employeeId'?(pending.values.employee||'พนักงานของคำขอค้าง'):String(value),String(value)));
+    }
+    if(!field.readOnly)field.value=value??'';
+  }
+  form.elements.changeReason.value=pending.reason;
+  form.querySelectorAll('input,select,textarea').forEach(field=>{field.disabled=true;});
+  const button=form.querySelector('button[type=submit]');button.disabled=false;button.textContent='ตรวจผลคำขอลงเวลาเดิม';
+  let notice=form.querySelector('[data-attendance-pending]');
+  if(!notice){notice=document.createElement('p');notice.dataset.attendancePending='';notice.setAttribute('role','status');form.prepend(notice);}
+  notice.textContent='ยังไม่ทราบผลคำขอลงเวลาก่อนหน้า กดตรวจผลรายการเดิมก่อนกรอกหรือส่งรายการใหม่';
+}
+
+export function showAttendanceCommittedReload(root,reload) {
+  const notice=document.createElement('section');notice.className='notice notice-warning';notice.setAttribute('role','status');
+  const message=document.createElement('p');message.textContent='บันทึกและยืนยัน Audit แล้ว แต่โหลดรายการล่าสุดไม่สำเร็จ กรุณาโหลดรายการอีกครั้ง';
+  const button=document.createElement('button');button.type='button';button.className='button';button.textContent='โหลดรายการอีกครั้ง';
+  button.addEventListener('click',()=>{button.disabled=true;Promise.resolve().then(reload).catch(()=>{button.disabled=false;});});
+  notice.append(message,button);root.prepend(notice);
+}
+
+export function attendanceEmployeeField(employeeDirectory, selected, escapeHtml) {
+  const people=employeeDirectory.filter(person=>person.active!==false || person.id===selected?.employeeId);
+  if(selected?.employeeId&&!people.some(person=>person.id===selected.employeeId))people.push({id:selected.employeeId,employee_name:selected.employee});
+  return '<div class="field"><label for="edit-employee-id">พนักงาน</label><select id="edit-employee-id" name="employeeId" required '+(selected?'disabled':'')+'><option value="">เลือกพนักงาน</option>'+people.map(person=>'<option value="'+escapeHtml(person.id)+'" '+(person.id===selected?.employeeId?'selected':'')+'>'+escapeHtml(person.employee_name||person.name)+' · '+escapeHtml(person.employee_code||person.id.slice(0,8))+'</option>').join('')+'</select></div>';
 }
 
 function editorField(spec, record) {
@@ -481,8 +529,7 @@ export async function render(root, context) {
           return editorField({key:'workdayStatusDisplay',label:'สถานะวันทำงาน',type:'text',readOnly:true},{workdayStatusDisplay:label});
         }
         if (category === 'attendance' && spec.key === 'employee') {
-          const names = [...new Set([...employeeDirectory.filter(person=>person.active!==false && person.role==='employee').map(person=>person.name), ...rows.map(row=>row.employee)])].filter(Boolean).sort((a,b)=>a.localeCompare(b,'th'));
-          return editorField({...spec,options:['',...names],labels:['เลือกพนักงาน',...names]},record);
+          return attendanceEmployeeField(employeeDirectory,selected,escapeHtml);
         }
         if (category === 'otRequests' && spec.key === 'employee') {
           const names = [...new Set([...employeeDirectory.filter(person=>person.active!==false && person.role==='employee').map(person=>person.name), ...rows.map(row=>row.employee)])].filter(Boolean).sort((a,b)=>a.localeCompare(b,'th'));
@@ -917,45 +964,88 @@ export async function render(root, context) {
       const machine=nextForm?.elements.namedItem('machine');
       if(machine&&saved.machine&&[...machine.options].some(option=>option.value===saved.machine))machine.value=saved.machine;
     });
-    if(category==='attendance') {
-      const form=root.querySelector('#admin-edit-form');
-      const syncStatus=()=>{form.elements.workdayStatusDisplay.value=attendanceDayLabel({...record,checkIn:form.elements.checkIn.value,checkOut:form.elements.checkOut.value});};
-      form?.elements.checkIn.addEventListener('change',syncStatus);
-      form?.elements.checkOut.addEventListener('change',syncStatus);
+    const editForm=root.querySelector('#admin-edit-form');
+    let attendanceRetry=null,attendanceStorageError=null;
+    if(category==='attendance'&&editForm) {
+      try {
+        attendanceRetry=createAttendanceRetry(sessionStorage,context.user.id,selectedId);
+        restoreAttendancePending(editForm,attendanceRetry.read());
+      }catch(error){
+        attendanceStorageError=error;
+        editForm.querySelectorAll('input,select,textarea,button[type=submit]').forEach(field=>field.disabled=true);
+        const notice=document.createElement('p');notice.setAttribute('role','alert');
+        notice.textContent=error.message||'อ่านคำขอลงเวลาค้างไม่ได้ กรุณาตรวจผลก่อนส่งใหม่';editForm.prepend(notice);
+      }
+      const syncStatus=()=>{editForm.elements.workdayStatusDisplay.value=attendanceDayLabel({...record,checkIn:editForm.elements.checkIn.value,checkOut:editForm.elements.checkOut.value});};
+      editForm.elements.checkIn.addEventListener('change',syncStatus);
+      editForm.elements.checkOut.addEventListener('change',syncStatus);
     }
-    root.querySelector('#admin-edit-form')?.addEventListener('submit', async event => {
+    editForm?.addEventListener('submit', async event => {
       event.preventDefault();
       if (!requireOnlineAction('แก้ไขข้อมูล')) return;
-      const form = event.currentTarget;
-      const button = form.querySelector('button[type=submit]');
-      if (button.disabled) return;
-      let values;
+      const form=event.currentTarget,button=form.querySelector('button[type=submit]');
+      if(button.disabled||attendanceStorageError)return;
+      const targetCategory=category,targetId=selectedId;
+      let values,submittedReason=form.elements.changeReason.value,previous=null,packet=null,attendanceCommitted=null;
       try {
-        const input=Object.fromEntries(new FormData(form));
-        const photoFile=form.elements.photoFile?.files?.[0];
-        if(photoFile) {
-          if(!['image/png','image/jpeg','image/gif','image/webp'].includes(photoFile.type) || photoFile.size>512*1024)throw new Error('รูปต้องเป็น PNG, JPG, GIF หรือ WebP และไม่เกิน 512 KB');
-          input.photo=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error('อ่านรูปไม่สำเร็จ'));reader.readAsDataURL(photoFile);});
+        if(targetCategory==='attendance')previous=attendanceRetry.read();
+        if(previous){values=previous.values;submittedReason=previous.reason;}
+        else {
+          const input=Object.fromEntries(new FormData(form));
+          if(targetCategory==='attendance') {
+            const owner=employeeDirectory.find(person=>person.id===(selected?.employeeId||input.employeeId));
+            if(!owner&&!selected?.employeeId)throw new Error('กรุณาเลือกพนักงานเจ้าของรายการ');
+            input.employee=owner?.employee_name||owner?.name||selected.employee;
+            input.employeeId=selected?.employeeId||input.employeeId;
+          }
+          const photoFile=form.elements.photoFile?.files?.[0];
+          if(photoFile) {
+            if(!['image/png','image/jpeg','image/gif','image/webp'].includes(photoFile.type)||photoFile.size>512*1024)throw new Error('รูปต้องเป็น PNG, JPG, GIF หรือ WebP และขนาดไม่เกิน 512 KB');
+            input.photo=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error('อ่านรูปไม่สำเร็จ'));reader.readAsDataURL(photoFile);});
+          }
+          values=validateRecord(targetCategory,targetCategory==='attendance'?{...blankRecord(targetCategory),...selected,...input}:input);
+          if(targetCategory==='attendance')values.employeeId=input.employeeId;
         }
-        // Removed leave/absence controls retain the stored values on edits.
-        // Workday status is calculated from the times rather than overridden by UI.
-        values = validateRecord(category, category==='attendance' ? {...blankRecord(category),...selected,...input} : input);
-      }
-      catch (error) { context.showToast(error.message, 'error'); return; }
-      const targetCategory = category, targetId = selectedId;
-      button.disabled = true;
-      const changes = schema.fields.filter(spec=>JSON.stringify(selected?.[spec.key] ?? null)!==JSON.stringify(values[spec.key] ?? null)).map(spec=>spec.label+': '+printable(selected?.[spec.key])+' → '+printable(values[spec.key]));
-      const confirmed = await confirmAction({ title:'ตรวจสอบก่อนบันทึก • '+schema.label, message:changes.join('\n')+'\nเหตุผล: '+form.elements.changeReason.value, confirmLabel:'ยืนยันบันทึก' });
-      if (!confirmed || context.signal?.aborted) { button.disabled = false; return; }
-      button.textContent = 'กำลังบันทึก…';
-      root.querySelectorAll('button, input, select, textarea').forEach(control => { control.disabled = true; });
+      }catch(error){context.showToast(error.message,'error');return;}
+      button.disabled=true;
+      const changes=schema.fields.filter(spec=>JSON.stringify(selected?.[spec.key]??null)!==JSON.stringify(values[spec.key]??null)).map(spec=>spec.label+': '+printable(selected?.[spec.key])+' → '+printable(values[spec.key]));
+      const confirmed=previous||await confirmAction({title:'ตรวจสอบก่อนบันทึก • '+schema.label,message:changes.join('\n')+'\nเหตุผล: '+submittedReason,confirmLabel:'ยืนยันบันทึก'});
+      if(!confirmed||context.signal?.aborted){button.disabled=false;return;}
+      button.textContent=previous?'กำลังตรวจผลคำขอเดิม…':'กำลังบันทึก…';
+      root.querySelectorAll('button,input,select,textarea').forEach(control=>control.disabled=true);
       try {
-        const result = await adminApi.saveRecord(targetCategory, targetId, values, selected || null, form.elements.changeReason.value);
-        const nextRows = await adminApi.listRecords(targetCategory);
-        if (context.signal?.aborted) return;
-        rows = nextRows; category = targetCategory; selectedId = result.id; creatingRecord=false; editingScreen=false; draw();
-        context.showToast('บันทึกข้อมูลแล้ว', 'success');
-      } catch (error) { if (!context.signal?.aborted) { context.showToast(error.message || 'บันทึกไม่สำเร็จ', 'error'); draw(); } }
+        if(targetCategory==='attendance')packet=attendanceRetry.prepare(values,submittedReason,selected||null);
+        const result=await adminApi.saveRecord(targetCategory,packet?packet.id:targetId,packet?packet.values:values,packet?packet.expectedBefore:(selected||null),packet?packet.reason:submittedReason,packet?.requestId);
+        if(targetCategory==='attendance') {
+          if(result.owner_id!==packet.values.employeeId||result.audit_verified!==true)throw new Error('ยังตรวจยืนยันเจ้าของรายการและ Audit ไม่ครบ');
+          attendanceCommitted=result;
+          attendanceRetry.clear();
+        }
+        const nextRows=await adminApi.listRecords(targetCategory);
+        if(context.signal?.aborted)return;
+        rows=nextRows;category=targetCategory;selectedId=result.id;creatingRecord=false;editingScreen=false;draw();
+        context.showToast('บันทึกข้อมูลแล้ว','success');
+      }catch(error){
+        if(attendanceCommitted){
+          if(!context.signal?.aborted){
+            category=targetCategory;selectedId=null;creatingRecord=false;editingScreen=false;draw();
+            showAttendanceCommittedReload(root,()=>selectCategory(targetCategory));
+          }
+          return;
+        }
+        const definite=error.code==='VALIDATION_ERROR'||error.code==='DUPLICATE_RECORD'||(error.code==='REQUEST_REJECTED'&&/พนักงานมีรายการลงเวลาของวันที่เลือกแล้ว|รายการนี้ถูกแก้ไขแล้ว/.test(error.message||''));
+        if(targetCategory==='attendance'&&packet&&definite){try{attendanceRetry.clear();}catch{ /* Keep the immutable packet when storage cannot be cleared. */ }}
+        if(!context.signal?.aborted){
+          context.showToast(targetCategory==='attendance'&&packet&&!definite?'ยังไม่ทราบผลบันทึก กรุณากดตรวจผลคำขอลงเวลาเดิม':(error.message||'บันทึกไม่สำเร็จ'),'error');
+          draw();
+          if(targetCategory==='attendance'){
+            const restored=root.querySelector('#admin-edit-form');
+            let retained=null;try{retained=attendanceRetry.read();}catch{ return; }
+            if(retained)restoreAttendancePending(restored,retained);
+            else if(restored){for(const [name,value]of Object.entries(values)){const field=restored.elements.namedItem(name);if(field&&!field.readOnly)field.value=value??'';}restored.elements.changeReason.value=submittedReason;}
+          }
+        }
+      }
     });
     if(!initialCategoryLoadStarted){initialCategoryLoadStarted=true;void selectCategory(initialCategory);}
   };

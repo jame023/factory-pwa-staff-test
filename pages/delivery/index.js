@@ -1,11 +1,11 @@
-import { APP_MODE } from "../../js/config.js?v=1.3.440";
-import * as deliveryApi from "../../adapters/package04.js?v=1.3.440";
-import { escapeHtml, thaiDateTime } from "../../js/utils.js?v=1.3.440";
-import { requireOnlineAction } from "../../js/offline.js?v=1.3.440";
-import { canEnterData } from "../../js/permissions.js?v=1.3.440";
-import { showStatusModal } from "../../components/status-modal.js?v=1.3.440";
-import { openDetailDialog } from "../../components/detail-dialog.js?v=1.3.440";
-import { deriveDeliveryRequestId, normalizeDeliveryBillNumber, normalizeDeliveryEventAt } from "../../js/delivery-service.js?v=1.3.440";
+import { APP_MODE } from "../../js/config.js?v=1.3.441";
+import * as deliveryApi from "../../adapters/package04.js?v=1.3.441";
+import { escapeHtml, thaiDateTime } from "../../js/utils.js?v=1.3.441";
+import { requireOnlineAction } from "../../js/offline.js?v=1.3.441";
+import { canEnterData } from "../../js/permissions.js?v=1.3.441";
+import { showStatusModal } from "../../components/status-modal.js?v=1.3.441";
+import { openDetailDialog } from "../../components/detail-dialog.js?v=1.3.441";
+import { deriveDeliveryRequestId, normalizeDeliveryBillNumber, normalizeDeliveryEventAt } from "../../js/delivery-service.js?v=1.3.441";
 
 const PAGE_SIZE = 25;
 const MAX_DELIVERY_PHOTOS = 10;
@@ -177,9 +177,8 @@ export async function render(root, context) {
     const sequence=++historySequence;if(!append)offset=0;const filters={...localFilters(currentFilters()),offset};
     if(!append)history.innerHTML='<div class="page-loading"><span class="loading-spinner"></span><span>กำลังโหลดประวัติ…</span></div>';
     else moreButton.disabled=true;
-    const loadingModal=!append&&sequence===1?pageModal({title:"ประวัติการบันทึกการขนส่ง",message:"กำลังโหลดประวัติ",tone:"working"}):null;
     try{
-      const result=await deliveryApi.listDeliveries(filters);if(disposed||sequence!==historySequence){loadingModal?.close();return;}
+      const result=await deliveryApi.listDeliveries(filters);if(disposed||sequence!==historySequence)return;
       let page=Array.isArray(result)?result:(result.rows||[]);
       if(Array.isArray(result)){
         const q=filters.query.toLocaleLowerCase("th-TH");
@@ -193,8 +192,7 @@ export async function render(root, context) {
       rows=append?[...rows,...page]:page;offset=rows.length;
       history.innerHTML=rows.length?renderRecords(rows,context.user.id,canCancel):'<div class="empty-state">ไม่มีรายการขนส่งตามเงื่อนไข</div>';
       moreButton.hidden=offset>=total;moreButton.disabled=false;
-      loadingModal?.close();
-    }catch(error){if(disposed||sequence!==historySequence)return;loadingModal?.close();history.innerHTML=`<div class="notice notice-error">${escapeHtml(error.message||"โหลดประวัติไม่สำเร็จ")}</div><button class="button" type="button" data-history-retry>ลองโหลดอีกครั้ง</button>`;moreButton.hidden=true;}
+    }catch(error){if(disposed||sequence!==historySequence)return;history.innerHTML=`<div class="notice notice-error">${escapeHtml(error.message||"โหลดประวัติไม่สำเร็จ")}</div><button class="button" type="button" data-history-retry>ลองโหลดอีกครั้ง</button>`;moreButton.hidden=true;}
   }
   filtersForm.addEventListener("submit",event=>{event.preventDefault();void loadHistory(false);});
   filtersForm.querySelector("#deliveryQuery").addEventListener("input",()=>{clearTimeout(filtersForm._timer);filtersForm._timer=setTimeout(()=>void loadHistory(false),250);});

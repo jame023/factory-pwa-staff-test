@@ -1,14 +1,15 @@
-import { createLeaveService } from './leave-service.js?v=1.3.440';
-import { createOtService } from './ot-service.js?v=1.3.440';
-import { createDeliveryService } from './delivery-service.js?v=1.3.440';
-import { validateLeaveSubmission, storedLeaveItems } from './leave-rules.js?v=1.3.440';
-import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js?v=1.3.440';
+import { createLeaveService } from './leave-service.js?v=1.3.441';
+import { createOtService } from './ot-service.js?v=1.3.441';
+import { createDeliveryService } from './delivery-service.js?v=1.3.441';
+import { validateScreenHistoryRange } from './screen-history-service.js?v=1.3.441';
+import { validateLeaveSubmission, storedLeaveItems } from './leave-rules.js?v=1.3.441';
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js?v=1.3.441';
 
-import { RECORD_SCHEMAS, validateRecord } from './record-schema.js?v=1.3.440';
-import { bangkokToday } from './utils.js?v=1.3.440';
-import { getSupabaseLineAccessToken } from './auth.js?v=1.3.440';
-import { normalizeExecutiveAttendanceRows, summarizeExecutiveAttendance, validateAttendanceRange } from './executive-attendance-rules.js?v=1.3.440';
-import { ADMIN_AUDIT_PAGE_SIZE, buildAuditDetailSelect, buildAuditListParams, auditAllowsReason, resolveAuditActor, safeAuditChanges, validateAuditFilters } from './admin-audit-contract.js?v=1.3.440';
+import { RECORD_SCHEMAS, validateRecord } from './record-schema.js?v=1.3.441';
+import { bangkokToday } from './utils.js?v=1.3.441';
+import { getSupabaseLineAccessToken } from './auth.js?v=1.3.441';
+import { normalizeExecutiveAttendanceRows, summarizeExecutiveAttendance, validateAttendanceRange } from './executive-attendance-rules.js?v=1.3.441';
+import { ADMIN_AUDIT_PAGE_SIZE, buildAuditDetailSelect, buildAuditListParams, auditAllowsReason, resolveAuditActor, safeAuditChanges, validateAuditFilters } from './admin-audit-contract.js?v=1.3.441';
 
 const CATEGORIES = new Set(['attendance','workSessions','leaveRequests','calendar','deliveries','production','screenEntries','otRequests']);
 const GENERIC_ADMIN_WRITE_BLOCKED = new Set(['workSessions','leaveRequests','deliveries','production','screenEntries','otRequests']);
@@ -19,6 +20,12 @@ const safeJson = async response => {
   const raw = await response.text();
   let data = null; try { data = raw ? JSON.parse(raw) : null; } catch (_) {}
   if (!response.ok) {
+    if(data?.code==='PGRST202'&&String(data.message||'').includes('factory_admin_attendance_save'))
+      throw fail('ยังไม่ได้ติดตั้งส่วนลงเวลาแทนพนักงาน กรุณาติดต่อผู้ดูแลระบบ','BACKEND_NOT_READY');
+    if(String(data?.message||'').includes('ATTENDANCE_DAY_EXISTS'))
+      throw fail('พนักงานมีรายการลงเวลาของวันที่เลือกแล้ว กรุณาเปิดแก้ไขรายการเดิม','REQUEST_REJECTED');
+    if(['ATTENDANCE_INPUT_INVALID','ATTENDANCE_TIME_ORDER_INVALID','EMPLOYEE_INVALID'].some(code=>String(data?.message||'').includes(code)))
+      throw fail('ตรวจสอบพนักงาน วันที่ และเวลาเข้า–ออกให้ถูกต้อง โดยเวลาออกต้องไม่ก่อนเวลาเข้า','VALIDATION_ERROR');
     if (response.status === 401) throw fail('Session หมดอายุ กรุณาเข้าสู่ระบบ LINE อีกครั้ง','SESSION_EXPIRED');
     if(String(data?.message||'').includes('RECORD_CHANGED_RELOAD'))throw fail('รายการนี้ถูกแก้ไขแล้ว กรุณาปิดแล้วเปิดรายการล่าสุดก่อนแก้ไข','REQUEST_REJECTED');
     if(String(data?.message||'').includes('LEAVE_SELF_REVIEW_BLOCKED'))throw fail('ไม่สามารถแก้คำขอที่ตนเองเกี่ยวข้องหลังพิจารณาแล้ว ให้ผู้ตรวจคนอื่นดำเนินการ','PERMISSION_DENIED');
@@ -336,6 +343,10 @@ let normalized;
   async function dispatch(module, action, p={}, {signal,onPhase}={}) {
     if (module==='package01' && action==='devices.read') return call('/rest/v1/machines?select=id,machine_code,machine_name,work_group,active,display_order&order=display_order.asc');
     if (module==='package01' && action==='screenManual.read') return rows('screenEntries');
+    if (module==='package01' && action==='screenManual.history') {
+      const {from,to}=validateScreenHistoryRange(p);
+      return allRows('screenEntries',{and:`(payload->>date.gte.${from},payload->>date.lte.${to})`});
+    }
     if (module==='package01' && action==='screenManual.create') return insert('screenEntries',{...p,operatorName:await currentName()});
     if (module==='package04' && action==='delivery.list') {
       const result=await delivery().history(p);
@@ -806,6 +817,18 @@ let normalized;
       return rows(p.category);
     }
     if (module==='package11' && action==='records.save') {
+      if(p.category==='attendance') {
+        const values=p.values||{};
+        if(claims?.app_metadata?.role!=='admin')throw fail('เฉพาะ Admin เท่านั้นที่ลงเวลาแทนได้','PERMISSION_DENIED');
+        if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(values.employeeId||''))
+          throw fail('กรุณาเลือกพนักงานเจ้าของรายการ','VALIDATION_ERROR');
+        return call('/rest/v1/rpc/factory_admin_attendance_save',{method:'POST',body:JSON.stringify({
+          p_id:p.id||null,p_employee_id:values.employeeId,p_date:values.date,
+          p_check_in:values.checkIn||null,p_check_out:values.checkOut||null,
+          p_expected_updated_at:p.expectedBefore?.updatedAt||null,
+          p_request_id:p.requestId,p_reason:p.reason
+        })});
+      }
       if (p.category==='employees') throw fail('จัดการพนักงานผ่านหน้าจัดการพนักงานโดยตรง','NOT_CONFIGURED');
       if (GENERIC_ADMIN_WRITE_BLOCKED.has(p.category)) throw fail('หมวดงานนี้ต้องใช้ workflow เฉพาะ และไม่รองรับการแก้ประวัติผ่านรายการ Admin ทั่วไป','PERMISSION_DENIED');
       return p.id ? update(p.id,p.category,p.values,p.reason) : insert(p.category,p.values,p.values?.group || GROUP_BY_CATEGORY[p.category]);

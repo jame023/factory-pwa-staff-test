@@ -21,6 +21,7 @@ async function calendar({records=new Map(),owner='employee-1'}={}){
   pageBusy:()=>false,isStatusModalOpen:()=>false,requireOnlineAction:()=>true,confirmAction:async()=>false});
  Object.assign(scope,run(scope,'js/utils.js','escapeHtml,bangkokToday,thaiDate'));
  Object.assign(scope,run(scope,'js/utils.js','thaiDateTime'));
+ Object.assign(scope,run(scope,'js/live-updates.js','isReadOnlyFilter'));
  Object.assign(scope,run(scope,'components/calendar-day-picker.js','openCalendarDayPicker'));
  Object.assign(scope,run(scope,'js/local-drafts.js','createLocalDraftStore'));
  Object.assign(scope,run(scope,'components/local-draft-controls.js','createDraftControls'));

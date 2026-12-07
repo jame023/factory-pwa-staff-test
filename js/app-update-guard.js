@@ -1,5 +1,5 @@
-import { isStatusModalOpen } from '../components/status-modal.js?v=1.3.440';
-import { pageBusy } from './live-updates.js?v=1.3.440';
+import { isStatusModalOpen } from '../components/status-modal.js?v=1.3.441';
+import { pageBusy, isReadOnlyFilter } from './live-updates.js?v=1.3.441';
 
 const changedControls = new Set();
 const pageChecks = new Set();
@@ -11,7 +11,7 @@ export function installAppUpdateTracking() {
   const changed = event => {
     const field = event.target;
     if (!field?.matches?.('input,select,textarea') || field.readOnly || field.disabled ||
-        field.closest('[data-machine-filters],[data-item-filters],[data-manager-filters],[data-inbox-filter],[data-history-filters]')) return;
+        isReadOnlyFilter(field)) return;
     changedControls.add(field); revision++;
   };
   document.addEventListener('input', changed, true);
