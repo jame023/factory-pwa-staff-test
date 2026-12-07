@@ -61,7 +61,7 @@ async function harness({app=false,storedInitially=true,storageRecords=new Map(),
     return new vm.SyntheticModule(Object.keys(exports),function(){for(const [key,value] of Object.entries(exports))this.setExport(key,value);},{context,identifier:id});
   }
   const stubs={
-    'js/auth.js':{authProvider:provider,clearSupabaseSession:async()=>{stored=false;},getSupabaseLineAccessToken:()=> 'test-token'},
+    'js/auth.js':{authProvider:provider,PWA_LINE_AUTH_POPUP_KEY:'factory-pwa-line-auth-popup-v1',clearSupabaseSession:async()=>{stored=false;},getSupabaseLineAccessToken:()=> 'test-token'},
     'js/config.js':{APP_MODE:'supabase-line',APP_NAME:'Factory SIP',ROLE_LABELS:{employee:'พนักงาน',admin:'Admin'},SUPABASE_URL:'https://example.invalid',SUPABASE_PUBLISHABLE_KEY:'test-key',SUPABASE_LINE_PROVIDER:'test-provider'},
     'js/pkce-oauth.js':{startPkceOAuth(){},completePkceOAuth(){}},
     'js/session-vault.js':{loadSession:async()=>stored?{expires_at:expiry/1000}:null},
