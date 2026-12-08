@@ -1,14 +1,14 @@
-import { clearAccountConfirmation } from './account-confirmation-state.js?v=1.3.443';
-import { loadSession, deleteSession, withSessionLock } from './session-vault.js?v=1.3.443';
-import { getAuthClient } from './supabase-auth-client.js?v=1.3.443';
+import { clearAccountConfirmation } from './account-confirmation-state.js?v=1.3.444';
+import { loadSession, deleteSession, withSessionLock } from './session-vault.js?v=1.3.444';
+import { getAuthClient } from './supabase-auth-client.js?v=1.3.444';
 import { APP_MODE, MOCK_USERS, ROLE_LABELS, MOCK_SESSION_ROLE, MOCK_SESSION_GROUP, LINE_LIFF_ID, API_BASE_URL,
-  SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_LINE_PROVIDER } from "./config.js?v=1.3.443";
-import { startPkceOAuth, completePkceOAuth } from "./pkce-oauth.js?v=1.3.443";
+  SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_LINE_PROVIDER } from "./config.js?v=1.3.444";
+import { startPkceOAuth, completePkceOAuth } from "./pkce-oauth.js?v=1.3.444";
 
-import { requestReadOnly } from "./read-only-api.js?v=1.3.443";
-import { normalizeRole, normalizeGroup } from "./permissions.js?v=1.3.443";
-import { ACTIVE_DIRECTORY_NAMES, DIRECTORY_SNAPSHOT_DATE } from './directory-snapshot.js?v=1.3.443';
-import { getStore } from './state.js?v=1.3.443';
+import { requestReadOnly } from "./read-only-api.js?v=1.3.444";
+import { normalizeRole, normalizeGroup } from "./permissions.js?v=1.3.444";
+import { ACTIVE_DIRECTORY_NAMES, DIRECTORY_SNAPSHOT_DATE } from './directory-snapshot.js?v=1.3.444';
+import { getStore } from './state.js?v=1.3.444';
 
 const MOCK_LOGIN_KEY = "factory-pwa-demo-login-v1";
 const LINE_SIGNED_OUT_KEY = "factory-pwa-line-signed-out-v1";
@@ -291,10 +291,13 @@ export class SupabaseLineAuthProvider extends AuthProvider {
     // from the tap so its callback returns in the PWA's own storage context.
     try {
       authWindow ||= this.reserveLoginWindow();
+      // LINE Auto Login can launch the LINE app and return through Safari,
+      // whose storage is separate from the installed PWA. Keep web auth here.
+      const usePwaWebLogin = Boolean(authWindow);
       // An explicit login is the only action that may clear the local sign-out guard.
       await withSessionLock(async()=>localStorage.removeItem('factory-pwa-session-signed-out'));
       const handoff = await startPkceOAuth({ supabaseUrl:SUPABASE_URL, provider:SUPABASE_LINE_PROVIDER,
-        disableAutoLogin,selectAccount,authWindow,
+        disableAutoLogin: disableAutoLogin || usePwaWebLogin,selectAccount,authWindow,
         redirectTo:globalThis.location.origin + globalThis.location.pathname });
       return handoff?.popup ? {popup:true} : null;
     } catch (error) {

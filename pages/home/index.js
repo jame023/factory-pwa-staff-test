@@ -1,10 +1,10 @@
-import * as attendanceApi from "../../adapters/package10.js?v=1.3.443";
-import * as workApi from "../../adapters/package07.js?v=1.3.443";
-import * as leaveApi from "../../adapters/package09.js?v=1.3.443";
-import { appCard, statCard } from "../../components/app-card.js?v=1.3.443";
-import { attendanceCheckInLabel, bangkokToday, escapeHtml, thaiDate } from "../../js/utils.js?v=1.3.443";
-import { APP_MODE } from "../../js/config.js?v=1.3.443";
-import { canAccessModule } from "../../js/permissions.js?v=1.3.443";
+import * as attendanceApi from "../../adapters/package10.js?v=1.3.444";
+import * as workApi from "../../adapters/package07.js?v=1.3.444";
+import * as leaveApi from "../../adapters/package09.js?v=1.3.444";
+import { appCard, statCard } from "../../components/app-card.js?v=1.3.444";
+import { attendanceCheckInLabel, bangkokToday, escapeHtml, thaiDate } from "../../js/utils.js?v=1.3.444";
+import { APP_MODE } from "../../js/config.js?v=1.3.444";
+import { canAccessModule } from "../../js/permissions.js?v=1.3.444";
 
 const employeeModules = [
   { route:"attendance", icon:"🪪", title:"ข้อมูลของฉัน", hint:"ดูเวลาเข้าออกและสถานะ" },

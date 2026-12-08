@@ -51,11 +51,12 @@ test('PKCE defaults to allowing LINE mobile login without forcing password entry
 test('installed PWA can keep the PKCE callback in its opened window', async () => {
   const h = pkceHarness();
   const handoff = await h.startPkceOAuth({supabaseUrl:'https://example.supabase.co',provider:'custom:factory-pwa-line',
-    redirectTo:'https://example.invalid/factory-pwa/',authWindow:h.authWindow});
+    redirectTo:'https://example.invalid/factory-pwa/',disableAutoLogin:true,authWindow:h.authWindow});
   assert.equal(handoff.popup,true);
   assert.equal(h.location.assigned,'');
   const url = new URL(h.authWindow.location.assigned);
   assert.equal(url.searchParams.get('redirect_to'),'https://example.invalid/factory-pwa/');
+  assert.equal(url.searchParams.get('disable_auto_login'),'true');
   assert.equal(url.searchParams.get('code_challenge_method'),'s256');
   assert.match(url.searchParams.get('code_challenge'),/^[A-Za-z0-9_-]{43}$/);
   assert.equal(h.authWindow.opener,null);
@@ -76,7 +77,7 @@ test('provider allows LINE mobile login without changing the callback', async ()
   assert.equal(options.authWindow,null);
 });
 
-test('iOS Home Screen PWA opens LINE authorization from the login tap', async () => {
+test('iOS Home Screen PWA keeps LINE web login in its authorization window', async () => {
   let options,openCalls=0;
   const authWindow={sessionStorage:{setItem(key,value){this[key]=value;}},close(){this.closed=true;},location:{}};
   const context=vm.createContext({APP_MODE:'supabase-line',SUPABASE_URL:'https://example.supabase.co',
@@ -91,7 +92,7 @@ test('iOS Home Screen PWA opens LINE authorization from the login tap', async ()
   assert.equal(openCalls,1);
   assert.equal(authWindow.sessionStorage['factory-pwa-line-auth-popup-v1'],'1');
   assert.equal(options.authWindow,authWindow);
-  assert.equal(options.disableAutoLogin,false);
+  assert.equal(options.disableAutoLogin,true);
   assert.equal(result.popup,true);
 });
 
