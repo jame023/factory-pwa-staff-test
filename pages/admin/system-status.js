@@ -1,6 +1,7 @@
-import { getLiveAdminContext } from '../../js/live-admin-context.js?v=1.3.442';
-import { escapeHtml, thaiDateTime } from '../../js/utils.js?v=1.3.442';
-import { APP_VERSION } from '../../js/config.js?v=1.3.442';
+import { getLiveAdminContext } from '../../js/live-admin-context.js?v=1.3.443';
+import { escapeHtml, thaiDateTime } from '../../js/utils.js?v=1.3.443';
+import { APP_VERSION } from '../../js/config.js?v=1.3.443';
+import { LEAVE_WINDOW_MESSAGE } from '../../js/leave-rules.js?v=1.3.443';
 
 const stamp = value => value ? thaiDateTime(value) : 'ยังไม่มีข้อมูล';
 const number = value => Number.isSafeInteger(value) && value >= 0 ? String(value) : 'ยังตรวจสอบไม่ได้';
@@ -25,6 +26,7 @@ export async function render(root, context = {}) {
         card('เครื่องอ่านบัตร RFID',line('เครื่องที่ลงทะเบียน',number(data.rfid.registered))+line('เครื่องที่เปิดใช้งาน',number(data.rfid.active))+line('ติดต่อระบบล่าสุด',stamp(data.rfid.last_seen_at))+line('รับรายการสแกนล่าสุด',stamp(data.rfid.last_received_at))+(data.rfid.registered===0?'<p class="notice notice-warning">ยังไม่มีเครื่องอ่านบัตรลงทะเบียน จึงยังตรวจการแตะบัตรจากเครื่องจริงไม่ได้</p>':''))+
         card('รายงานอัตโนมัติ',line('รายวัน', 'ทุกวัน 20:50 น. เวลาไทย')+line('สร้างสรุปรายวันล่าสุด',stamp(data.reports.daily_at))+line('รายสัปดาห์','ทุกวันอาทิตย์ 18:00 น. เวลาไทย')+line('สร้างสรุปรายสัปดาห์ล่าสุด',stamp(data.reports.weekly_at))+'<p class="help-text">เวลานี้เป็นเวลาสร้างรายการในแอป การรับแจ้งเตือนบนอุปกรณ์ต้องตรวจแยก</p>')+
         card('การส่งแจ้งเตือน',line('รอส่ง',number(data.push.pending))+line('กำลังส่ง',number(data.push.processing))+line('ค้างเกิน 5 นาที',number(data.push.stale))+line('ส่งไม่สำเร็จ / ยืนยันผลไม่ได้',number(data.push.failed))+line('ประมวลผลเสร็จ',number(data.push.processed))+line('อุปกรณ์ที่เปิดรับ',number(data.push.active_subscriptions))+line('ผู้ให้บริการรับข้อความล่าสุด',stamp(data.push.last_provider_accept_at))+'<p class="help-text">ผู้ให้บริการรับข้อความแล้ว ยังไม่ยืนยันว่าอุปกรณ์แสดงหรือผู้ใช้เปิดอ่าน ไม่มีปุ่มส่งซ้ำในหน้านี้</p>')+
+        card('คำขอลา',line('เวลาส่งและแก้ไขคำขอ',LEAVE_WINDOW_MESSAGE)+'<p class="help-text">เปิดรับทุกวัน โดยอ้างอิงเวลาไทยของเซิร์ฟเวอร์</p>')+
         card('ตัวตั้งเวลา',line('สถานะ',data.scheduler.active?'เปิดใช้งาน':'ยังไม่เปิดใช้งาน')+line('ตรวจรอบล่าสุด',stamp(data.scheduler.last_at))+line('ผลรอบล่าสุด',data.scheduler.last_status==='succeeded'?'ทำงานสำเร็จ':data.scheduler.last_status||'ยังไม่มีข้อมูล'))+
         '</div></div>';
       root.querySelector('[data-status-refresh]')?.addEventListener('click',()=>void refresh());

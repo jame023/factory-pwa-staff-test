@@ -1,8 +1,8 @@
-import { subscribeStore } from "../../js/state.js?v=1.3.442";
-import { APP_MODE } from "../../js/config.js?v=1.3.442";
-import { readAttendanceDashboard } from "../../adapters/package03.js?v=1.3.442";
-import { attendanceCheckInLabel, bangkokToday, escapeHtml, thaiDate } from "../../js/utils.js?v=1.3.442";
-import { formatMinuteDuration, normalizeExecutiveAttendanceRows, summarizeExecutiveAttendance, validateAttendanceRange } from "../../js/executive-attendance-rules.js?v=1.3.442";
+import { subscribeStore } from "../../js/state.js?v=1.3.443";
+import { APP_MODE } from "../../js/config.js?v=1.3.443";
+import { readAttendanceDashboard } from "../../adapters/package03.js?v=1.3.443";
+import { attendanceCheckInLabel, bangkokToday, escapeHtml, thaiDate } from "../../js/utils.js?v=1.3.443";
+import { formatMinuteDuration, normalizeExecutiveAttendanceRows, summarizeExecutiveAttendance, validateAttendanceRange } from "../../js/executive-attendance-rules.js?v=1.3.443";
 
 const esc = value => escapeHtml(value == null ? "" : String(value));
 const groupsText = groups => Array.isArray(groups) && groups.length ? groups.join(", ") : "—";

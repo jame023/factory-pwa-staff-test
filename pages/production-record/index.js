@@ -1,12 +1,12 @@
-import * as api from '../../adapters/package05.js?v=1.3.442';
-import {isProductionEmployee} from '../../js/permissions.js?v=1.3.442';
-import * as workApi from '../../adapters/package07.js?v=1.3.442';
-import {bangkokToday, escapeHtml as e, thaiDate} from '../../js/utils.js?v=1.3.442';
-import {requireOnlineAction} from '../../js/offline.js?v=1.3.442';
-import {statCard} from '../../components/app-card.js?v=1.3.442';
-import {getAuthContext} from '../../js/access-context.js?v=1.3.442';
-import {APP_MODE} from '../../js/config.js?v=1.3.442';
-import {createDraftControls} from '../../components/local-draft-controls.js?v=1.3.442';
+import * as api from '../../adapters/package05.js?v=1.3.443';
+import {isProductionEmployee} from '../../js/permissions.js?v=1.3.443';
+import * as workApi from '../../adapters/package07.js?v=1.3.443';
+import {bangkokToday, escapeHtml as e, thaiDate} from '../../js/utils.js?v=1.3.443';
+import {requireOnlineAction} from '../../js/offline.js?v=1.3.443';
+import {statCard} from '../../components/app-card.js?v=1.3.443';
+import {getAuthContext} from '../../js/access-context.js?v=1.3.443';
+import {APP_MODE} from '../../js/config.js?v=1.3.443';
+import {createDraftControls} from '../../components/local-draft-controls.js?v=1.3.443';
 
 export async function render(root, context, {embedded=false} = {}) {
   const entryIdentity=APP_MODE==='supabase-line'?getAuthContext():null;
@@ -17,7 +17,7 @@ export async function render(root, context, {embedded=false} = {}) {
       current.session_id===entryIdentity?.session_id&&current.permissions_version===entryIdentity?.permissions_version;
   };
   if(!embedded && context.workspace==='employee' && ['employee','admin'].includes(context.user.role)){
-    const work=await import('../work-session/index.js?v=1.3.442');
+    const work=await import('../work-session/index.js?v=1.3.443');
     return work.render(root,{...context,workType:'ผลิต'});
   }
   root.innerHTML='<p class="page-loading">กำลังโหลดข้อมูลผลิต…</p>';

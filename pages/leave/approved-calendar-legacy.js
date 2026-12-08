@@ -1,6 +1,6 @@
-import * as calendarApi from "../../adapters/package08.js?v=1.3.442";
-import { watchChanges, mockLiveEnabled } from "../../js/live-updates.js?v=1.3.442";
-import { bangkokToday, escapeHtml, thaiDate } from "../../js/utils.js?v=1.3.442";
+import * as calendarApi from "../../adapters/package08.js?v=1.3.443";
+import { watchChanges, mockLiveEnabled } from "../../js/live-updates.js?v=1.3.443";
+import { bangkokToday, escapeHtml, thaiDate } from "../../js/utils.js?v=1.3.443";
 
 const monthPattern = /^\d{4}-(0[1-9]|1[0-2])$/;
 

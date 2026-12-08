@@ -1,20 +1,20 @@
-import { accountConfirmationIdentity, hasAccountConfirmation, rememberAccountConfirmation, clearAccountConfirmation } from './account-confirmation-state.js?v=1.3.442';
-import { notificationRouteWithTarget } from './notification-destination.js?v=1.3.442';
-import { normalizeRoute, safeReturnRoute } from './route-policy.js?v=1.3.442';
-import { requireAccess, getAuthContext as accessContext, resolveDefaultRoute } from './access-context.js?v=1.3.442';
-import { authProvider, PWA_LINE_AUTH_POPUP_KEY } from './auth.js?v=1.3.442';
-import { verifySession,refreshSession,revokeSession,listenAuthState,getAuthContext } from './session-manager.js?v=1.3.442';
-import { startRouter,stopRouter,refreshRoute,invalidateRoute,canNavigateBack,navigateBack } from './router.js?v=1.3.442';
-import { renderAppHeader } from '../components/app-header.js?v=1.3.442';
-import { renderBottomNav } from '../components/bottom-nav.js?v=1.3.442';
-import { renderLoginScreen } from '../components/login-screen.js?v=1.3.442';
-import { renderAccountConfirmation } from '../components/account-confirmation.js?v=1.3.442';
-import { showStatusModal,isStatusModalOpen } from '../components/status-modal.js?v=1.3.442';
-import { showToast } from '../components/toast.js?v=1.3.442';
-import { hideActionPopup } from '../components/action-popup.js?v=1.3.442';
-import { escapeHtml } from './utils.js?v=1.3.442';
-import { startCalendarNotifications } from './notifications.js?v=1.3.442';
-import { disableDeviceNotifications, enableDeviceNotifications, readDeviceNotificationState } from './notification-client.js?v=1.3.442';
+import { accountConfirmationIdentity, hasAccountConfirmation, rememberAccountConfirmation, clearAccountConfirmation } from './account-confirmation-state.js?v=1.3.443';
+import { notificationRouteWithTarget } from './notification-destination.js?v=1.3.443';
+import { normalizeRoute, safeReturnRoute } from './route-policy.js?v=1.3.443';
+import { requireAccess, getAuthContext as accessContext, resolveDefaultRoute } from './access-context.js?v=1.3.443';
+import { authProvider, PWA_LINE_AUTH_POPUP_KEY } from './auth.js?v=1.3.443';
+import { verifySession,refreshSession,revokeSession,listenAuthState,getAuthContext } from './session-manager.js?v=1.3.443';
+import { startRouter,stopRouter,refreshRoute,invalidateRoute,canNavigateBack,navigateBack } from './router.js?v=1.3.443';
+import { renderAppHeader } from '../components/app-header.js?v=1.3.443';
+import { renderBottomNav } from '../components/bottom-nav.js?v=1.3.443';
+import { renderLoginScreen } from '../components/login-screen.js?v=1.3.443';
+import { renderAccountConfirmation } from '../components/account-confirmation.js?v=1.3.443';
+import { showStatusModal,isStatusModalOpen } from '../components/status-modal.js?v=1.3.443';
+import { showToast } from '../components/toast.js?v=1.3.443';
+import { hideActionPopup } from '../components/action-popup.js?v=1.3.443';
+import { escapeHtml } from './utils.js?v=1.3.443';
+import { startCalendarNotifications } from './notifications.js?v=1.3.443';
+import { disableDeviceNotifications, enableDeviceNotifications, readDeviceNotificationState } from './notification-client.js?v=1.3.443';
 
 const page=document.getElementById('page-root'),header=document.getElementById('header-root'),nav=document.getElementById('nav-root'),loading=document.getElementById('page-loading');
 let modal,session,stopNotifications,timer,working=false,started=false,applicantMounted=false;
@@ -383,7 +383,7 @@ async function mountVerifiedSession() {
     if(needsAccountConfirmation(session)){accountConfirmation(session);return;}
     if(session.applicant) {
       stopRouter();started=false;
-      applicantMounted=true;const {mountRegistration}=await import('../pages/registration/index.js?v=1.3.442');
+      applicantMounted=true;const {mountRegistration}=await import('../pages/registration/index.js?v=1.3.443');
       if(!session?.applicant||!applicantMounted)return;
       const registrationRoot=document.createElement('div');page.replaceChildren(registrationRoot);
       await mountRegistration(registrationRoot,{logout});

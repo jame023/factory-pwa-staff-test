@@ -1,9 +1,9 @@
-import * as screenApi from "../../adapters/package01.js?v=1.3.442";
-import { statCard } from "../../components/app-card.js?v=1.3.442";
-import { bangkokToday, escapeHtml, thaiDate, thaiDateTime } from "../../js/utils.js?v=1.3.442";
-import { requireOnlineAction } from "../../js/offline.js?v=1.3.442";
-import { isScreenEmployee } from "../../js/permissions.js?v=1.3.442";
-import { renderScreenHistory } from './history.js?v=1.3.442';
+import * as screenApi from "../../adapters/package01.js?v=1.3.443";
+import { statCard } from "../../components/app-card.js?v=1.3.443";
+import { bangkokToday, escapeHtml, thaiDate, thaiDateTime } from "../../js/utils.js?v=1.3.443";
+import { requireOnlineAction } from "../../js/offline.js?v=1.3.443";
+import { isScreenEmployee } from "../../js/permissions.js?v=1.3.443";
+import { renderScreenHistory } from './history.js?v=1.3.443';
 
 const machines = ["สกรีน B1 (แพ็คคอยาว)", "สกรีน B2 (คอสั้น)", "สกรีน B3 (คอยาว)"];
 const renderRows = rows => [...rows].sort((a,b) => String(b.createdAt || "").localeCompare(String(a.createdAt || ""))).slice(0, 8).map(item => {
@@ -24,7 +24,7 @@ export async function render(root, context) {
     return renderScreenHistory(root, context);
   }
   if (context.workspace === "employee" && ["employee","admin"].includes(context.user.role)) {
-    const work = await import('../work-session/index.js?v=1.3.442');
+    const work = await import('../work-session/index.js?v=1.3.443');
     return work.render(root,{...context,workType:'ผลิต'});
   }
   root.innerHTML = '<div class="page-loading"><span class="loading-spinner"></span><span>กำลังโหลดข้อมูลสกรีน…</span></div>';

@@ -1,10 +1,10 @@
-import { createReadStatus } from '../../components/read-status.js?v=1.3.442';
-import { escapeHtml } from '../../js/utils.js?v=1.3.442';
-import { showStatusModal, isStatusModalOpen } from '../../components/status-modal.js?v=1.3.442';
-import { confirmAction } from '../../components/modal.js?v=1.3.442';
-import { createSupabaseItemNameRepository } from '../../js/item-name-admin-repository.js?v=1.3.442';
-import { APP_MODE, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from '../../js/config.js?v=1.3.442';
-import { getMachineAdminSession, loginToMachineAdmin, logoutFromMachineAdmin } from '../../js/machine-admin-auth.js?v=1.3.442';
+import { createReadStatus } from '../../components/read-status.js?v=1.3.443';
+import { escapeHtml } from '../../js/utils.js?v=1.3.443';
+import { showStatusModal, isStatusModalOpen } from '../../components/status-modal.js?v=1.3.443';
+import { confirmAction } from '../../components/modal.js?v=1.3.443';
+import { createSupabaseItemNameRepository } from '../../js/item-name-admin-repository.js?v=1.3.443';
+import { APP_MODE, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from '../../js/config.js?v=1.3.443';
+import { getMachineAdminSession, loginToMachineAdmin, logoutFromMachineAdmin } from '../../js/machine-admin-auth.js?v=1.3.443';
 
 const DATE = new Intl.DateTimeFormat('th-TH', { timeZone: 'Asia/Bangkok', dateStyle: 'medium', timeStyle: 'short' });
 const esc = escapeHtml;
