@@ -9,7 +9,7 @@ import path from 'node:path';
 const root = process.env.SIP_SOURCE_ROOT || path.resolve(import.meta.dirname, '..');
 const flush = async () => { for (let i = 0; i < 8; i++) await new Promise(setImmediate); };
 const deferred = () => { let resolve, reject; const promise = new Promise((a,b) => { resolve=a; reject=b; }); return {promise,resolve,reject}; };
-async function harness({app=false,storedInitially=true,storageRecords=new Map(),clockStart=Date.UTC(2026,10,28),pathname='/factory-pwa/'}={}) {
+async function harness({app=false,storedInitially=true,storageRecords=new Map(),clockStart=Date.UTC(2026,10,28),pathname='/factory-pwa/',reserveLoginWindow=()=>null,clearAuthSession=null}={}) {
   let now=clockStart, nextId=0, stored=storedInitially, expiry=now+3600000;
   const timers=new Map(), listeners=new Map(), docListeners=new Map(), storage=storageRecords;
   const calls=[], loginCalls=[], events=[], modals=[], toasts=[], roots=new Map(), returnStorage=new Map();
@@ -21,7 +21,7 @@ async function harness({app=false,storedInitially=true,storageRecords=new Map(),
     if(nextResult) return nextResult(options);
     if(options.forceRefresh) expiry=now+3600000;
     return fixture();
-  }, async login(options) {loginCalls.push(options);}};
+  }, async login(options) {loginCalls.push(options);},reserveLoginWindow(){return reserveLoginWindow();}};
   const accountButtons=new Map();
   const element=()=>({hidden:false,inert:false,innerHTML:'',isConnected:true,dataset:{},disabled:false,
     replaceChildren(){this.innerHTML='';},querySelector(selector){
@@ -61,7 +61,7 @@ async function harness({app=false,storedInitially=true,storageRecords=new Map(),
     return new vm.SyntheticModule(Object.keys(exports),function(){for(const [key,value] of Object.entries(exports))this.setExport(key,value);},{context,identifier:id});
   }
   const stubs={
-    'js/auth.js':{authProvider:provider,clearSupabaseSession:async()=>{stored=false;},getSupabaseLineAccessToken:()=> 'test-token'},
+    'js/auth.js':{authProvider:provider,PWA_LINE_AUTH_POPUP_KEY:'factory-pwa-line-auth-popup-v1',clearSupabaseSession:clearAuthSession||(async()=>{stored=false;}),getSupabaseLineAccessToken:()=> 'test-token'},
     'js/config.js':{APP_MODE:'supabase-line',APP_NAME:'Factory SIP',ROLE_LABELS:{employee:'พนักงาน',admin:'Admin'},SUPABASE_URL:'https://example.invalid',SUPABASE_PUBLISHABLE_KEY:'test-key',SUPABASE_LINE_PROVIDER:'test-provider'},
     'js/pkce-oauth.js':{startPkceOAuth(){},completePkceOAuth(){}},
     'js/session-vault.js':{loadSession:async()=>stored?{expires_at:expiry/1000}:null},
@@ -412,6 +412,20 @@ test('switching LINE account revokes the SIP session and explicitly requests acc
   button.click();button.click();await flush();stale.click();await flush();
   assert.equal(h.manager.getAuthContext(),null);assert.equal(h.loginCalls.length,1);
   assert.equal(h.loginCalls[0].selectAccount,true);assert.equal(h.notificationStarts,0);
+});
+test('iOS account switch reserves LINE window before waiting for sign-out',async()=>{
+  const order=[],signOut=deferred(),authWindow={close(){this.closed=true;}};
+  const h=await harness({app:true,
+    reserveLoginWindow:()=>{order.push('reserve');return authWindow;},
+    clearAuthSession:()=>{order.push('sign-out');return signOut.promise;}});
+  h.setResult(()=>lineContext(h));h.entry.startSessionApp();await flush();
+  h.accountButtons.get('[data-account-switch]').click();await flush();
+  assert.deepEqual(order,['reserve','sign-out']);
+  assert.equal(h.loginCalls.length,0,'OAuth waits for sign-out to finish');
+  signOut.resolve();await flush();
+  assert.equal(h.loginCalls.length,1);
+  assert.equal(h.loginCalls[0].authWindow,authWindow);
+  assert.equal(h.loginCalls[0].selectAccount,true);
 });
 async function switchAccountHarness(storageRecords=new Map()) {
   const h=await harness({app:true,storageRecords});h.setResult(()=>lineContext(h));

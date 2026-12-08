@@ -33,7 +33,7 @@ function environment(hash,extra={}){
  run('js/utils.js');scope.e=scope.escapeHtml;
  run('js/notification-destination.js');
  run('js/notification-display.js');run('js/notification-report.js');run('js/live-updates.js');run('js/app-update-guard.js');
- const context={workspace:hash.includes('/executive/')?'executive':'employee',user:{role:'admin',groups:['ออฟฟิศ'],selectedGroup:'ออฟฟิศ'},signal:controller.signal,showToast(){}};
+  const context={workspace:hash.includes('/executive/')?'executive':'employee',user:{id:selfId,role:'admin',groups:['ออฟฟิศ'],selectedGroup:'ออฟฟิศ'},signal:controller.signal,showToast(){}};
  return{dom,w,root,scope,context,auth,run,controller};
 }
 
@@ -50,6 +50,29 @@ test('actual inbox markup links legacy leave/calendar rows to different pages an
  assert.equal(links[1].getAttribute('href').split('?')[0],'#/executive/calendar');
  assert.equal(env.root.querySelectorAll('[data-mark-read]').length,3);
  assert.match(env.root.querySelector('[data-notification-id="three"]').textContent,/รายละเอียดแสดงอยู่ในแจ้งเตือนนี้/);
+ env.dom.window.close();
+});
+
+test('Admin employee workspace shows both leave submission and review actions',async()=>{
+ const rendered=[];
+ const env=environment('#/employee/leave',{
+  api:{readLeaveNoticeHistory:async()=>[]},
+  renderEmployeeLeave(host){rendered.push('self-service');host.innerHTML='<form id="leave-form"></form><section data-leave-entitlement></section>';},
+  renderLeaveManager(host,context,options={}){rendered.push({review:true,hideCalendar:options.hideCalendar});host.innerHTML='<button data-decision="approved"></button><button data-decision="rejected"></button>';},
+  renderLeaveMedia:()=>'',mountApprovedLeaveCalendar:()=>{},
+  storedLeaveItems:item=>item.dates.map(day=>({date:day.date,label:'เต็มวัน'})),enumerateLeaveDates:()=>[],
+  isLeaveSubmissionOpen:()=>true,LEAVE_WINDOW_MESSAGE:'',requireOnlineAction:()=>true,confirmAction:async()=>false
+ });
+ env.run('js/permissions.js');
+  env.run('js/leave-review-policy.js');
+ env.run('pages/leave/index.js');
+ await env.scope.render(env.root,env.context);
+ assert.deepEqual(rendered,['self-service',{review:true,hideCalendar:true}]);
+ assert.ok(env.root.querySelector('#leave-form'),'Admin keeps the full employee leave submission flow');
+ assert.ok(env.root.querySelector('[data-leave-entitlement]'),'Admin keeps the employee quota display');
+ assert.ok(env.root.querySelector('[data-admin-review] [data-decision="approved"]'),'Admin also gets review actions');
+ assert.ok(env.root.querySelector('[data-admin-review] [data-decision="rejected"]'),'Admin can reject requests too');
+ assert.ok(env.root.querySelector('[data-admin-leave-notices]'),'existing leave notification history remains available');
  env.dom.window.close();
 });
 

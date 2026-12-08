@@ -1,6 +1,6 @@
-import { showApprovedLeaveDetails } from '../../components/approved-leave-details.js?v=1.3.441';
-import * as leaveApi from "../../adapters/package09.js?v=1.3.441";
-import { bangkokToday, escapeHtml, thaiDate } from "../../js/utils.js?v=1.3.441";
+import { showApprovedLeaveDetails } from '../../components/approved-leave-details.js?v=1.3.442';
+import * as leaveApi from "../../adapters/package09.js?v=1.3.442";
+import { bangkokToday, escapeHtml, thaiDate } from "../../js/utils.js?v=1.3.442";
 
 const monthPattern = /^(?!0000)\d{4}-(0[1-9]|1[0-2])$/;
 const standardGroups = ["สกรีน", "ผลิต", "ขนส่ง", "ออฟฟิศ", "ผู้บริหาร", "Admin"];

@@ -14,11 +14,12 @@ function source(file) { return (file==='js/auth.js' ? plain(fs.readFileSync(path
 function pkceHarness() {
   const events = [], storage = new Map();
   const location = { assigned: '', assign(url) { this.assigned = url; events.push('redirect'); } };
+  const authWindow = {location:{assigned:'',assign(url){this.assigned=url;events.push('popup-redirect');}},sessionStorage:{setItem(){}}};
   const context = vm.createContext({crypto:webcrypto, Uint8Array, TextEncoder, btoa, URL, URLSearchParams, Date, location,
     withOAuthLock:action=>action(), saveOAuthAttempt:async attempt=>{events.push('saved');return attempt;},
     sessionStorage:{setItem:(key,value)=>storage.set(key,value),removeItem:key=>storage.delete(key)}});
   const {startPkceOAuth} = vm.runInContext(`(function(){${source('js/pkce-oauth.js')};return {startPkceOAuth};})()`, context);
-  return {startPkceOAuth,events,storage,location};
+  return {startPkceOAuth,events,storage,location,authWindow};
 }
 
 test('LINE SSO confirmation keeps PKCE and disables auto-login', async () => {
@@ -47,16 +48,67 @@ test('PKCE defaults to allowing LINE mobile login without forcing password entry
   assert.equal(params.has('switch_amr'), false);
 });
 
+test('installed PWA can keep the PKCE callback in its opened window', async () => {
+  const h = pkceHarness();
+  const handoff = await h.startPkceOAuth({supabaseUrl:'https://example.supabase.co',provider:'custom:factory-pwa-line',
+    redirectTo:'https://example.invalid/factory-pwa/',authWindow:h.authWindow});
+  assert.equal(handoff.popup,true);
+  assert.equal(h.location.assigned,'');
+  const url = new URL(h.authWindow.location.assigned);
+  assert.equal(url.searchParams.get('redirect_to'),'https://example.invalid/factory-pwa/');
+  assert.equal(url.searchParams.get('code_challenge_method'),'s256');
+  assert.match(url.searchParams.get('code_challenge'),/^[A-Za-z0-9_-]{43}$/);
+  assert.equal(h.authWindow.opener,null);
+  assert.deepEqual(h.events,['saved','popup-redirect']);
+});
+
 test('provider allows LINE mobile login without changing the callback', async () => {
   let options;
   const context=vm.createContext({APP_MODE:'supabase-line',SUPABASE_URL:'https://example.supabase.co',
     SUPABASE_PUBLISHABLE_KEY:'public-test',SUPABASE_LINE_PROVIDER:'custom:factory-pwa-line',
+    navigator:{userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X)',standalone:false},
     location:{origin:'https://example.invalid',pathname:'/factory-pwa/'},
     localStorage:{removeItem(){}},withSessionLock:action=>action(),startPkceOAuth:async value=>{options=value;}});
   const {authProvider}=vm.runInContext(`(function(){${source('js/auth.js')};return {authProvider};})()`,context);
   await authProvider.login();
   assert.equal(options.disableAutoLogin,false);
   assert.equal(options.redirectTo,'https://example.invalid/factory-pwa/');
+  assert.equal(options.authWindow,null);
+});
+
+test('iOS Home Screen PWA opens LINE authorization from the login tap', async () => {
+  let options,openCalls=0;
+  const authWindow={sessionStorage:{setItem(key,value){this[key]=value;}},close(){this.closed=true;},location:{}};
+  const context=vm.createContext({APP_MODE:'supabase-line',SUPABASE_URL:'https://example.supabase.co',
+    SUPABASE_PUBLISHABLE_KEY:'public-test',SUPABASE_LINE_PROVIDER:'custom:factory-pwa-line',
+    navigator:{userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X)',standalone:true},
+    open(url,target){openCalls++;assert.equal(url,'about:blank');assert.equal(target,'_blank');return authWindow;},
+    location:{origin:'https://example.invalid',pathname:'/factory-pwa/'},
+    localStorage:{removeItem(){}},withSessionLock:action=>action(),
+    startPkceOAuth:async value=>{options=value;return {popup:Boolean(value.authWindow)};}});
+  const {authProvider}=vm.runInContext(`(function(){${source('js/auth.js')};return {authProvider};})()`,context);
+  const result=await authProvider.login();
+  assert.equal(openCalls,1);
+  assert.equal(authWindow.sessionStorage['factory-pwa-line-auth-popup-v1'],'1');
+  assert.equal(options.authWindow,authWindow);
+  assert.equal(options.disableAutoLogin,false);
+  assert.equal(result.popup,true);
+});
+
+test('iOS PWA login retry reuses its current authorization window', async () => {
+  let options,openCalls=0;
+  const context=vm.createContext({APP_MODE:'supabase-line',SUPABASE_URL:'https://example.supabase.co',
+    SUPABASE_PUBLISHABLE_KEY:'public-test',SUPABASE_LINE_PROVIDER:'custom:factory-pwa-line',
+    navigator:{userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X)',standalone:true},
+    sessionStorage:{getItem:()=> '1'},open(){openCalls++;return null;},
+    location:{origin:'https://example.invalid',pathname:'/factory-pwa/'},
+    localStorage:{removeItem(){}},withSessionLock:action=>action(),
+    startPkceOAuth:async value=>{options=value;return {popup:Boolean(value.authWindow)};}});
+  const {authProvider}=vm.runInContext(`(function(){${source('js/auth.js')};return {authProvider};})()`,context);
+  const result=await authProvider.login();
+  assert.equal(openCalls,0);
+  assert.equal(options.authWindow,null);
+  assert.equal(result,null);
 });
 
 test('logout wins over an OAuth callback that is still completing', async () => {

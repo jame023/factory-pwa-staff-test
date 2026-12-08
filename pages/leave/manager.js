@@ -1,14 +1,14 @@
-import { readNotificationTarget } from '../../js/notification-destination.js?v=1.3.441';
-import * as api from '../../adapters/package09.js?v=1.3.441';
-import { escapeHtml as e, bangkokToday, thaiDate, thaiDateTime, statusText } from '../../js/utils.js?v=1.3.441';
-import { storedLeaveItems } from '../../js/leave-rules.js?v=1.3.441';
-import { mountApprovedLeaveCalendar } from './approved-calendar.js?v=1.3.441';
-import { canManage } from '../../js/permissions.js?v=1.3.441';
-import { getAuthContext } from '../../js/access-context.js?v=1.3.441';
-import { showStatusModal } from '../../components/status-modal.js?v=1.3.441';
-import { loadingView } from '../../components/loading.js?v=1.3.441';
+import { readNotificationTarget } from '../../js/notification-destination.js?v=1.3.442';
+import * as api from '../../adapters/package09.js?v=1.3.442';
+import { escapeHtml as e, bangkokToday, thaiDate, thaiDateTime, statusText } from '../../js/utils.js?v=1.3.442';
+import { storedLeaveItems } from '../../js/leave-rules.js?v=1.3.442';
+import { mountApprovedLeaveCalendar } from './approved-calendar.js?v=1.3.442';
+import { canManage } from '../../js/permissions.js?v=1.3.442';
+import { getAuthContext } from '../../js/access-context.js?v=1.3.442';
+import { showStatusModal } from '../../components/status-modal.js?v=1.3.442';
+import { loadingView } from '../../components/loading.js?v=1.3.442';
 import { defaultLeaveReportRange, formatLeaveDays, validateLeaveManagerQueueResponse,
-  validateLeaveManagerReportResponse, validateLeaveReportRange } from '../../js/leave-manager-rules.js?v=1.3.441';
+  validateLeaveManagerReportResponse, validateLeaveReportRange } from '../../js/leave-manager-rules.js?v=1.3.442';
 
 const LEAVE_GROUPS=['ออฟฟิศ','สกรีน','ผลิต','ขนส่ง'];
 const QUEUE_SIZE=25,REPORT_SIZE=25;
@@ -46,7 +46,7 @@ function readSaved(key,fallback,validate){
 function saveFilters(key,value){try{sessionStorage.setItem(key,JSON.stringify(value));}catch{}}
 function labelReview(value){return value==='approved'?'อนุมัติ':value==='rejected'?'ไม่อนุมัติ':'ดำเนินการ';}
 
-export async function renderLeaveManager(root,context){
+export async function renderLeaveManager(root,context,{hideCalendar=false}={}){
   const auth=getAuthContext();
   if(!auth.authenticated||auth.active!==true||!canManage(auth.role)){
     root.innerHTML='<section class="card card-pad"><h1>ไม่มีสิทธิ์</h1><p>บัญชีนี้ไม่มีสิทธิ์ตรวจคำขอลา</p></section>';return;
@@ -80,7 +80,7 @@ export async function renderLeaveManager(root,context){
           <div class="manager-filter-actions"><button class="button button-primary" type="submit">แสดงรายการ</button> <button class="button" data-clear-queue type="button">ล้างตัวกรอง</button></div>
         </form><div class="leave-manager-list-meta" data-queue-meta></div><div data-queue-content>${loadingView('กำลังโหลดคำขอลา…')}</div>
       </section>
-      <section class="card card-pad attendance-section" data-leave-calendar></section>
+      ${hideCalendar?'':'<section class="card card-pad attendance-section" data-leave-calendar></section>'}
     </section>
     <section id="leave-manager-report" class="leave-manager-panel" role="tabpanel" data-leave-panel="report" hidden>
       <section class="card card-pad attendance-section"><div class="section-title"><div><h2>รายงานการลา</h2><p class="small-muted">อ้างวันที่ลา Asia/Bangkok • แสดงส่วนของวันที่ทับซ้อนช่วงที่เลือก • วันที่ส่งและวันที่ตรวจแสดงแยกกัน</p></div></div>
@@ -260,7 +260,7 @@ export async function renderLeaveManager(root,context){
       <section class="leave-manager-detail-section"><h4>หลักฐานแนบ</h4><div data-leave-proof>${item.attachments?.length?`<p>${item.attachments.length} รูปแนบถูกเก็บใน private Storage</p><button class="button button-small" type="button" data-load-leave-proof>เปิดหลักฐาน</button>`:'<p class="small-muted">คำขอนี้ไม่มีรูปแนบ</p>'}</div></section>
       ${audit?`<section class="leave-manager-detail-section"><h4>Audit ล่าสุด</h4><p>${e(audit.action||'มีบันทึกการเปลี่ยนแปลง')} · ผู้ดำเนินการ ${e(audit.actor_employee_id||'—')} · ${e(thaiDateTime(audit.created_at))}</p></section>`:'<p class="small-muted">ไม่พบ Audit ล่าสุดในรายละเอียดที่อ่านได้</p>'}
       ${item.status==='pending'&&own?'<p class="notice notice-warning">ผู้ตรวจเป็นเจ้าของหรือเป็นผู้ยื่นแทนคำขอนี้ จึงยังไม่เปิดให้พิจารณาจนกว่าจะยืนยันนโยบาย</p>':''}
-      ${canReview?`<section class="leave-manager-review"><h4>ผลพิจารณา</h4><label class="field"><span>เหตุผลเมื่อไม่อนุมัติ (จำเป็น)</span><textarea data-rejection-reason maxlength="500" placeholder="ระบุเหตุผลให้ผู้ขอลาทราบ"></textarea></label><p class="small-muted">ผลอนุมัติหรือไม่อนุมัติใช้วันและช่วงตามคำขอเดิม ไม่แก้ไขเนื้อหาคำขอ</p><div class="form-actions"><button class="button button-primary" type="button" data-decision="approved">อนุมัติ</button><button class="button button-danger" type="button" data-decision="rejected">ไม่อนุมัติ</button></div></section>`:''}
+      ${canReview&&!own?`<section class="leave-manager-review"><h4>ผลพิจารณา</h4><label class="field"><span>เหตุผลเมื่อไม่อนุมัติ (จำเป็น)</span><textarea data-rejection-reason maxlength="500" placeholder="ระบุเหตุผลให้ผู้ขอลาทราบ"></textarea></label><p class="small-muted">ผลอนุมัติหรือไม่อนุมัติใช้วันและช่วงตามคำขอเดิม ไม่แก้ไขเนื้อหาคำขอ</p><div class="form-actions"><button class="button button-primary" type="button" data-decision="approved">อนุมัติ</button><button class="button button-danger" type="button" data-decision="rejected">ไม่อนุมัติ</button></div></section>`:''}
       ${canCancel?`<section class="leave-manager-review leave-manager-cancel"><h4>ยกเลิกคำขอลา</h4><label class="field"><span>เหตุผลการยกเลิก (จำเป็น)</span><textarea data-cancellation-reason maxlength="500" placeholder="แจ้งเหตุผลให้พนักงานทราบ"></textarea></label><p class="small-muted">ยกเลิกได้เฉพาะคำขอที่รอตรวจหรืออนุมัติแล้ว การยกเลิกจะบันทึกชื่อผู้ดำเนินการและ Audit</p><div class="form-actions"><button class="button button-danger" type="button" data-cancel-leave>ยกเลิกคำขอ</button></div></section>`:''}
       </div>`;
     detailHost.querySelector('[data-load-leave-proof]')?.addEventListener('click',()=>void loadProof(item.id));
@@ -467,7 +467,7 @@ export async function renderLeaveManager(root,context){
   if(context.workspace==='employee'&&auth.role==='admin'){
     root.classList.add('leave-manager-admin-workspace');
   }
-  if(alive())mountApprovedLeaveCalendar(root,context);
+  if(!hideCalendar&&alive())mountApprovedLeaveCalendar(root,context);
   void loadQueue({reset:true});
   const target=readNotificationTarget(location.hash);
   if(target.leaveId&&alive())await openDetail(target.leaveId);

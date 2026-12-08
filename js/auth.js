@@ -1,21 +1,31 @@
-import { clearAccountConfirmation } from './account-confirmation-state.js?v=1.3.441';
-import { loadSession, deleteSession, withSessionLock } from './session-vault.js?v=1.3.441';
-import { getAuthClient } from './supabase-auth-client.js?v=1.3.441';
+import { clearAccountConfirmation } from './account-confirmation-state.js?v=1.3.442';
+import { loadSession, deleteSession, withSessionLock } from './session-vault.js?v=1.3.442';
+import { getAuthClient } from './supabase-auth-client.js?v=1.3.442';
 import { APP_MODE, MOCK_USERS, ROLE_LABELS, MOCK_SESSION_ROLE, MOCK_SESSION_GROUP, LINE_LIFF_ID, API_BASE_URL,
-  SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_LINE_PROVIDER } from "./config.js?v=1.3.441";
-import { startPkceOAuth, completePkceOAuth } from "./pkce-oauth.js?v=1.3.441";
+  SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_LINE_PROVIDER } from "./config.js?v=1.3.442";
+import { startPkceOAuth, completePkceOAuth } from "./pkce-oauth.js?v=1.3.442";
 
-import { requestReadOnly } from "./read-only-api.js?v=1.3.441";
-import { normalizeRole, normalizeGroup } from "./permissions.js?v=1.3.441";
-import { ACTIVE_DIRECTORY_NAMES, DIRECTORY_SNAPSHOT_DATE } from './directory-snapshot.js?v=1.3.441';
-import { getStore } from './state.js?v=1.3.441';
+import { requestReadOnly } from "./read-only-api.js?v=1.3.442";
+import { normalizeRole, normalizeGroup } from "./permissions.js?v=1.3.442";
+import { ACTIVE_DIRECTORY_NAMES, DIRECTORY_SNAPSHOT_DATE } from './directory-snapshot.js?v=1.3.442';
+import { getStore } from './state.js?v=1.3.442';
 
 const MOCK_LOGIN_KEY = "factory-pwa-demo-login-v1";
 const LINE_SIGNED_OUT_KEY = "factory-pwa-line-signed-out-v1";
 const SESSION_ROLES = new Set(["employee", "executive", "admin"]);
 const SESSION_GROUPS = new Set(["ผลิต", "สกรีน", "ขนส่ง", "ออฟฟิต"]);
 const SUPABASE_SESSION_KEY = "factory-pwa-line-supabase-session-v1";
+export const PWA_LINE_AUTH_POPUP_KEY = 'factory-pwa-line-auth-popup-v1';
 let liffPromise;
+
+function isIosHomeScreenPwa() {
+  const nav = globalThis.navigator || {};
+  const isIos = /iPhone|iPad|iPod/i.test(nav.userAgent || '') ||
+    (nav.platform === 'MacIntel' && Number(nav.maxTouchPoints) > 1);
+  const isStandalone = nav.standalone === true ||
+    globalThis.matchMedia?.('(display-mode: standalone)').matches === true;
+  return isIos && isStandalone;
+}
 
 export class AuthProvider {
   async getSession() { throw new Error("AuthProvider.getSession must be implemented"); }
@@ -256,15 +266,41 @@ function roleForGroups(groups) {
 }
 
 export class SupabaseLineAuthProvider extends AuthProvider {
-  async login({disableAutoLogin = false,selectAccount = false} = {}) {
+  reserveLoginWindow() {
+    if (!isIosHomeScreenPwa()) return null;
+    let alreadyInAuthWindow = false;
+    try { alreadyInAuthWindow = globalThis.sessionStorage?.getItem(PWA_LINE_AUTH_POPUP_KEY) === '1'; } catch {}
+    if (alreadyInAuthWindow) return null;
+    let authWindow = null;
+    try { authWindow = globalThis.open?.('about:blank', '_blank') || null; } catch {}
+    if (!authWindow) throw new Error('ไม่สามารถเปิดหน้าล็อกอิน LINE ในแอปได้ กรุณาอนุญาตป๊อปอัปแล้วลองอีกครั้ง');
+    try { authWindow.sessionStorage.setItem(PWA_LINE_AUTH_POPUP_KEY, '1'); }
+    catch {
+      try { authWindow.close(); } catch {}
+      throw new Error('ไม่สามารถเปิดหน้าล็อกอิน LINE ในแอปได้ กรุณาอนุญาตป๊อปอัปแล้วลองอีกครั้ง');
+    }
+    return authWindow;
+  }
+
+  async login({disableAutoLogin = false,selectAccount = false,authWindow = null} = {}) {
     if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY || !SUPABASE_LINE_PROVIDER) {
+      try { authWindow?.close(); } catch {}
       throw new Error("การตั้งค่า LINE Login ยังไม่ครบ");
     }
-    // An explicit login is the only action that may clear the local sign-out guard.
-    await withSessionLock(async()=>localStorage.removeItem('factory-pwa-session-signed-out'));
-    await startPkceOAuth({ supabaseUrl:SUPABASE_URL, provider:SUPABASE_LINE_PROVIDER, disableAutoLogin,selectAccount,
-      redirectTo:globalThis.location.origin + globalThis.location.pathname });
-    return null;
+    // iOS Home Screen web apps use separate storage from Safari. Open OAuth
+    // from the tap so its callback returns in the PWA's own storage context.
+    try {
+      authWindow ||= this.reserveLoginWindow();
+      // An explicit login is the only action that may clear the local sign-out guard.
+      await withSessionLock(async()=>localStorage.removeItem('factory-pwa-session-signed-out'));
+      const handoff = await startPkceOAuth({ supabaseUrl:SUPABASE_URL, provider:SUPABASE_LINE_PROVIDER,
+        disableAutoLogin,selectAccount,authWindow,
+        redirectTo:globalThis.location.origin + globalThis.location.pathname });
+      return handoff?.popup ? {popup:true} : null;
+    } catch (error) {
+      try { authWindow?.close(); } catch {}
+      throw error;
+    }
   }
 
   async getSession({forceRefresh=false,onPhase=()=>{}}={}) {

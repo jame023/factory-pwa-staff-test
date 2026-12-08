@@ -15,7 +15,7 @@ async function session(db,role='admin'){
 async function setup(installMachine=true){
  const db=new PGlite();await db.exec(source('tests/fixtures/admin-sql.sql'));await session(db);
  await db.query('insert into public.employees(id,employee_name,main_group) values ($1,$2,$3),($4,$5,$6)',[ACTOR,'Admin','Admin',OWNER,'Worker','ผลิต']);
- await db.query('insert into public.employee_groups(employee_id,group_name) values ($1,$2)',[OWNER,'ผลิต']);
+ await db.query('insert into public.employee_groups(employee_id,group_name) values ($1,$2),($3,$4)',[ACTOR,'Admin',OWNER,'ผลิต']);
  await db.query('insert into public.machines(id,machine_name,machine_code,work_group,active) values ($1,$2,$3,$4,false),($5,$6,$7,$4,false),($8,$9,$10,$4,true)',[OLD,'Renamed old machine','NEW-CODE','ผลิต',OTHER,'Another inactive machine','OTHER',ACTIVE,'Active machine','ACTIVE']);
  await db.query("insert into public.factory_records(id,category,owner_id,group_name,payload,created_by,updated_at) values ($1,'production',$2,'ผลิต',$3,$2,$4)",[RECORD,OWNER,JSON.stringify({machineId:OLD,machine:'Historical name',machineCode:'HIST',date:'2026-12-01',quantity:10,defective:1,note:'before'}),STAMP]);
  if(installMachine)await db.exec(source('supabase/changes/retain_original_inactive_machine.sql'));
@@ -66,6 +66,41 @@ test('attendance RPC records chosen employee separately from acting Admin and re
   assert.equal((await db.query("select count(*)::int as n from public.factory_records where category='attendance'")).rows[0].n,1);
   assert.equal((await db.query("select count(*)::int as n from public.audit_logs where record_id=$1",[result.id])).rows[0].n,1);
   await assert.rejects(attendanceSave(db,{checkIn:'08:30'}),/ADMIN_REQUEST_CONFLICT/);
+ }finally{await db.close();}
+});
+test('attendance rejects new Admin or executive owners but keeps existing owners editable after directory changes',async()=>{
+ const db=await attendanceSetup();try{
+  await assert.rejects(attendanceSave(db,{id:null,owner:ACTOR,date:'2026-12-03',request:'aaaaaaaa-1111-4111-8111-111111111111'}),/EMPLOYEE_INVALID/);
+  const adminWorkgroup='77777777-7777-4777-8777-777777777777';
+  await db.query('insert into public.employees(id,employee_name,main_group,active) values ($1,$2,$3,true)',[adminWorkgroup,'Admin in work group','ผลิต']);
+  await db.query('insert into public.employee_groups(employee_id,group_name) values ($1,$2),($1,$3)',[adminWorkgroup,'ผลิต','Admin']);
+  await assert.rejects(attendanceSave(db,{id:null,owner:adminWorkgroup,date:'2026-12-03',request:'aaaaaaaa-5555-4555-8555-555555555555'}),/EMPLOYEE_INVALID/);
+  const executive='99999999-9999-4999-8999-999999999999';
+  await db.query('insert into public.employees(id,employee_name,main_group,active) values ($1,$2,$3,true)',[executive,'Executive in work group','ผลิต']);
+  await db.query('insert into public.employee_groups(employee_id,group_name) values ($1,$2),($1,$3)',[executive,'ผลิต','ผู้บริหาร']);
+  await assert.rejects(attendanceSave(db,{id:null,owner:executive,date:'2026-12-04',request:'aaaaaaaa-2222-4222-8222-222222222222'}),/EMPLOYEE_INVALID/);
+
+  const legacyAlias='88888888-8888-4888-8888-888888888888';
+  await db.query('insert into public.employees(id,employee_name,main_group,active) values ($1,$2,$3,true)',[legacyAlias,'Legacy alias group','ออฟฟิศ']);
+  await db.query('insert into public.employee_groups(employee_id,group_name) values ($1,$2),($1,$3)',[legacyAlias,'ออฟฟิต','ออฟฟิศ']);
+  await assert.doesNotReject(attendanceSave(db,{id:null,owner:legacyAlias,date:'2026-12-06',request:'aaaaaaaa-6666-4666-8666-666666666666'}));
+
+  const legacyMain='aaaaaaaa-7777-4777-8777-777777777777';
+  await db.query('insert into public.employees(id,employee_name,main_group,active) values ($1,$2,$3,true)',[legacyMain,'Legacy main group','ออฟฟิต']);
+  await db.query('insert into public.employee_groups(employee_id,group_name) values ($1,$2)',[legacyMain,'ออฟฟิต']);
+  await assert.doesNotReject(attendanceSave(db,{id:null,owner:legacyMain,date:'2026-12-07',request:'aaaaaaaa-7777-4777-8777-777777777778'}));
+
+  const legacyMainCanonicalMembership='bbbbbbbb-7777-4777-8777-777777777777';
+  await db.query('insert into public.employees(id,employee_name,main_group,active) values ($1,$2,$3,true)',[legacyMainCanonicalMembership,'Legacy main with canonical membership','ออฟฟิต']);
+  await db.query('insert into public.employee_groups(employee_id,group_name) values ($1,$2)',[legacyMainCanonicalMembership,'ออฟฟิศ']);
+  await assert.doesNotReject(attendanceSave(db,{id:null,owner:legacyMainCanonicalMembership,date:'2026-12-08',request:'bbbbbbbb-7777-4777-8777-777777777778'}));
+
+  const created=await attendanceSave(db,{id:null,owner:OWNER,date:'2026-12-05',request:'aaaaaaaa-3333-4333-8333-333333333333'});
+  await db.query("update public.employees set active=false,main_group='Admin' where id=$1",[OWNER]);
+  await db.query("update public.employee_groups set group_name='Admin' where employee_id=$1 and group_name='ผลิต'",[OWNER]);
+  const corrected=await attendanceSave(db,{id:created.id,owner:OWNER,date:'2026-12-05',checkIn:'08:00',checkOut:'18:00',expected:created.updated_at,request:'aaaaaaaa-4444-4444-8444-444444444444'});
+  assert.equal(corrected.owner_id,OWNER);
+  assert.equal((await db.query('select payload->>\'checkOut\' as check_out from public.factory_records where id=$1',[created.id])).rows[0].check_out,'18:00');
  }finally{await db.close();}
 });
 test('attendance rejects duplicate employee-day, stale edits, owner changes and preserves creator on corrections',async()=>{

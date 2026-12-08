@@ -4,6 +4,8 @@ export const normalizeRole = role => role === "manager" ? "executive" : role;
 export const normalizeGroup = group => group === "ส่งของ" ? "ขนส่ง" : group === "ออฟฟิศ" ? "ออฟฟิต" : group;
 export const canEnterData = role => ["employee", "admin"].includes(normalizeRole(role));
 export const canManage = role => ["executive", "admin"].includes(normalizeRole(role));
+export const canReviewLeaveWorkspace = (role, workspace) => canManage(role) && (workspace !== "employee" || normalizeRole(role) === "admin");
+export const usesEmployeeLeaveSelfService = (role, workspace) => normalizeRole(role) === "employee" && workspace === "employee";
 export const canEditAll = role => normalizeRole(role) === "admin";
 export const isProductionEmployee = user => user?.role === "employee" && Array.isArray(user.groups) && user.groups.includes("ผลิต");
 export const isScreenEmployee = user => user?.role === "employee" && Array.isArray(user.groups) && user.groups.includes("สกรีน");

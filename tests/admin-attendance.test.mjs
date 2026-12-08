@@ -12,13 +12,62 @@ function apiHarness(role='admin',response={id:'record',owner_id:owner,audit_veri
  vm.runInContext(plain('js/screen-history-service.js'),scope);vm.runInContext(plain('js/supabase-app-api.js'),scope);
  return {api:scope.createSupabaseAppApi(),calls};
 }
-test('attendance selector uses active employee UUIDs even without role/name aliases and preserves old owner',()=>{
+test('attendance selector keeps active employee work groups, excludes admin and executive groups, and preserves old owner',()=>{
  const scope=vm.createContext({});vm.runInContext(plain('pages/admin/index.js'),scope);
- const people=[{id:owner,employee_name:'<One>',active:true},{id:actor,employee_name:'Admin',active:true},{id:'inactive',employee_name:'Old',active:false}];
+ const people=[
+  {id:owner,employee_name:'<One>',main_group:'ผลิต',role:'employee',active:true},
+  {id:actor,employee_name:'Admin',main_group:'Admin',role:'admin',active:true},
+  {id:'executive',employee_name:'Executive',main_group:'ผู้บริหาร',role:'executive',active:true},
+  {id:'admin-role',employee_name:'Admin role',role:'admin',main_group:'ผลิต',active:true},
+  {id:'missing-role',employee_name:'Unclassified',main_group:'ผลิต',active:true},
+  {id:'inactive',employee_name:'Old',main_group:'ผลิต',active:false},
+  {id:'legacy-office',employee_name:'Legacy office',main_group:'ออฟฟิต',role:'employee',active:true}
+ ];
  const html=scope.attendanceEmployeeField(people,null,value=>String(value).replaceAll('<','&lt;').replaceAll('>','&gt;'));
- assert.ok(html.includes('value="'+owner+'"'));assert.ok(html.includes('&lt;One&gt;'));assert.ok(html.includes('Admin'));assert.ok(!html.includes('value="inactive"'));
+ assert.ok(html.includes('value="'+owner+'"'));assert.ok(html.includes('&lt;One&gt;'));
+ assert.ok(!html.includes('value="'+actor+'"'));assert.ok(!html.includes('value="executive"'));
+ assert.ok(!html.includes('value="admin-role"'));assert.ok(!html.includes('value="missing-role"'));assert.ok(!html.includes('value="inactive"'));
+ assert.ok(html.includes('value="legacy-office"'),'legacy office spelling remains selectable');
  const old=scope.attendanceEmployeeField(people,{employeeId:'historic',employee:'Historic'},String);
  assert.match(old,/disabled/);assert.match(old,/value="historic" selected/);
+});
+
+test('admin employee directory derives roles from active employee group memberships',async()=>{
+ const adminWorkgroup='admin-workgroup',executiveWorkgroup='executive-workgroup',noGroup='no-group',mismatchedGroup='mismatched-group',legacyAlias='legacy-alias',legacyMainGroup='legacy-main-group';
+ const response=url=>url.pathname.endsWith('/employees')?[
+  {id:owner,employee_name:'Worker',main_group:'ผลิต',active:true},
+  {id:adminWorkgroup,employee_name:'Admin in work group',main_group:'ผลิต',active:true},
+  {id:executiveWorkgroup,employee_name:'Executive in work group',main_group:'ผลิต',active:true},
+  {id:actor,employee_name:'Admin',main_group:'Admin',active:true},
+  {id:noGroup,employee_name:'Unclassified',main_group:'ผลิต',active:true},
+  {id:mismatchedGroup,employee_name:'Mismatched',main_group:'ผลิต',active:true},
+  {id:legacyAlias,employee_name:'Legacy alias group',main_group:'ออฟฟิศ',active:true},
+  {id:legacyMainGroup,employee_name:'Legacy main group',main_group:'ออฟฟิต',active:true}
+ ]:[
+  {employee_id:owner,group_name:'ผลิต',active:true},
+  {employee_id:adminWorkgroup,group_name:'ผลิต',active:true},{employee_id:adminWorkgroup,group_name:'Admin',active:true},
+  {employee_id:executiveWorkgroup,group_name:'ผลิต',active:true},{employee_id:executiveWorkgroup,group_name:'ผู้บริหาร',active:true},
+  {employee_id:actor,group_name:'Admin',active:true},
+  {employee_id:mismatchedGroup,group_name:'สกรีน',active:true},
+  {employee_id:legacyAlias,group_name:'ออฟฟิต',active:true},{employee_id:legacyAlias,group_name:'ออฟฟิศ',active:true},
+  {employee_id:legacyMainGroup,group_name:'ออฟฟิต',active:true}
+ ];
+ const {api,calls}=apiHarness('admin',response);
+ const directory=await api.request('package11','records.list',{category:'employees'});
+ const roles=new Map(directory.map(person=>[person.id,person.role]));
+ assert.equal(roles.get(owner),'employee');assert.equal(roles.get(adminWorkgroup),'admin');
+ assert.equal(roles.get(executiveWorkgroup),'executive');assert.equal(roles.get(actor),'admin');assert.equal(roles.get(noGroup),'none');assert.equal(roles.get(mismatchedGroup),'none');assert.equal(roles.get(legacyAlias),'employee');assert.equal(roles.get(legacyMainGroup),'employee');
+ const legacy=directory.find(person=>person.id===legacyMainGroup);
+ assert.equal(legacy.main_group,'ออฟฟิศ');assert.equal(legacy.group,'ออฟฟิศ');assert.deepEqual(Array.from(legacy.groups),['ออฟฟิศ']);
+  const worker=directory.find(person=>person.id===owner);
+  assert.equal(worker.name,'Worker');assert.equal(worker.group,'ผลิต');assert.equal(worker.groups.length,1);assert.equal(worker.groups[0],'ผลิต');
+ assert.equal(calls.length,2);assert.ok(calls.some(call=>call.url.pathname.endsWith('/employee_groups')));
+});
+
+test('attendance SQL accepts the legacy office main-group spelling through an active membership',()=>{
+ const sql=fs.readFileSync(new URL('../supabase/changes/admin_attendance_owner.sql',import.meta.url),'utf8');
+ assert.match(sql,/candidate\.main_group IN \('ออฟฟิศ','ออฟฟิต','สกรีน','ผลิต','ขนส่ง'\)/);
+ assert.match(sql,/candidate\.main_group IN \('ออฟฟิศ','ออฟฟิต'\) AND membership\.group_name IN \('ออฟฟิศ','ออฟฟิต'\)/);
 });
 
 test('definite attendance validation rejection is distinguishable from an unknown transport outcome',async()=>{

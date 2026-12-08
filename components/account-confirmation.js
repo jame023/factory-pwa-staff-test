@@ -1,4 +1,4 @@
-import { escapeHtml } from '../js/utils.js?v=1.3.441';
+import { escapeHtml } from '../js/utils.js?v=1.3.442';
 
 function portraitUrl(value) {
   try {

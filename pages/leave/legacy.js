@@ -1,17 +1,25 @@
-import { renderLeaveMedia } from "../../js/leave-media.js?v=1.3.441";
-import * as api from "../../adapters/package09-legacy.js?v=1.3.441";
-import * as adminApi from "../../adapters/package11.js?v=1.3.441";
-import { enumerateLeaveDates, storedLeaveItems, isLeaveSubmissionOpen, LEAVE_WINDOW_MESSAGE } from "../../js/leave-rules-legacy.js?v=1.3.441";
-import { mountApprovedLeaveCalendar } from "./approved-calendar-legacy.js?v=1.3.441";
-import { escapeHtml as e, thaiDate, statusText, bangkokToday } from "../../js/utils.js?v=1.3.441";
-import { canManage } from "../../js/permissions.js?v=1.3.441";
-import { requireOnlineAction } from "../../js/offline.js?v=1.3.441";
-import { confirmAction } from "../../components/modal.js?v=1.3.441";
+import { renderLeaveMedia } from "../../js/leave-media.js?v=1.3.442";
+import * as api from "../../adapters/package09-legacy.js?v=1.3.442";
+import * as adminApi from "../../adapters/package11.js?v=1.3.442";
+import { enumerateLeaveDates, storedLeaveItems, isLeaveSubmissionOpen, LEAVE_WINDOW_MESSAGE } from "../../js/leave-rules-legacy.js?v=1.3.442";
+import { mountApprovedLeaveCalendar } from "./approved-calendar-legacy.js?v=1.3.442";
+import { escapeHtml as e, thaiDate, statusText, bangkokToday } from "../../js/utils.js?v=1.3.442";
+import { canReviewLeaveWorkspace } from "../../js/permissions.js?v=1.3.442";
+import { isOwnLeaveRequest } from "../../js/leave-review-policy.js?v=1.3.442";
+import { requireOnlineAction } from "../../js/offline.js?v=1.3.442";
+import { confirmAction } from "../../components/modal.js?v=1.3.442";
 
 const MAX_LEAVE_PHOTOS = 5;
 const MAX_LEAVE_FILE_BYTES = 1024 * 1024;
 const MAX_LEAVE_SOURCE_BYTES = 20 * 1024 * 1024;
 const LEAVE_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
+
+function reviewControls(item, actorId) {
+  if (isOwnLeaveRequest(item, actorId)) {
+    return '<p class="notice notice-warning" role="status">คุณไม่สามารถพิจารณาคำขอที่คุณเป็นเจ้าของหรือเป็นผู้ยื่นแทนได้</p>';
+  }
+  return '<label class="field">เหตุผลปฏิเสธ (กรอกเมื่อไม่อนุมัติ)<textarea data-rejection maxlength="500" placeholder="ระบุเหตุผลให้ผู้ขอลาทราบ"></textarea></label><div class="form-actions leave-decision-actions"><button class="button button-primary" data-decision="approved">อนุมัติ</button><button class="button button-danger" data-decision="rejected">ปฏิเสธ</button></div>';
+}
 
 async function prepareLeavePhoto(file) {
   if (file.size <= MAX_LEAVE_FILE_BYTES) return { file, compressed: false };
@@ -57,8 +65,8 @@ export async function render(root, context) {
   }
   catch(error) { root.innerHTML='<p role="alert">อ่านคำขอลาไม่สำเร็จ กรุณาเปิดหน้าใหม่</p>'; context.showToast(error.message,"error"); return; }
   if (context.signal?.aborted) return;
-  const manage = canManage(context.user.role) && context.workspace !== "employee";
-  if (context.workspace === "employee") rows = rows.filter(row => row.employeeId === context.user.id);
+  const manage = canReviewLeaveWorkspace(context.user.role,context.workspace);
+  if (context.workspace === "employee" && context.user.role === "employee") rows = rows.filter(row => row.employeeId === context.user.id);
   const details = item =>
     '<div class="leave-request-heading"><h3>'+e(item.employee)+'</h3><span class="leave-type">'+e(item.type)+'</span></div>'+
     '<div class="leave-dates"><span class="leave-detail-label">วันที่และช่วงเวลาที่ขอลา</span>'+storedLeaveItems(item).map(day=>
@@ -103,9 +111,9 @@ export async function render(root, context) {
       </form>
     </section>` : "";
   root.innerHTML = '<div class="page-heading"><h1>'+(manage?'จัดการการลา':'ขอลา')+'</h1></div><p class="notice">คำขออ่านและบันทึกใน Supabase • การแจ้งเตือนถึงอุปกรณ์ยังไม่เปิดใช้งาน</p>'+
-    (context.user.role === "admin" && manage ? '<section class="card card-pad attendance-section"><h2>สร้างคำขอลาแทนพนักงาน</h2><p class="help-text">คำขอจะถูกส่งเป็นสถานะรออนุมัติ และแจ้งผู้บริหารตามกฎเดิมของการลา โดยต้องระบุเหตุผลของ Admin</p><form id="admin-proxy-leave-form"><div class="form-grid"><label class="field field-full">พนักงาน<select name="employee" required><option value="">เลือกพนักงาน</option>'+employeeDirectory.filter(item=>item.active!==false).map(item=>'<option value="'+e(item.name)+'">'+e(item.name)+' • '+e(item.group || '')+'</option>').join('')+'</select></label><label class="field">ประเภทลา<select name="type" required><option>ลากิจ</option><option>ลาป่วย</option></select></label><label class="field">ช่วงเวลา<select name="period" required><option>เต็มวัน</option><option>ครึ่งวันเช้า</option><option>ครึ่งวันบ่าย</option></select></label><label class="field">วันเริ่มลา<input name="startDate" type="date" required></label><label class="field">วันสิ้นสุดลา<input name="endDate" type="date" required></label><label class="field field-full">เหตุผลการลา<textarea name="reason" required maxlength="500"></textarea></label><label class="field field-full">เหตุผลการทำรายการแทน<textarea name="proxyReason" required minlength="3" maxlength="300"></textarea></label></div><button class="button button-primary" type="submit">ส่งคำขอลาแทน</button></form></section>' : '') +
+    (context.user.role === "admin" && manage && context.workspace !== "employee" ? '<section class="card card-pad attendance-section"><h2>สร้างคำขอลาแทนพนักงาน</h2><p class="help-text">คำขอจะถูกส่งเป็นสถานะรออนุมัติ และแจ้งผู้บริหารตามกฎเดิมของการลา โดยต้องระบุเหตุผลของ Admin</p><form id="admin-proxy-leave-form"><div class="form-grid"><label class="field field-full">พนักงาน<select name="employee" required><option value="">เลือกพนักงาน</option>'+employeeDirectory.filter(item=>item.active!==false).map(item=>'<option value="'+e(item.name)+'">'+e(item.name)+' • '+e(item.group || '')+'</option>').join('')+'</select></label><label class="field">ประเภทลา<select name="type" required><option>ลากิจ</option><option>ลาป่วย</option></select></label><label class="field">ช่วงเวลา<select name="period" required><option>เต็มวัน</option><option>ครึ่งวันเช้า</option><option>ครึ่งวันบ่าย</option></select></label><label class="field">วันเริ่มลา<input name="startDate" type="date" required></label><label class="field">วันสิ้นสุดลา<input name="endDate" type="date" required></label><label class="field field-full">เหตุผลการลา<textarea name="reason" required maxlength="500"></textarea></label><label class="field field-full">เหตุผลการทำรายการแทน<textarea name="proxyReason" required minlength="3" maxlength="300"></textarea></label></div><button class="button button-primary" type="submit">ส่งคำขอลาแทน</button></form></section>' : '') +
     employeeForm+
-    (manage ? '<section class="card card-pad attendance-section"><h2>รออนุมัติ</h2>'+ (rows.filter(row=>row.status==='pending').map(item=>'<article class="card card-pad attendance-section leave-request" data-request="'+e(item.id)+'">'+details(item)+'<label class="field">เหตุผลปฏิเสธ (กรอกเมื่อไม่อนุมัติ)<textarea data-rejection maxlength="500" placeholder="ระบุเหตุผลให้ผู้ขอลาทราบ"></textarea></label><div class="form-actions leave-decision-actions"><button class="button button-primary" data-decision="approved">อนุมัติ</button><button class="button button-danger" data-decision="rejected">ปฏิเสธ</button></div></article>').join('') || '<p>ไม่มีคำขอรออนุมัติ</p>')+'</section>' : '')+
+    (manage ? '<section class="card card-pad attendance-section"><h2>รออนุมัติ</h2>'+ (rows.filter(row=>row.status==='pending').map(item=>'<article class="card card-pad attendance-section leave-request" data-request="'+e(item.id)+'">'+details(item)+reviewControls(item,context.user.id)+'</article>').join('') || '<p>ไม่มีคำขอรออนุมัติ</p>')+'</section>' : '')+
     '<section class="card card-pad attendance-section" data-leave-calendar></section>'+
     '<section class="card card-pad attendance-section"><h2>ประวัติคำขอ</h2>'+ (rows.map(item=>'<article class="card card-pad attendance-section leave-request" data-request="'+e(item.id)+'">'+details(item)+'<strong class="leave-status" data-status="'+e(item.status)+'">'+e(statusText(item.status))+'</strong>'+(item.rejectionReason?'<p>เหตุผลปฏิเสธ: '+e(item.rejectionReason)+'</p>':'')+(item.employeeId===context.user.id && ['pending','approved'].includes(item.status) && storedLeaveItems(item).at(-1)?.date>=bangkokToday() ? '<label class="field">เหตุผลยกเลิก<textarea data-cancel-reason maxlength="500"></textarea></label><button class="button button-danger" data-cancel>ยกเลิกคำขอ</button>' : '')+'</article>').join('') || '<p>ยังไม่มีคำขอ</p>')+'</section>';
   root.insertAdjacentHTML('beforeend','<section class="card card-pad attendance-section"><h2>รูปแจ้งผลและประวัติแจ้งเตือนการลา</h2><p class="help-text">แสดงตามสิทธิ์ผู้ขอ / ผู้บริหาร / ออฟฟิต • อ่านข้อมูลจาก Supabase</p>'+ (notices.map(notice=>'<article class="leave-request card card-pad attendance-section"><h3>'+e(notice.title)+'</h3><p style="white-space:pre-wrap">'+e(notice.body)+'</p>'+ (renderLeaveMedia(notice.mediaPreview)||'<p class="help-text">รายการเดิมยังไม่มีรูปแนบแจ้งผล</p>')+'</article>').join('') || '<p>ยังไม่มีประวัติแจ้งเตือนการลา</p>')+'</section>');
@@ -250,7 +258,11 @@ export async function render(root, context) {
       if(context.signal?.aborted)return;
       button.textContent='กำลังบันทึก…';
       if(cancel)await api.cancelLeaveRequest(article.dataset.request,reason);
-      else await api.reviewLeaveRequest(article.dataset.request,decision,reason);
+      else {
+        const request=rows.find(row=>row.id===article.dataset.request);
+        if (isOwnLeaveRequest(request,context.user?.id)) throw Object.assign(new Error('คุณไม่สามารถพิจารณาคำขอที่คุณเป็นเจ้าของหรือเป็นผู้ยื่นแทนได้'),{code:'LEAVE_SELF_REVIEW_BLOCKED'});
+        await api.reviewLeaveRequest(article.dataset.request,decision,reason);
+      }
       context.showToast('บันทึกสถานะคำขอลาแล้ว','success'); await render(root,context);
     }catch(error){context.showToast(error.message,'error');}
     finally{controls.forEach(el=>{el.disabled=false;});button.textContent=original;}

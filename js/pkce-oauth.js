@@ -1,4 +1,4 @@
-import {saveOAuthAttempt,loadOAuthAttempt,deleteOAuthAttempt,withOAuthLock} from './session-vault.js?v=1.3.441';
+import {saveOAuthAttempt,loadOAuthAttempt,deleteOAuthAttempt,withOAuthLock} from './session-vault.js?v=1.3.442';
 const VERIFIER_KEY = 'factory-pwa-p18-pkce-verifier';
 const CALLBACK_CODE_KEY='factory-pwa-machine-oauth-code-v1';
 const ATTEMPT_TTL_MS=10*60*1000;
@@ -10,7 +10,7 @@ function base64Url(bytes) {
   return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
 }
 
-export async function startPkceOAuth({ supabaseUrl, provider, redirectTo, disableAutoLogin = false, selectAccount = false }) {
+export async function startPkceOAuth({ supabaseUrl, provider, redirectTo, disableAutoLogin = false, selectAccount = false, authWindow = null }) {
   const random = crypto.getRandomValues(new Uint8Array(32));
   const verifier = base64Url(random);
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
@@ -30,7 +30,11 @@ export async function startPkceOAuth({ supabaseUrl, provider, redirectTo, disabl
   // Only an explicit account switch forces LINE to ask for credentials again.
   if (disableAutoLogin || selectAccount) authorize.searchParams.set('disable_auto_login', 'true');
   if (selectAccount) authorize.searchParams.set('prompt', 'login');
-  location.assign(authorize.href);
+  if (authWindow) {
+    try { authWindow.opener = null; } catch {}
+    authWindow.location.assign(authorize.href);
+  } else location.assign(authorize.href);
+  return { popup: Boolean(authWindow) };
 }
 
 export function completePkceOAuth(options) {

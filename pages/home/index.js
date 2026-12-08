@@ -1,10 +1,10 @@
-import * as attendanceApi from "../../adapters/package10.js?v=1.3.441";
-import * as workApi from "../../adapters/package07.js?v=1.3.441";
-import * as leaveApi from "../../adapters/package09.js?v=1.3.441";
-import { appCard, statCard } from "../../components/app-card.js?v=1.3.441";
-import { attendanceCheckInLabel, bangkokToday, escapeHtml, thaiDate } from "../../js/utils.js?v=1.3.441";
-import { APP_MODE } from "../../js/config.js?v=1.3.441";
-import { canAccessModule } from "../../js/permissions.js?v=1.3.441";
+import * as attendanceApi from "../../adapters/package10.js?v=1.3.442";
+import * as workApi from "../../adapters/package07.js?v=1.3.442";
+import * as leaveApi from "../../adapters/package09.js?v=1.3.442";
+import { appCard, statCard } from "../../components/app-card.js?v=1.3.442";
+import { attendanceCheckInLabel, bangkokToday, escapeHtml, thaiDate } from "../../js/utils.js?v=1.3.442";
+import { APP_MODE } from "../../js/config.js?v=1.3.442";
+import { canAccessModule } from "../../js/permissions.js?v=1.3.442";
 
 const employeeModules = [
   { route:"attendance", icon:"🪪", title:"ข้อมูลของฉัน", hint:"ดูเวลาเข้าออกและสถานะ" },
@@ -25,6 +25,7 @@ const adminModules = [
   { route:"admin/registrations", icon:"📋", title:"ตรวจคำขอสมัครสมาชิก", hint:"ตรวจ LINE กำหนดกลุ่มงาน และอนุมัติคำขอ" },
   { route:"employee", icon:"👷", title:"หน้าพนักงาน", hint:"ใช้ทุกฟังก์ชันกรอกข้อมูล" },
   { route:"executive", icon:"📊", title:"หน้าผู้บริหาร", hint:"ดูข้อมูล อนุมัติลา และตั้งปฏิทิน" },
+  { route:"executive/leave", module:"leave", icon:"📝", title:"พิจารณาคำขอลา", hint:"ตรวจคำขอ อนุมัติหรือปฏิเสธ และดูประวัติการลา" },
   { route:"admin", icon:"⚙️", title:"แก้ไขข้อมูลทั้งหมด", hint:"เลือกหมวดเพื่อเพิ่มหรือแก้ไขข้อมูล" }
 ];
 

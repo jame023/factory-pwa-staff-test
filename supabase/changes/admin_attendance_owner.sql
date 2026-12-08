@@ -58,8 +58,16 @@ BEGIN
   ELSIF p_expected_updated_at IS NOT NULL THEN
     RAISE EXCEPTION 'ATTENDANCE_INPUT_INVALID' USING errcode='22023';
   END IF;
-  SELECT * INTO employee FROM public.employees WHERE id=p_employee_id
-    AND (active IS TRUE OR (p_id IS NOT NULL AND oldrow.owner_id=p_employee_id));
+  SELECT candidate.* INTO employee FROM public.employees candidate WHERE candidate.id=p_employee_id
+    AND ((candidate.active IS TRUE AND candidate.main_group IN ('ออฟฟิศ','ออฟฟิต','สกรีน','ผลิต','ขนส่ง')
+      AND EXISTS(SELECT 1 FROM public.employee_groups membership WHERE membership.employee_id=candidate.id
+        AND ((candidate.main_group IN ('ออฟฟิศ','ออฟฟิต') AND membership.group_name IN ('ออฟฟิศ','ออฟฟิต'))
+          OR membership.group_name=candidate.main_group) AND membership.active IS TRUE)
+      AND NOT EXISTS(SELECT 1 FROM public.employee_groups membership WHERE membership.employee_id=candidate.id
+        AND membership.active IS TRUE AND membership.group_name IN ('Admin','ผู้บริหาร'))
+      AND NOT EXISTS(SELECT 1 FROM public.employee_groups membership WHERE membership.employee_id=candidate.id
+        AND membership.active IS TRUE GROUP BY membership.group_name HAVING count(*)>1))
+      OR (p_id IS NOT NULL AND oldrow.owner_id=p_employee_id));
   IF NOT FOUND THEN RAISE EXCEPTION 'EMPLOYEE_INVALID' USING errcode='22023'; END IF;
   IF EXISTS(SELECT 1 FROM public.factory_records WHERE category='attendance' AND owner_id=p_employee_id
     AND payload->>'date'=p_date::text AND id IS DISTINCT FROM p_id)

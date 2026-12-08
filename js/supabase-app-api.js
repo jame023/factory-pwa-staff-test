@@ -1,15 +1,15 @@
-import { createLeaveService } from './leave-service.js?v=1.3.441';
-import { createOtService } from './ot-service.js?v=1.3.441';
-import { createDeliveryService } from './delivery-service.js?v=1.3.441';
-import { validateScreenHistoryRange } from './screen-history-service.js?v=1.3.441';
-import { validateLeaveSubmission, storedLeaveItems } from './leave-rules.js?v=1.3.441';
-import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js?v=1.3.441';
+import { createLeaveService } from './leave-service.js?v=1.3.442';
+import { createOtService } from './ot-service.js?v=1.3.442';
+import { createDeliveryService } from './delivery-service.js?v=1.3.442';
+import { validateScreenHistoryRange } from './screen-history-service.js?v=1.3.442';
+import { validateLeaveSubmission, storedLeaveItems } from './leave-rules.js?v=1.3.442';
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js?v=1.3.442';
 
-import { RECORD_SCHEMAS, validateRecord } from './record-schema.js?v=1.3.441';
-import { bangkokToday } from './utils.js?v=1.3.441';
-import { getSupabaseLineAccessToken } from './auth.js?v=1.3.441';
-import { normalizeExecutiveAttendanceRows, summarizeExecutiveAttendance, validateAttendanceRange } from './executive-attendance-rules.js?v=1.3.441';
-import { ADMIN_AUDIT_PAGE_SIZE, buildAuditDetailSelect, buildAuditListParams, auditAllowsReason, resolveAuditActor, safeAuditChanges, validateAuditFilters } from './admin-audit-contract.js?v=1.3.441';
+import { RECORD_SCHEMAS, validateRecord } from './record-schema.js?v=1.3.442';
+import { bangkokToday } from './utils.js?v=1.3.442';
+import { getSupabaseLineAccessToken } from './auth.js?v=1.3.442';
+import { normalizeExecutiveAttendanceRows, summarizeExecutiveAttendance, validateAttendanceRange } from './executive-attendance-rules.js?v=1.3.442';
+import { ADMIN_AUDIT_PAGE_SIZE, buildAuditDetailSelect, buildAuditListParams, auditAllowsReason, resolveAuditActor, safeAuditChanges, validateAuditFilters } from './admin-audit-contract.js?v=1.3.442';
 
 const CATEGORIES = new Set(['attendance','workSessions','leaveRequests','calendar','deliveries','production','screenEntries','otRequests']);
 const GENERIC_ADMIN_WRITE_BLOCKED = new Set(['workSessions','leaveRequests','deliveries','production','screenEntries','otRequests']);
@@ -813,7 +813,29 @@ let normalized;
     if(module==='package11' && action==='records.detail')return call('/rest/v1/rpc/factory_admin_record_read',{method:'POST',body:JSON.stringify({p_id:p.id,p_category:p.category})});
     if(module==='package11' && action==='records.correct')return call('/rest/v1/rpc/factory_admin_record_save',{method:'POST',body:JSON.stringify({p_category:p.category,p_id:p.id,p_owner:p.owner,p_group:p.group,p_expected_updated_at:p.expectedUpdatedAt,p_request_id:p.requestId,p_input:p.input,p_reason:p.reason})});
     if (module==='package11' && action==='records.list') {
-      if (p.category==='employees') return call('/rest/v1/employees?select=id,employee_name,main_group,active,employee_code&order=employee_name.asc');
+      if (p.category==='employees') {
+        const [employees,memberships]=await Promise.all([
+          call('/rest/v1/employees?select=id,employee_name,main_group,active,employee_code&order=employee_name.asc&limit=1000',{signal}),
+          call('/rest/v1/employee_groups?select=employee_id,group_name,active&active=eq.true&order=employee_id.asc,group_name.asc&limit=1000',{signal})
+        ]);
+        if(!Array.isArray(employees)||employees.length>=1000)throw fail('Employee directory is too large to classify safely','TOO_MANY_EMPLOYEES');
+        if(!Array.isArray(memberships)||memberships.length>=1000)throw fail('Employee group directory is too large to classify safely','TOO_MANY_GROUPS');
+        const groupsByEmployee=new Map(),conflictedEmployees=new Set();
+        for(const row of memberships){
+          if(row?.active!==true||!row?.employee_id||!row?.group_name)continue;
+          const group=row.group_name,groups=groupsByEmployee.get(row.employee_id)||[];
+          if(groups.includes(group))conflictedEmployees.add(row.employee_id);
+          else groups.push(group);
+          groupsByEmployee.set(row.employee_id,groups);
+        }
+        return employees.map(person=>{
+          const groups=groupsByEmployee.get(person.id)||[];
+          const mainGroup=canonical(person.main_group);
+          const hasMainGroupMembership=groups.some(group=>canonical(group)===mainGroup);
+          const role=conflictedEmployees.has(person.id)||!mainGroup||!hasMainGroupMembership?'none':groups.includes('Admin')?'admin':groups.includes('ผู้บริหาร')?'executive':groups.length?'employee':'none';
+          return {...person,main_group:mainGroup,name:person.employee_name,group:mainGroup,groups:[...new Set(groups.map(canonical))],role};
+        });
+      }
       return rows(p.category);
     }
     if (module==='package11' && action==='records.save') {

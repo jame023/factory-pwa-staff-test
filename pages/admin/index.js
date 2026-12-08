@@ -1,18 +1,19 @@
-import { openOperationalEditor } from './operational-editor.js?v=1.3.441';
-import { pageBusy } from '../../js/live-updates.js?v=1.3.441';
-import { attendanceCalculation } from '../../js/business-rules.js?v=1.3.441';
-import { render as renderWorkCalendar } from "../calendar/index.js?v=1.3.441";
-import * as adminApi from "../../adapters/package11.js?v=1.3.441";
-import * as workApi from "../../adapters/package07.js?v=1.3.441";
-import * as deliveryApi from "../../adapters/package04.js?v=1.3.441";
-import * as leaveApi from "../../adapters/package09.js?v=1.3.441";
-import { escapeHtml, thaiDateTime } from "../../js/utils.js?v=1.3.441";
-import { RECORD_SCHEMAS, blankRecord, validateRecord } from "../../js/record-schema.js?v=1.3.441";
-import { requireOnlineAction } from "../../js/offline.js?v=1.3.441";
-import { confirmAction } from "../../components/modal.js?v=1.3.441";
-import { normalizeRoute } from "../../js/route-policy.js?v=1.3.441";
-import { adminLeaveProxyMarkup, bindAdminLeaveProxy } from "./leave-proxy.js?v=1.3.441";
-import { ADMIN_AUDIT_PAGE_SIZE, AUDIT_TABLE_OPTIONS, auditTableLabel, validateAuditFilters } from "../../js/admin-audit-contract.js?v=1.3.441";
+import { openOperationalEditor } from './operational-editor.js?v=1.3.442';
+import { pageBusy } from '../../js/live-updates.js?v=1.3.442';
+import { attendanceCalculation } from '../../js/business-rules.js?v=1.3.442';
+import { render as renderWorkCalendar } from "../calendar/index.js?v=1.3.442";
+import * as adminApi from "../../adapters/package11.js?v=1.3.442";
+import * as workApi from "../../adapters/package07.js?v=1.3.442";
+import * as deliveryApi from "../../adapters/package04.js?v=1.3.442";
+import * as leaveApi from "../../adapters/package09.js?v=1.3.442";
+import { escapeHtml, thaiDateTime } from "../../js/utils.js?v=1.3.442";
+import { RECORD_SCHEMAS, blankRecord, validateRecord } from "../../js/record-schema.js?v=1.3.442";
+import { requireOnlineAction } from "../../js/offline.js?v=1.3.442";
+import { confirmAction } from "../../components/modal.js?v=1.3.442";
+import { normalizeRoute } from "../../js/route-policy.js?v=1.3.442";
+import { adminLeaveProxyMarkup, bindAdminLeaveProxy } from "./leave-proxy.js?v=1.3.442";
+import { ADMIN_AUDIT_PAGE_SIZE, AUDIT_TABLE_OPTIONS, auditTableLabel, validateAuditFilters } from "../../js/admin-audit-contract.js?v=1.3.442";
+import { isOwnLeaveRequest } from "../../js/leave-review-policy.js?v=1.3.442";
 
 const modules = [
   ["employees","พนักงานและสิทธิ์","ชื่อ กลุ่มงาน บทบาท และสถานะบัญชี"],
@@ -74,6 +75,14 @@ function leaveDetailMarkup(detail, images) {
   const media=images||[];
   return '<dl class="work-manager-fields">'+fields.map(([label,value])=>'<div><dt>'+escapeHtml(label)+'</dt><dd><pre class="admin-data-value">'+escapeHtml(printable(value))+'</pre></dd></div>').join('')+
     '</dl><div class="delivery-evidence"><strong>เอกสารแนบ ('+media.length+')</strong><div class="ot-photo-grid">'+media.map((file,index)=>'<a class="ot-photo-card" href="'+escapeHtml(file.url)+'" target="_blank" rel="noreferrer"><img src="'+escapeHtml(file.url)+'" alt="เอกสารแนบ '+(index+1)+'"><span>'+escapeHtml(file.name||('ไฟล์ที่ '+(index+1)))+'</span></a>').join('')+'</div></div>';
+}
+
+function leaveReviewPanelMarkup(detail, role, actorId) {
+  if (role !== 'admin' || detail?.status !== 'pending') return '';
+  if (isOwnLeaveRequest(detail, actorId)) {
+    return '<p class="notice notice-warning" role="status">คุณไม่สามารถพิจารณาคำขอที่คุณเป็นเจ้าของหรือเป็นผู้ยื่นแทนได้</p>';
+  }
+  return '<section class="attendance-section"><h3>พิจารณาคำขอตาม workflow เดิม</h3><label for="admin-leave-review-reason">เหตุผลที่บันทึกใน Audit (จำเป็น)</label><textarea id="admin-leave-review-reason" minlength="1" maxlength="500" required></textarea><div class="form-actions"><button class="button button-primary" type="button" data-leave-review="approved">อนุมัติคำขอ</button><button class="button" type="button" data-leave-review="rejected">ปฏิเสธคำขอ</button></div></section>';
 }
 
 function deliveryDetailMarkup(detail) {
@@ -257,7 +266,14 @@ export function showAttendanceCommittedReload(root,reload) {
 }
 
 export function attendanceEmployeeField(employeeDirectory, selected, escapeHtml) {
-  const people=employeeDirectory.filter(person=>person.active!==false || person.id===selected?.employeeId);
+  const employeeGroups=new Set(['ออฟฟิศ','สกรีน','ผลิต','ขนส่ง']);
+  const people=employeeDirectory.filter(person=>{
+    if(person.id===selected?.employeeId)return true;
+    if(person.active!==true || person.role!=='employee')return false;
+    const rawGroup=person.main_group||person.mainGroup||person.group;
+    const group=rawGroup==='ออฟฟิต'?'ออฟฟิศ':rawGroup;
+    return employeeGroups.has(group);
+  });
   if(selected?.employeeId&&!people.some(person=>person.id===selected.employeeId))people.push({id:selected.employeeId,employee_name:selected.employee});
   return '<div class="field"><label for="edit-employee-id">พนักงาน</label><select id="edit-employee-id" name="employeeId" required '+(selected?'disabled':'')+'><option value="">เลือกพนักงาน</option>'+people.map(person=>'<option value="'+escapeHtml(person.id)+'" '+(person.id===selected?.employeeId?'selected':'')+'>'+escapeHtml(person.employee_name||person.name)+' · '+escapeHtml(person.employee_code||person.id.slice(0,8))+'</option>').join('')+'</select></div>';
 }
@@ -471,7 +487,7 @@ export async function render(root, context) {
           : leaveDetailError
             ? '<div class="notice notice-danger" role="alert">'+escapeHtml(leaveDetailError)+'</div><button class="button" type="button" data-leave-detail-retry>ลองโหลดรายละเอียดอีกครั้ง</button>'
             : leaveDetail
-              ? leaveDetailMarkup(leaveDetail,leaveImages)+(context.user?.role==='admin'&&leaveDetail.status==='pending'?'<section class="attendance-section"><h3>พิจารณาคำขอตาม workflow เดิม</h3><label for="admin-leave-review-reason">เหตุผลที่บันทึกใน Audit (จำเป็น)</label><textarea id="admin-leave-review-reason" minlength="1" maxlength="500" required></textarea><div class="form-actions"><button class="button button-primary" type="button" data-leave-review="approved">อนุมัติคำขอ</button><button class="button" type="button" data-leave-review="rejected">ปฏิเสธคำขอ</button></div></section>':'')
+              ? leaveDetailMarkup(leaveDetail,leaveImages)+leaveReviewPanelMarkup(leaveDetail,context.user?.role,context.user?.id)
               : '<p class="small-muted">ไม่พบรายละเอียดรายการนี้</p>';
       } else if(category==='screenEntries') {
         title='รายละเอียดงานสกรีน';
@@ -895,6 +911,7 @@ export async function render(root, context) {
     root.querySelectorAll('[data-leave-review]').forEach(button=>button.addEventListener('click',async()=>{
       const id=selectedId,decision=button.dataset.leaveReview,reason=root.querySelector('#admin-leave-review-reason')?.value.trim()||'';
       if(!id||!['approved','rejected'].includes(decision)||reason.length<1){context.showToast('กรอกเหตุผลก่อนพิจารณาคำขอ','error');return;}
+      if(isOwnLeaveRequest(leaveDetail,context.user?.id)){context.showToast('คุณไม่สามารถพิจารณาคำขอที่คุณเป็นเจ้าของหรือเป็นผู้ยื่นแทนได้','error');return;}
       if(button.disabled)return;
       const confirmed=await confirmAction({title:decision==='approved'?'ยืนยันอนุมัติคำขอลา':'ยืนยันปฏิเสธคำขอลา',
         message:'เหตุผล: '+reason+'\nระบบจะบันทึกผลผ่าน workflow เดิมและตรวจสอบ Audit'});
