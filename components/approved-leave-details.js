@@ -1,5 +1,5 @@
-import { openDetailDialog } from './detail-dialog.js?v=1.3.444';
-import { escapeHtml, thaiDate } from '../js/utils.js?v=1.3.444';
+import { openDetailDialog } from './detail-dialog.js?v=1.3.445';
+import { escapeHtml, thaiDate } from '../js/utils.js?v=1.3.445';
 
 // The shared calendar exposes this summary only; private reasons and attachments
 // remain in the existing permission-checked leave request pages.

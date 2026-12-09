@@ -1,6 +1,6 @@
-import { APP_MODE } from '../../js/config.js?v=1.3.444';
-import { readMyProfile } from '../../adapters/package10.js?v=1.3.444';
-import { renderProfile } from '../attendance/index.js?v=1.3.444';
+import { APP_MODE } from '../../js/config.js?v=1.3.445';
+import { readMyProfile } from '../../adapters/package10.js?v=1.3.445';
+import { renderProfile } from '../attendance/index.js?v=1.3.445';
 
 export async function render(root, { user, signal, onDataChange, showToast = () => {} }) {
   const expectedId = user?.employee_id || user?.id;
