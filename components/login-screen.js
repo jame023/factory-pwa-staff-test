@@ -1,20 +1,21 @@
-import { APP_MODE } from "../js/config.js?v=1.3.445";
-import { escapeHtml } from "../js/utils.js?v=1.3.445";
+import { APP_MODE } from "../js/config.js?v=1.3.446";
+import { escapeHtml } from "../js/utils.js?v=1.3.446";
 
-export function renderLoginScreen(message = "", {allowBrowserRetry=false} = {}) {
+export function renderLoginScreen(message = "", {allowBrowserRetry=false,allowAccountSwitch=false} = {}) {
   const mock = APP_MODE === "mock";
   const heading = mock ? "เข้าสู่ระบบตัวอย่าง" : "เข้าสู่ระบบด้วย LINE";
   const signedOut = message === "ออกจากระบบสำเร็จ";
   const lineHint = APP_MODE === 'supabase-line'
-    ? '<p class="login-description">กด “ยืนยันบัญชี LINE” เพื่อใช้บัญชี LINE บนมือถือ เมื่อยืนยันตัวตนแล้วจะกลับมาที่หน้ายืนยันของ SIP ให้ตรวจสอบบัญชีก่อนเข้าสู่หน้าทำงาน หาก LINE ไม่พร้อม อาจให้กรอกอีเมลและรหัสผ่านบนหน้า LINE</p>' : '';
+    ? '<p class="login-description">\u0e01\u0e14\u0020\u201c\u0e40\u0e02\u0e49\u0e32\u0e2a\u0e39\u0e48\u0e23\u0e30\u0e1a\u0e1a\u0e14\u0e49\u0e27\u0e22\u0020\u004c\u0049\u004e\u0045\u201d\u0020\u0e41\u0e25\u0e49\u0e27\u0020\u004c\u0049\u004e\u0045\u0020\u0e08\u0e30\u0e22\u0e37\u0e19\u0e22\u0e31\u0e19\u0e1a\u0e31\u0e0d\u0e0a\u0e35\u0e02\u0e2d\u0e07\u0e04\u0e38\u0e13\u0020\u0e08\u0e32\u0e01\u0e19\u0e31\u0e49\u0e19\u0020\u0053\u0049\u0050\u0020\u0e08\u0e30\u0e15\u0e23\u0e27\u0e08\u0e2a\u0e2d\u0e1a\u0e2a\u0e34\u0e17\u0e18\u0e34\u0e4c\u0e41\u0e25\u0e30\u0e40\u0e1b\u0e34\u0e14\u0e2b\u0e19\u0e49\u0e32\u0e17\u0e33\u0e07\u0e32\u0e19\u0e17\u0e31\u0e19\u0e17\u0e35\u0020\u0e44\u0e21\u0e48\u0e15\u0e49\u0e2d\u0e07\u0e01\u0e14\u0e22\u0e37\u0e19\u0e22\u0e31\u0e19\u0e0b\u0e49\u0e33\u0e43\u0e19\u0020\u0053\u0049\u0050</p>' : '';
   return '<section class="login-screen card card-pad" aria-labelledby="login-title">' +
     '<div class="login-brand"><img src="./assets/icons/sip-logo.png" alt="" width="64" height="64"><div><p class="eyebrow">ระบบโรงงาน SIP</p><h1 id="login-title">' + heading + '</h1></div></div>' +
     (mock ? '<p class="login-description">พื้นที่สาธิตสำหรับทดลองใช้งาน</p>' : '') +
     (message ? '<p class="notice ' + (signedOut ? 'notice-success" role="status' : 'notice-warning" role="alert') + '">' + escapeHtml(message) + '</p>' : '') +
     '<div class="login-actions">' +
-      '<button class="button button-primary login-submit" type="button" data-auth-login>' + (mock ? "เข้าสู่ระบบตัวอย่าง" : "ยืนยันบัญชี LINE") + '</button>' +
+      '<button class="button button-primary login-submit" type="button" data-auth-login>' + (mock ? "\u0e40\u0e02\u0e49\u0e32\u0e2a\u0e39\u0e48\u0e23\u0e30\u0e1a\u0e1a\u0e15\u0e31\u0e27\u0e2d\u0e22\u0e48\u0e32\u0e07" : "\u0e40\u0e02\u0e49\u0e32\u0e2a\u0e39\u0e48\u0e23\u0e30\u0e1a\u0e1a\u0e14\u0e49\u0e27\u0e22\u0020\u004c\u0049\u004e\u0045") + '</button>' +
+      (!mock && allowAccountSwitch ? '<button class="button login-account-switch" type="button" data-auth-switch-account>\u0e43\u0e0a\u0e49\u0020\u004c\u0049\u004e\u0045\u0020\u0e2d\u0e37\u0e48\u0e19</button>' : '') +
       (mock ? '' : '<button class="button login-register" type="button" data-auth-register>สมัครสมาชิก</button>') +
-    (!mock && allowBrowserRetry ? '<button class="button" type="button" data-auth-browser-retry>ยืนยันผ่านเบราว์เซอร์</button><p class="login-description">ใช้เมื่อล็อกอินผ่านแอป LINE ไม่สำเร็จ โดย LINE อาจให้กรอกอีเมลและรหัสผ่านบนเว็บไซต์ของ LINE</p>' : '') +
-    '</div>' + lineHint + (!mock ? '<p class="login-description">หาก LINE ขึ้นข้อผิดพลาด ให้ย้อนกลับหรือเปิด SIP อีกครั้ง แล้วเลือก “ยืนยันผ่านเบราว์เซอร์”</p>' : '') +
+    (!mock && allowBrowserRetry ? '<button class="button" type="button" data-auth-browser-retry>\u0e25\u0e2d\u0e07\u0e22\u0e37\u0e19\u0e22\u0e31\u0e19\u0020\u004c\u0049\u004e\u0045\u0020\u0e2d\u0e35\u0e01\u0e04\u0e23\u0e31\u0e49\u0e07</button><p class="login-description">\u0e2b\u0e32\u0e01\u0e41\u0e2d\u0e1b\u0020\u004c\u0049\u004e\u0045\u0020\u0e44\u0e21\u0e48\u0e40\u0e1b\u0e34\u0e14\u0020\u0e43\u0e2b\u0e49\u0e25\u0e2d\u0e07\u0e22\u0e37\u0e19\u0e22\u0e31\u0e19\u0e2d\u0e35\u0e01\u0e04\u0e23\u0e31\u0e49\u0e07\u0e43\u0e19\u0e2b\u0e19\u0e49\u0e32\u0e15\u0e48\u0e32\u0e07\u0e02\u0e2d\u0e07\u0e41\u0e2d\u0e1b\u0020\u0053\u0049\u0050</p>' : '') +
+    '</div>' + lineHint + (!mock ? '<p class="login-description">\u0e2b\u0e32\u0e01\u0e22\u0e37\u0e19\u0e22\u0e31\u0e19\u0e44\u0e21\u0e48\u0e2a\u0e33\u0e40\u0e23\u0e47\u0e08\u0020\u0e43\u0e2b\u0e49\u0e01\u0e25\u0e31\u0e1a\u0e21\u0e32\u0e17\u0e35\u0e48\u0e41\u0e2d\u0e1b\u0020\u0053\u0049\u0050\u0020\u0e41\u0e25\u0e49\u0e27\u0e25\u0e2d\u0e07\u0e2d\u0e35\u0e01\u0e04\u0e23\u0e31\u0e49\u0e07</p>' : '') +
     '</section>';
 }

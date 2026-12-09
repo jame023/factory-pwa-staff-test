@@ -1,8 +1,8 @@
-import { APP_MODE } from "./config.js?v=1.3.445";
-import { mockRequest } from "./mock-api.js?v=1.3.445";
-import { normalizeAttendanceQuery, validateAttendanceResponse, validateManagerResponse } from "./attendance-contract.js?v=1.3.445";
-import { requestReadOnly } from "./read-only-api.js?v=1.3.445";
-import { createSupabaseAppApi } from "./supabase-app-api.js?v=1.3.445";
+import { APP_MODE } from "./config.js?v=1.3.446";
+import { mockRequest } from "./mock-api.js?v=1.3.446";
+import { normalizeAttendanceQuery, validateAttendanceResponse, validateManagerResponse } from "./attendance-contract.js?v=1.3.446";
+import { requestReadOnly } from "./read-only-api.js?v=1.3.446";
+import { createSupabaseAppApi } from "./supabase-app-api.js?v=1.3.446";
 
 export async function request(module, action, payload = {}, options = {}) {
   let data;

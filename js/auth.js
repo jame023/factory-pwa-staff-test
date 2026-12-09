@@ -1,14 +1,14 @@
-import { clearAccountConfirmation } from './account-confirmation-state.js?v=1.3.445';
-import { loadSession, deleteSession, withSessionLock } from './session-vault.js?v=1.3.445';
-import { getAuthClient } from './supabase-auth-client.js?v=1.3.445';
+import { clearAccountConfirmation } from './account-confirmation-state.js?v=1.3.446';
+import { loadSession, deleteSession, withSessionLock } from './session-vault.js?v=1.3.446';
+import { getAuthClient } from './supabase-auth-client.js?v=1.3.446';
 import { APP_MODE, MOCK_USERS, ROLE_LABELS, MOCK_SESSION_ROLE, MOCK_SESSION_GROUP, LINE_LIFF_ID, API_BASE_URL,
-  SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_LINE_PROVIDER } from "./config.js?v=1.3.445";
-import { startPkceOAuth, completePkceOAuth } from "./pkce-oauth.js?v=1.3.445";
+  SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_LINE_PROVIDER } from "./config.js?v=1.3.446";
+import { startPkceOAuth, completePkceOAuth } from "./pkce-oauth.js?v=1.3.446";
 
-import { requestReadOnly } from "./read-only-api.js?v=1.3.445";
-import { normalizeRole, normalizeGroup } from "./permissions.js?v=1.3.445";
-import { ACTIVE_DIRECTORY_NAMES, DIRECTORY_SNAPSHOT_DATE } from './directory-snapshot.js?v=1.3.445';
-import { getStore } from './state.js?v=1.3.445';
+import { requestReadOnly } from "./read-only-api.js?v=1.3.446";
+import { normalizeRole, normalizeGroup } from "./permissions.js?v=1.3.446";
+import { ACTIVE_DIRECTORY_NAMES, DIRECTORY_SNAPSHOT_DATE } from './directory-snapshot.js?v=1.3.446';
+import { getStore } from './state.js?v=1.3.446';
 
 const MOCK_LOGIN_KEY = "factory-pwa-demo-login-v1";
 const LINE_SIGNED_OUT_KEY = "factory-pwa-line-signed-out-v1";
@@ -18,13 +18,13 @@ const SUPABASE_SESSION_KEY = "factory-pwa-line-supabase-session-v1";
 export const PWA_LINE_AUTH_POPUP_KEY = 'factory-pwa-line-auth-popup-v1';
 let liffPromise;
 
-function isIosHomeScreenPwa() {
+function isStandaloneMobilePwa() {
   const nav = globalThis.navigator || {};
-  const isIos = /iPhone|iPad|iPod/i.test(nav.userAgent || '') ||
+  const isMobile = /iPhone|iPad|iPod|Android/i.test(nav.userAgent || '') ||
     (nav.platform === 'MacIntel' && Number(nav.maxTouchPoints) > 1);
   const isStandalone = nav.standalone === true ||
     globalThis.matchMedia?.('(display-mode: standalone)').matches === true;
-  return isIos && isStandalone;
+  return isMobile && isStandalone;
 }
 
 export class AuthProvider {
@@ -267,7 +267,7 @@ function roleForGroups(groups) {
 
 export class SupabaseLineAuthProvider extends AuthProvider {
   reserveLoginWindow() {
-    if (!isIosHomeScreenPwa()) return null;
+    if (!isStandaloneMobilePwa()) return null;
     let alreadyInAuthWindow = false;
     try { alreadyInAuthWindow = globalThis.sessionStorage?.getItem(PWA_LINE_AUTH_POPUP_KEY) === '1'; } catch {}
     if (alreadyInAuthWindow) return null;
@@ -287,17 +287,17 @@ export class SupabaseLineAuthProvider extends AuthProvider {
       try { authWindow?.close(); } catch {}
       throw new Error("การตั้งค่า LINE Login ยังไม่ครบ");
     }
-    // iOS Home Screen web apps use separate storage from Safari. Open OAuth
-    // from the tap so its callback returns in the PWA's own storage context.
+    // Open OAuth from the user's tap inside installed mobile PWAs so the
+    // callback can return to the app context on iOS and Android.
     try {
       authWindow ||= this.reserveLoginWindow();
-      // LINE Auto Login can launch the LINE app and return through Safari,
-      // whose storage is separate from the installed PWA. Keep web auth here.
-      const usePwaWebLogin = Boolean(authWindow);
+      // Keep OAuth and its PKCE callback in the authorization window opened by
+      // the user's tap, while allowing LINE Auto Login on installed PWAs.
+      // Users already signed into LINE can then continue without entering credentials.
       // An explicit login is the only action that may clear the local sign-out guard.
       await withSessionLock(async()=>localStorage.removeItem('factory-pwa-session-signed-out'));
       const handoff = await startPkceOAuth({ supabaseUrl:SUPABASE_URL, provider:SUPABASE_LINE_PROVIDER,
-        disableAutoLogin: disableAutoLogin || usePwaWebLogin,selectAccount,authWindow,
+        disableAutoLogin,selectAccount,authWindow,
         redirectTo:globalThis.location.origin + globalThis.location.pathname });
       return handoff?.popup ? {popup:true} : null;
     } catch (error) {

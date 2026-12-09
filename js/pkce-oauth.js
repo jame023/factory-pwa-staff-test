@@ -1,4 +1,4 @@
-import {saveOAuthAttempt,loadOAuthAttempt,deleteOAuthAttempt,withOAuthLock} from './session-vault.js?v=1.3.445';
+import {saveOAuthAttempt,loadOAuthAttempt,deleteOAuthAttempt,withOAuthLock} from './session-vault.js?v=1.3.446';
 const VERIFIER_KEY = 'factory-pwa-p18-pkce-verifier';
 const CALLBACK_CODE_KEY='factory-pwa-machine-oauth-code-v1';
 const ATTEMPT_TTL_MS=10*60*1000;
@@ -26,8 +26,8 @@ export async function startPkceOAuth({ supabaseUrl, provider, redirectTo, disabl
   authorize.searchParams.set('redirect_to', redirectTo);
   authorize.searchParams.set('code_challenge', challenge);
   authorize.searchParams.set('code_challenge_method', 's256');
-  // The SIP account screen confirms identity after LINE authenticates the user.
-  // Only an explicit account switch forces LINE to ask for credentials again.
+  // Keep LINE Auto Login enabled in the normal mobile-PWA flow. Disable it only
+  // for an explicit recovery or account-switch action.
   if (disableAutoLogin || selectAccount) authorize.searchParams.set('disable_auto_login', 'true');
   if (selectAccount) authorize.searchParams.set('prompt', 'login');
   if (authWindow) {

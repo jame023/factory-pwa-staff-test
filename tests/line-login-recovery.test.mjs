@@ -77,7 +77,7 @@ test('provider allows LINE mobile login without changing the callback', async ()
   assert.equal(options.authWindow,null);
 });
 
-test('iOS Home Screen PWA keeps LINE web login in its authorization window', async () => {
+test('iOS Home Screen PWA keeps LINE Auto Login in its authorization window', async () => {
   let options,openCalls=0;
   const authWindow={sessionStorage:{setItem(key,value){this[key]=value;}},close(){this.closed=true;},location:{}};
   const context=vm.createContext({APP_MODE:'supabase-line',SUPABASE_URL:'https://example.supabase.co',
@@ -92,7 +92,26 @@ test('iOS Home Screen PWA keeps LINE web login in its authorization window', asy
   assert.equal(openCalls,1);
   assert.equal(authWindow.sessionStorage['factory-pwa-line-auth-popup-v1'],'1');
   assert.equal(options.authWindow,authWindow);
-  assert.equal(options.disableAutoLogin,true);
+  assert.equal(options.disableAutoLogin,false);
+  assert.equal(result.popup,true);
+});
+
+test('Android installed PWA keeps LINE Auto Login in its authorization window', async () => {
+  let options,openCalls=0;
+  const authWindow={sessionStorage:{setItem(key,value){this[key]=value;}},close(){this.closed=true;},location:{}};
+  const context=vm.createContext({APP_MODE:'supabase-line',SUPABASE_URL:'https://example.supabase.co',
+    SUPABASE_PUBLISHABLE_KEY:'public-test',SUPABASE_LINE_PROVIDER:'custom:factory-pwa-line',
+    navigator:{userAgent:'Mozilla/5.0 (Linux; Android 16; Pixel 9) AppleWebKit/537.36 Chrome/138.0.0.0 Mobile Safari/537.36'},
+    matchMedia:query=>({matches:query==='(display-mode: standalone)'}),
+    open(url,target){openCalls++;assert.equal(url,'about:blank');assert.equal(target,'_blank');return authWindow;},
+    location:{origin:'https://example.invalid',pathname:'/factory-pwa/'},
+    localStorage:{removeItem(){}},withSessionLock:action=>action(),
+    startPkceOAuth:async value=>{options=value;return {popup:Boolean(value.authWindow)};}});
+  const {authProvider}=vm.runInContext(`(function(){${source('js/auth.js')};return {authProvider};})()`,context);
+  const result=await authProvider.login();
+  assert.equal(openCalls,1);
+  assert.equal(options.authWindow,authWindow);
+  assert.equal(options.disableAutoLogin,false);
   assert.equal(result.popup,true);
 });
 
@@ -181,22 +200,22 @@ test('an explicit new LINE login clears the sign-out guard under the session loc
   assert.equal(startCalls,1);
 });
 
-test('login screen offers one LINE confirmation action and no password form', () => {
-  function render(mode) {
+test('login screen submits LINE authentication directly and has no SIP confirmation page', () => {
+  function render(mode,options={}) {
     const context=vm.createContext({APP_MODE:mode,escapeHtml:s=>s});
-    return vm.runInContext(`(function(){${source('components/login-screen.js')};return renderLoginScreen;})()`,context)('');
+    return vm.runInContext(`(function(){${source('components/login-screen.js')};return renderLoginScreen;})()`,context)('',options);
   }
   const real=render('supabase-line');
-  assert.match(real, /data-auth-login>ยืนยันบัญชี LINE/);
-  assert.match(real, /หน้ายืนยันของ SIP/);
-  assert.match(real, /อีเมลและรหัสผ่าน/);
-  assert.doesNotMatch(real, /เปิดแอป LINE/);
-  assert.doesNotMatch(real, /data-auth-manual|type="password"|type="email"/);
-  assert.match(real, /data-auth-login/);
-  assert.doesNotMatch(render('mock'), /ยืนยันบัญชี LINE/);
+  assert.match(real,/data-auth-login/);
+  assert.match(real,/LINE/);
+  assert.match(real,/SIP/);
+  assert.doesNotMatch(real,/account-confirmation|data-account-confirm|data-account-switch/);
+  assert.doesNotMatch(real,/type="password"|type="email"|browser/i);
+  assert.match(render('supabase-line',{allowAccountSwitch:true}),/data-auth-switch-account/);
+  assert.doesNotMatch(render('mock'),/LINE/);
 });
 
-test('browser retry is offered only after a failed handoff and uses no SIP credential form',()=>{
+test('retry is offered only after a failed handoff and uses no SIP credential form',()=>{
   const context=vm.createContext({APP_MODE:'supabase-line',escapeHtml:s=>s});
   const render=vm.runInContext(`(function(){${source('components/login-screen.js')};return renderLoginScreen;})()`,context);
   assert.doesNotMatch(render(''),/data-auth-browser-retry/);
@@ -204,21 +223,7 @@ test('browser retry is offered only after a failed handoff and uses no SIP crede
   assert.doesNotMatch(render('retry',{allowBrowserRetry:true}),/type="password"|type="email"/);
 });
 
-test('SIP confirmation escapes names and only displays HTTPS LINE CDN portraits',()=>{
-  const context=vm.createContext({URL});
-  vm.runInContext(source('js/utils.js'),context);
-  const render=vm.runInContext(`(function(){${source('components/account-confirmation.js')};return renderAccountConfirmation;})()`,context);
-  const valid=render({name:'ชื่อ <script>alert(1)</script>',picture:'https://profile.line-scdn.net/example'});
-  assert.match(valid,/หน้ายืนยันของ SIP/);assert.match(valid,/ยืนยันตัวตนผ่าน LINE แล้ว/);
-  assert.match(valid,/&lt;script&gt;/);assert.doesNotMatch(valid,/<script>/);
-  assert.match(valid,/data-account-confirm>เข้าสู่ระบบ/);assert.match(valid,/data-account-switch>ใช้บัญชี LINE อื่น/);
-  assert.match(valid,/src="https:\/\/profile.line-scdn.net\/example"/);assert.match(valid,/referrerpolicy="no-referrer"/);
-  for(const picture of ['',null,'http://profile.line-scdn.net/abc','javascript:alert(1)','https://profile.line-scdn.net.evil.invalid/a','https://user:pass@profile.line-scdn.net/a']){
-    assert.doesNotMatch(render({name:'ชื่อ',picture}),/data-account-portrait/);
-  }
-});
-
-test('validated LINE identity supplies the confirmation profile for employees and applicants',async()=>{
+test('validated LINE identity and profile are retained for employees and applicants',async()=>{
   for(const applicant of [false,true]) {
     const provider='custom:factory-pwa-line',sub='U'+'a'.repeat(32),expiry=Math.floor(Date.now()/1000)+3600;
     const claims={session_id:'session-1',iat:1,app_metadata:applicant?{employee_status:'not_found',role:'applicant'}:{role:'employee'}};

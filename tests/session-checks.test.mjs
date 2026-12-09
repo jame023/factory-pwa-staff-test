@@ -70,7 +70,7 @@ async function harness({app=false,storedInitially=true,storageRecords=new Map(),
     'js/notification-badge.js':{notificationBellMarkup:()=>''},
     'js/ui-icons.js':{iconMarkup:()=>''},
     'components/bottom-nav.js':{renderBottomNav:()=>'<nav>nav</nav>'},
-    'components/login-screen.js':{renderLoginScreen:(reason,options)=>'login:'+reason+(options?.allowBrowserRetry?':browser-retry':'')},
+    'components/login-screen.js':{renderLoginScreen:(reason,options)=>'login:'+reason+(options?.allowBrowserRetry?':browser-retry':'')+(options?.allowAccountSwitch?':account-switch':'')},
     'pages/registration/index.js':{mountRegistration:async()=>{registrations++;}},
     'components/status-modal.js':{showStatusModal(options){const active=modals.find(m=>m.open);if(active)return active;const modal={options,open:true,isOpen(){return this.open;},update(next){this.options=next;},close(){this.open=false;}};modals.push(modal);return modal;},
       isStatusModalOpen:()=>modals.some(m=>m.open)},
@@ -299,13 +299,33 @@ test('a rejected LINE app handoff restores controls and offers an explicit brows
   h.buttons.find(button=>button.name==='data-auth-browser-retry').click();await flush();
   assert.equal(h.loginCalls[1].disableAutoLogin,true);
 });
-test('a successful LINE callback is not replaced by the handoff recovery timeout',async()=>{
+test('an unmapped LINE account can explicitly switch accounts from the login screen',async()=>{
+  const h=await harness({app:true,storedInitially:false});h.setResult(()=>null);
+  const page=h.document.getElementById('page-root');let buttons=[];
+  page.querySelectorAll=()=>{
+    const names=['data-auth-login','data-auth-register'];
+    if(page.innerHTML.includes(':account-switch'))names.push('data-auth-switch-account');
+    buttons=names.map(name=>({name,disabled:false,dataset:{},hasAttribute:value=>value===name,setAttribute(){},
+      addEventListener(type,listener){if(type==='click')this.onClick=listener;},
+      click(){if(!this.disabled)this.onClick?.({currentTarget:this});}}));
+    return buttons;
+  };
+  h.entry.startSessionApp();await flush();
+  assert.doesNotMatch(page.innerHTML,/:account-switch/,'normal one-tap login stays uncluttered');
+  await h.manager.revokeSession('not_found');await flush();
+  assert.match(page.innerHTML,/:account-switch/);
+  buttons.find(button=>button.name==='data-auth-switch-account').click();await flush();
+  assert.equal(h.loginCalls.length,1);
+  assert.equal(h.loginCalls[0].disableAutoLogin,true);
+  assert.equal(h.loginCalls[0].selectAccount,true);
+});
+test('a successful LINE callback opens the app directly without the SIP confirmation page',async()=>{
   const h=await stalledLoginHarness();h.buttons[0].click();await flush();
   h.setResult(()=>lineContext(h));h.emit('focus');await flush();
-  assert.match(h.page.innerHTML,/account-confirmation/);
+  assert.ok(h.page.innerHTML.startsWith('route:'));
+  assert.doesNotMatch(h.page.innerHTML,/account-confirmation|data-account-confirm/);
   await h.advance(16000);
-  assert.match(h.page.innerHTML,/account-confirmation/);
-  assert.equal(h.notificationStarts,0);
+  assert.ok(h.page.innerHTML.startsWith('route:'));
 });
 
 test('browser retry survives destruction of the departing SIP document during OAuth navigation',async()=>{
@@ -341,11 +361,11 @@ test('browser recovery expires after ten minutes and is scoped to the SIP path',
   const originalPath=await stalledLoginHarness({storageRecords:sharedStorage});
   assert.match(originalPath.page.innerHTML,/:browser-retry/,'another app path must not delete this SIP path recovery marker');
 });
-test('successful account verification clears recovery from a subsequent SIP document',async()=>{
+test('successful account verification clears recovery and enters from a subsequent SIP document',async()=>{
   const storageRecords=new Map(),departing=await stalledLoginHarness({storageRecords});
   departing.buttons[0].click();await flush();
   departing.setResult(()=>lineContext(departing));departing.emit('focus');await flush();
-  assert.match(departing.page.innerHTML,/account-confirmation/);
+  assert.ok(departing.page.innerHTML.startsWith('route:'));
   const reopened=await stalledLoginHarness({storageRecords});
   assert.doesNotMatch(reopened.page.innerHTML,/:browser-retry/);
 });
@@ -370,130 +390,61 @@ test('page changes preserve the enabled device notification switch without reloa
 });
 
 const lineContext=(h,id='account-1',extra={})=>h.fixture({provider:'supabase-line',session_id:'auth-session-1',
-  lineAccount:{id,name:'ชื่อจาก LINE',picture:''},...extra});
-test('SIP shows account confirmation before routes and notification subscriptions, including focus and deep links',async()=>{
+  lineAccount:{id,name:'LINE profile',picture:''},...extra});
+test('verified LINE login enters SIP immediately without the extra confirmation page',async()=>{
   const h=await harness({app:true});h.setResult(()=>lineContext(h));
   const target='#/employee/calendar?group='+encodeURIComponent('สกรีน')+'&date=2026-11-30';h.location.hash=target;
   h.entry.startSessionApp();await flush();
-  assert.match(h.roots.get('page-root').innerHTML,/account-confirmation/);
-  assert.match(h.roots.get('page-root').innerHTML,/ชื่อจาก LINE/);
-  assert.equal(h.notificationStarts,0);assert.equal(h.headerRenders,0);assert.equal(h.registrations,0);
-  h.emit('focus');await flush();assert.equal(h.notificationStarts,0);assert.equal(h.location.hash,target);
-  const button=h.accountButtons.get('[data-account-confirm]');
-  const checks=h.calls.length;
-  button.click();button.click();await flush();
+  const page=h.roots.get('page-root').innerHTML;
+  assert.ok(page.startsWith('route:'));
+  assert.doesNotMatch(page,/account-confirmation|data-account-confirm|data-account-switch/);
+  assert.equal(h.location.hash,target);assert.equal(h.notificationStarts,1);assert.equal(h.headerRenders,1);
+  h.emit('focus');await flush();
   assert.ok(h.roots.get('page-root').innerHTML.startsWith('route:'));
-  assert.equal(h.location.hash,target);assert.equal(h.notificationStarts,1);
-  assert.equal(h.calls.length-checks,2,'one confirm verification and one fresh route guard, without a duplicate boot verification');
-  h.emit('focus');await flush();assert.equal(h.notificationStarts,1);assert.ok(h.roots.get('page-root').innerHTML.startsWith('route:'));
+  assert.equal(h.notificationStarts,1);assert.equal(h.location.hash,target);
 });
-
-test('a changed LINE account during confirmation must be confirmed separately',async()=>{
-  const h=await harness({app:true});h.setResult(()=>lineContext(h));h.entry.startSessionApp();await flush();
-  const old=h.accountButtons.get('[data-account-confirm]'),wait=deferred();h.setResult(()=>wait.promise);
-  old.click();await flush();wait.resolve(lineContext(h,'account-2'));await flush();
-  assert.match(h.roots.get('page-root').innerHTML,/account-confirmation/);assert.equal(h.notificationStarts,0);
-  old.click();await flush();assert.equal(h.notificationStarts,0,'a stale button cannot confirm the new identity');
-  h.setResult(()=>lineContext(h,'account-2'));h.accountButtons.get('[data-account-confirm]').click();await flush();
-  assert.equal(h.notificationStarts,1);
-});
-
-test('revocation while confirming never opens the workspace',async()=>{
-  const h=await harness({app:true});h.setResult(()=>lineContext(h));h.entry.startSessionApp();await flush();
-  const wait=deferred();h.setResult(()=>wait.promise);h.accountButtons.get('[data-account-confirm]').click();await flush();
-  await h.manager.revokeSession('logout');h.setResult(()=>null);wait.resolve(lineContext(h));await flush();
-  assert.equal(h.notificationStarts,0);assert.equal(h.headerRenders,0);
-  assert.ok(h.roots.get('page-root').innerHTML.includes('login:'));assert.equal(h.roots.get('page-root').hidden,false);
-});
-
-test('switching LINE account revokes the SIP session and explicitly requests account selection',async()=>{
-  const h=await harness({app:true});h.setResult(()=>lineContext(h));h.entry.startSessionApp();await flush();
-  const stale=h.accountButtons.get('[data-account-confirm]'),button=h.accountButtons.get('[data-account-switch]');
-  button.click();button.click();await flush();stale.click();await flush();
-  assert.equal(h.manager.getAuthContext(),null);assert.equal(h.loginCalls.length,1);
-  assert.equal(h.loginCalls[0].selectAccount,true);assert.equal(h.notificationStarts,0);
-});
-test('iOS account switch reserves LINE window before waiting for sign-out',async()=>{
-  const order=[],signOut=deferred(),authWindow={close(){this.closed=true;}};
-  const h=await harness({app:true,
-    reserveLoginWindow:()=>{order.push('reserve');return authWindow;},
-    clearAuthSession:()=>{order.push('sign-out');return signOut.promise;}});
-  h.setResult(()=>lineContext(h));h.entry.startSessionApp();await flush();
-  h.accountButtons.get('[data-account-switch]').click();await flush();
-  assert.deepEqual(order,['reserve','sign-out']);
-  assert.equal(h.loginCalls.length,0,'OAuth waits for sign-out to finish');
-  signOut.resolve();await flush();
-  assert.equal(h.loginCalls.length,1);
-  assert.equal(h.loginCalls[0].authWindow,authWindow);
-  assert.equal(h.loginCalls[0].selectAccount,true);
-});
-async function switchAccountHarness(storageRecords=new Map()) {
-  const h=await harness({app:true,storageRecords});h.setResult(()=>lineContext(h));
+test('a different LINE account enters only after fresh server verification',async()=>{
+  const h=await harness({app:true});h.setResult(()=>lineContext(h,'account-2',{employee_id:'employee-2'}));
   h.entry.startSessionApp();await flush();
-  h.accountButtons.get('[data-account-switch]').click();await flush();
-  return h;
-}
-test('account-switch retry survives a new document and keeps account selection explicit',async()=>{
-  const storageRecords=new Map(),switching=await switchAccountHarness(storageRecords);
-  assert.equal(switching.loginCalls[0].selectAccount,true);
-  const returned=await stalledLoginHarness({storageRecords});
-  assert.match(returned.page.innerHTML,/:browser-retry/);
-  returned.buttons.find(button=>button.name==='data-auth-browser-retry').click();await flush();
-  assert.equal(returned.loginCalls[0].disableAutoLogin,true);
-  assert.equal(returned.loginCalls[0].selectAccount,true);
+  assert.ok(h.roots.get('page-root').innerHTML.startsWith('route:'));
+  assert.doesNotMatch(h.roots.get('page-root').innerHTML,/account-confirmation/);
+  assert.equal(h.notificationStarts,1);assert.ok(h.calls.length>0);
 });
-test('the primary sign-in action does not inherit account-switch intent',async()=>{
-  const storageRecords=new Map();await switchAccountHarness(storageRecords);
-  const returned=await stalledLoginHarness({storageRecords});
-  assert.match(returned.page.innerHTML,/:browser-retry/);
-  returned.buttons.find(button=>button.name==='data-auth-login').click();await flush();
-  assert.equal(returned.loginCalls[0].disableAutoLogin,false);
-  assert.equal(returned.loginCalls[0].selectAccount,undefined);
-});
-
-test('applicants confirm their LINE account before the registration screen is mounted',async()=>{
-  const h=await harness({app:true});h.setResult(()=>lineContext(h,'applicant-1',{authenticated:false,applicant:true,identity:{line_display_name:'ผู้สมัคร'}}));
-  h.entry.startSessionApp();await flush();assert.equal(h.registrations,0);assert.equal(h.notificationStarts,0);
-  assert.match(h.roots.get('page-root').innerHTML,/account-confirmation/);
-  h.accountButtons.get('[data-account-confirm]').click();await flush();
+test('applicants with a verified LINE identity go directly to registration',async()=>{
+  const h=await harness({app:true});
+  h.setResult(()=>lineContext(h,'applicant-1',{authenticated:false,applicant:true,identity:{line_display_name:'Applicant'}}));
+  h.entry.startSessionApp();await flush();
   assert.equal(h.registrations,1);assert.equal(h.notificationStarts,0);assert.equal(h.manager.getAuthContext(),null);
+  assert.doesNotMatch(h.roots.get('page-root').innerHTML,/account-confirmation|data-account-confirm/);
 });
-
-test('reopening the app with the same verified session preserves confirmation and the notification target',async()=>{
+test('reopening a signed-in app revalidates LINE and restores the target route directly',async()=>{
   const storageRecords=new Map(),first=await harness({app:true,storageRecords});first.setResult(()=>lineContext(first));
-  first.entry.startSessionApp();await flush();first.accountButtons.get('[data-account-confirm]').click();await flush();
+  first.location.hash='#/employee/calendar?date=2026-11-30';first.entry.startSessionApp();await flush();
+  assert.ok(first.roots.get('page-root').innerHTML.startsWith('route:'));
   const reopened=await harness({app:true,storageRecords});reopened.setResult(()=>lineContext(reopened));
   reopened.location.hash='#/employee/leave';reopened.entry.startSessionApp();await flush();
   assert.ok(reopened.roots.get('page-root').innerHTML.startsWith('route:'));
   assert.equal(reopened.location.hash,'#/employee/leave');assert.equal(reopened.notificationStarts,1);
-  assert.ok(reopened.calls.length>0,'boot still verifies the session with the provider');
+  assert.ok(reopened.calls.length>0,'the app still validates the server session on every boot');
 });
-
-async function confirmedStorage(){
-  const storageRecords=new Map(),h=await harness({app:true,storageRecords});h.setResult(()=>lineContext(h));
-  h.entry.startSessionApp();await flush();h.accountButtons.get('[data-account-confirm]').click();await flush();
-  return {storageRecords,h};
-}
-for(const [label,extra,id] of [['new Auth session',{session_id:'auth-session-2'}],['different employee mapping',{employee_id:'employee-2'}],['different LINE account',{},'account-2']])test(label+' requires fresh account confirmation',async()=>{
-  const {storageRecords}=await confirmedStorage(),h=await harness({app:true,storageRecords});h.setResult(()=>lineContext(h,id||'account-1',extra));
-  h.entry.startSessionApp();await flush();assert.match(h.roots.get('page-root').innerHTML,/account-confirmation/);assert.equal(h.notificationStarts,0);
-});
-test('logout clears remembered confirmation before the same account signs in again',async()=>{
-  const {storageRecords,h}=await confirmedStorage();await h.manager.revokeSession('logout');
+test('logout clears the legacy confirmation marker and the next verified login enters directly',async()=>{
+  const storageRecords=new Map([['factory-pwa-account-confirmed-v1:/factory-pwa/','legacy']]);
+  const first=await harness({app:true,storageRecords});first.setResult(()=>lineContext(first));
+  first.entry.startSessionApp();await flush();assert.ok(first.roots.get('page-root').innerHTML.startsWith('route:'));
+  await first.manager.revokeSession('logout');await flush();
+  assert.equal(storageRecords.has('factory-pwa-account-confirmed-v1:/factory-pwa/'),false);
   const next=await harness({app:true,storageRecords});next.setResult(()=>lineContext(next));next.entry.startSessionApp();await flush();
-  assert.match(next.roots.get('page-root').innerHTML,/account-confirmation/);assert.equal(next.notificationStarts,0);
+  assert.ok(next.roots.get('page-root').innerHTML.startsWith('route:'));assert.equal(next.notificationStarts,1);
 });
-test('remembered confirmation never lets a revoked or expired server session open routes',async()=>{
-  for(const result of ['inactive','missing']){
-    const {storageRecords}=await confirmedStorage(),h=await harness({app:true,storageRecords});
-    h.setResult(()=>result==='inactive'?lineContext(h,'account-1',{active:false}):null);
-    h.entry.startSessionApp();await flush();assert.equal(h.notificationStarts,0);assert.equal(h.headerRenders,0);
-    assert.ok(!h.roots.get('page-root').innerHTML.startsWith('route:'));
-  }
+test('a legacy confirmation marker never bypasses fresh server authorization',async()=>{
+  const storageRecords=new Map([['factory-pwa-account-confirmed-v1:/factory-pwa/','legacy']]);
+  const h=await harness({app:true,storageRecords});h.setResult(()=>null);
+  h.entry.startSessionApp();await flush();assert.equal(h.notificationStarts,0);assert.equal(h.headerRenders,0);
+  assert.ok(!h.roots.get('page-root').innerHTML.startsWith('route:'));
 });
-
-test('temporary network failure preserves confirmation but blocks routes until server verification recovers',async()=>{
-  const {storageRecords}=await confirmedStorage(),h=await harness({app:true,storageRecords});
+test('network failure blocks protected routes until verified LINE authorization recovers',async()=>{
+  const storageRecords=new Map([['factory-pwa-account-confirmed-v1:/factory-pwa/','legacy']]);
+  const h=await harness({app:true,storageRecords});
   h.setResult(()=>{throw Object.assign(new Error('network unavailable'),{code:'NETWORK_ERROR'});});
   h.entry.startSessionApp();await flush();assert.equal(h.notificationStarts,0);assert.equal(h.headerRenders,0);
   h.setResult(()=>lineContext(h));h.emit('focus');await flush();

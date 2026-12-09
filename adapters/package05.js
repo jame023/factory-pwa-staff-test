@@ -1,5 +1,5 @@
-import { withRequestId } from "../js/business-request.js?v=1.3.445";
-import { request } from "../js/api.js?v=1.3.445";
+import { withRequestId } from "../js/business-request.js?v=1.3.446";
+import { request } from "../js/api.js?v=1.3.446";
 export const listProduction = () => request("package05", "production.list");
 export const createProductionEntry = payload => request("package05", "production.create", withRequestId(payload));
 export const resolveProductionEntry = requestId => request("package05", "production.resolve", {requestId});

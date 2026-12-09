@@ -1,7 +1,7 @@
-import * as screenApi from "../../adapters/package07.js?v=1.3.445";
-import { bangkokToday, escapeHtml, thaiDate, thaiDateTime } from "../../js/utils.js?v=1.3.445";
-import { showStatusModal, isStatusModalOpen } from "../../components/status-modal.js?v=1.3.445";
-import { requireOnlineAction } from "../../js/offline.js?v=1.3.445";
+import * as screenApi from "../../adapters/package07.js?v=1.3.446";
+import { bangkokToday, escapeHtml, thaiDate, thaiDateTime } from "../../js/utils.js?v=1.3.446";
+import { showStatusModal, isStatusModalOpen } from "../../components/status-modal.js?v=1.3.446";
+import { requireOnlineAction } from "../../js/offline.js?v=1.3.446";
 
 const intValue = value => Number.isInteger(Number(value)) && Number(value) >= 0 ? Number(value) : 0;
 const businessDateOf = value => {
