@@ -1,14 +1,31 @@
-import { startCalendarNotifications } from "./notifications.js?v=1.3.444";
-import { authProvider, clearSupabaseSession, checkSupabaseSession } from "./auth.js?v=1.3.444";
-import { renderAppHeader } from "../components/app-header.js?v=1.3.444";
-import { renderLoginScreen } from "../components/login-screen.js?v=1.3.444";
-import { renderBottomNav } from "../components/bottom-nav.js?v=1.3.444";
-import { currentRoute, startRouter, refreshRoute } from "./router.js?v=1.3.444";
-import { subscribeStore } from './state.js?v=1.3.444';
-import { showToast } from "../components/toast.js?v=1.3.444";
-import { registerServiceWorker, setOfflineNotice, watchConnection } from "./offline.js?v=1.3.444";
-import { APP_MODE } from "./config.js?v=1.3.444";
-import { installActionFeedback, showActionPopup } from "../components/action-popup.js?v=1.3.444";
+import { startCalendarNotifications } from "./notifications.js?v=1.3.445";
+import { authProvider, clearSupabaseSession, checkSupabaseSession } from "./auth.js?v=1.3.445";
+import { renderAppHeader } from "../components/app-header.js?v=1.3.445";
+import { renderLoginScreen } from "../components/login-screen.js?v=1.3.445";
+import { renderBottomNav } from "../components/bottom-nav.js?v=1.3.445";
+import { currentRoute, startRouter, refreshRoute } from "./router.js?v=1.3.445";
+import { subscribeStore } from './state.js?v=1.3.445';
+import { showToast } from "../components/toast.js?v=1.3.445";
+import { registerServiceWorker, setOfflineNotice, watchConnection } from "./offline.js?v=1.3.445";
+import { APP_MODE, APP_VERSION } from "./config.js?v=1.3.445";
+import { installActionFeedback, showActionPopup } from "../components/action-popup.js?v=1.3.445";
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.addEventListener("message", event => {
+    if (event.data?.type !== "SIP_GET_APP_VERSION") return;
+    event.ports?.[0]?.postMessage({ type: "SIP_APP_VERSION", version: APP_VERSION });
+  });
+  let lastCacheCleanupRequestAt = 0;
+  const requestOldCacheCleanup = () => {
+    if (document.visibilityState !== "visible") return;
+    const controller = navigator.serviceWorker.controller;
+    const now = Date.now();
+    if (!controller || now - lastCacheCleanupRequestAt < 2000) return;
+    lastCacheCleanupRequestAt = now;
+    controller.postMessage({ type: "SIP_CLEANUP_OLD_CACHES" });
+  };
+  document.addEventListener("visibilitychange", requestOldCacheCleanup);
+  window.addEventListener("focus", requestOldCacheCleanup);
+}
 // Preserve the machine-only OAuth code before the mock app/router can replace the URL.
 const machineOAuthCode = new URLSearchParams(location.search).get('code');
 if (APP_MODE !== 'supabase-line' && machineOAuthCode && /^#\/admin\/(machines|item-names)(?:$|\?)/.test(location.hash)) {
@@ -130,7 +147,7 @@ function watchRealSession() {
 async function mountApp() {
   if (session?.applicant) {
     headerRoot.replaceChildren(); navRoot.replaceChildren(); loadingRoot.hidden=true;
-    const {mountRegistration}=await import('../pages/registration/index.js?v=1.3.444');
+    const {mountRegistration}=await import('../pages/registration/index.js?v=1.3.445');
     await mountRegistration(pageRoot,{logout:signOut});
     setTimeout(()=>void endRealSession('Session หมดอายุ กรุณายืนยัน LINE ใหม่'),Math.max(0,Date.parse(session.session_expiry)-Date.now()));
     window.addEventListener('storage',event=>{if(event.key==='factory-pwa-session-signed-out'&&event.newValue==='1')location.reload();});
@@ -175,7 +192,7 @@ async function start() {
 if(APP_MODE==='supabase-line') {
   installActionFeedback();
   setOfflineNotice(message=>showToast(message,'error'));watchConnection();
-const {startSessionApp}=await import('./session-app.js?v=1.3.444');
+const {startSessionApp}=await import('./session-app.js?v=1.3.445');
   startSessionApp();
   void registerServiceWorker();
 } else {start();}

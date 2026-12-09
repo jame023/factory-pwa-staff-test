@@ -1,5 +1,5 @@
-import { appCard } from "../../components/app-card.js?v=1.3.444";
-import { canAccessModule } from "../../js/permissions.js?v=1.3.444";
+import { appCard } from "../../components/app-card.js?v=1.3.445";
+import { canAccessModule } from "../../js/permissions.js?v=1.3.445";
 
 const executiveMenus = [
   { module:"attendance", route:"executive/attendance", icon:"🪪", title:"เวลาเข้าออก", hint:"ดูเวลาเข้าออกและสถานะพนักงาน" },

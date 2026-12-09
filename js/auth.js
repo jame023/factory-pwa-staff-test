@@ -1,14 +1,14 @@
-import { clearAccountConfirmation } from './account-confirmation-state.js?v=1.3.444';
-import { loadSession, deleteSession, withSessionLock } from './session-vault.js?v=1.3.444';
-import { getAuthClient } from './supabase-auth-client.js?v=1.3.444';
+import { clearAccountConfirmation } from './account-confirmation-state.js?v=1.3.445';
+import { loadSession, deleteSession, withSessionLock } from './session-vault.js?v=1.3.445';
+import { getAuthClient } from './supabase-auth-client.js?v=1.3.445';
 import { APP_MODE, MOCK_USERS, ROLE_LABELS, MOCK_SESSION_ROLE, MOCK_SESSION_GROUP, LINE_LIFF_ID, API_BASE_URL,
-  SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_LINE_PROVIDER } from "./config.js?v=1.3.444";
-import { startPkceOAuth, completePkceOAuth } from "./pkce-oauth.js?v=1.3.444";
+  SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_LINE_PROVIDER } from "./config.js?v=1.3.445";
+import { startPkceOAuth, completePkceOAuth } from "./pkce-oauth.js?v=1.3.445";
 
-import { requestReadOnly } from "./read-only-api.js?v=1.3.444";
-import { normalizeRole, normalizeGroup } from "./permissions.js?v=1.3.444";
-import { ACTIVE_DIRECTORY_NAMES, DIRECTORY_SNAPSHOT_DATE } from './directory-snapshot.js?v=1.3.444';
-import { getStore } from './state.js?v=1.3.444';
+import { requestReadOnly } from "./read-only-api.js?v=1.3.445";
+import { normalizeRole, normalizeGroup } from "./permissions.js?v=1.3.445";
+import { ACTIVE_DIRECTORY_NAMES, DIRECTORY_SNAPSHOT_DATE } from './directory-snapshot.js?v=1.3.445';
+import { getStore } from './state.js?v=1.3.445';
 
 const MOCK_LOGIN_KEY = "factory-pwa-demo-login-v1";
 const LINE_SIGNED_OUT_KEY = "factory-pwa-line-signed-out-v1";
