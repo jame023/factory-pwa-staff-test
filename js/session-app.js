@@ -1,19 +1,19 @@
-import { clearAccountConfirmation } from './account-confirmation-state.js?v=1.3.447';
-import { notificationRouteWithTarget } from './notification-destination.js?v=1.3.447';
-import { normalizeRoute, safeReturnRoute } from './route-policy.js?v=1.3.447';
-import { requireAccess, getAuthContext as accessContext, resolveDefaultRoute } from './access-context.js?v=1.3.447';
-import { authProvider, PWA_LINE_AUTH_POPUP_KEY } from './auth.js?v=1.3.447';
-import { verifySession,refreshSession,revokeSession,listenAuthState,getAuthContext } from './session-manager.js?v=1.3.447';
-import { startRouter,stopRouter,refreshRoute,invalidateRoute,canNavigateBack,navigateBack } from './router.js?v=1.3.447';
-import { renderAppHeader } from '../components/app-header.js?v=1.3.447';
-import { renderBottomNav } from '../components/bottom-nav.js?v=1.3.447';
-import { renderLoginScreen } from '../components/login-screen.js?v=1.3.447';
-import { showStatusModal,isStatusModalOpen } from '../components/status-modal.js?v=1.3.447';
-import { showToast } from '../components/toast.js?v=1.3.447';
-import { hideActionPopup } from '../components/action-popup.js?v=1.3.447';
-import { escapeHtml } from './utils.js?v=1.3.447';
-import { startCalendarNotifications } from './notifications.js?v=1.3.447';
-import { disableDeviceNotifications, enableDeviceNotifications, readDeviceNotificationState } from './notification-client.js?v=1.3.447';
+import { clearAccountConfirmation } from './account-confirmation-state.js?v=1.3.448';
+import { notificationRouteWithTarget } from './notification-destination.js?v=1.3.448';
+import { normalizeRoute, safeReturnRoute } from './route-policy.js?v=1.3.448';
+import { requireAccess, getAuthContext as accessContext, resolveDefaultRoute } from './access-context.js?v=1.3.448';
+import { authProvider, PWA_LINE_AUTH_POPUP_KEY } from './auth.js?v=1.3.448';
+import { verifySession,refreshSession,revokeSession,listenAuthState,getAuthContext } from './session-manager.js?v=1.3.448';
+import { startRouter,stopRouter,refreshRoute,invalidateRoute,canNavigateBack,navigateBack } from './router.js?v=1.3.448';
+import { renderAppHeader } from '../components/app-header.js?v=1.3.448';
+import { renderBottomNav } from '../components/bottom-nav.js?v=1.3.448';
+import { renderLoginScreen } from '../components/login-screen.js?v=1.3.448';
+import { showStatusModal,isStatusModalOpen } from '../components/status-modal.js?v=1.3.448';
+import { showToast } from '../components/toast.js?v=1.3.448';
+import { hideActionPopup } from '../components/action-popup.js?v=1.3.448';
+import { escapeHtml } from './utils.js?v=1.3.448';
+import { startCalendarNotifications } from './notifications.js?v=1.3.448';
+import { disableDeviceNotifications, enableDeviceNotifications, readDeviceNotificationState } from './notification-client.js?v=1.3.448';
 
 const page=document.getElementById('page-root'),header=document.getElementById('header-root'),nav=document.getElementById('nav-root'),loading=document.getElementById('page-loading');
 let modal,session,stopNotifications,timer,working=false,started=false,applicantMounted=false;
@@ -46,7 +46,11 @@ async function startLoginHandoff({disableAutoLogin=false,selectAccount=false,aut
   // Store intent before leaving SIP so a fresh document can resume the same
   // account-selection flow without retaining any credentials.
   rememberLoginAttempt({selectAccount});
-  const handoff=liff ? await authProvider.loginLiff() : await authProvider.login({disableAutoLogin,...(selectAccount?{selectAccount:true}:{}),...(authWindow?{authWindow}:{})});
+  const handoff=liff ? await authProvider.loginLiff({authWindow}) : await authProvider.login({disableAutoLogin,...(selectAccount?{selectAccount:true}:{}),...(authWindow?{authWindow}:{})});
+  if(handoff?.transfer){
+    loginScreen('กรุณายืนยันใน LINE แล้วแตะไอคอน SIP กลับมา แอปจะรับผลต่อโดยไม่ต้องล็อกอินใหม่');
+    return;
+  }
   // The OAuth window returns to this app and closes after saving a verified session.
   if(handoff?.popup)return;
   // Android can reject the app handoff without navigating away or invoking
@@ -184,8 +188,12 @@ function loginScreen(reason='',{authErrorCode=''}={}) {
     const switchAccount=button.hasAttribute('data-auth-switch-account');
     const disableAutoLogin=switchAccount||button.hasAttribute('data-auth-browser-retry');
     const selectAccount=switchAccount||(button.hasAttribute('data-auth-browser-retry')&&readLoginAttempt()?.selectAccount===true);
-    try {await startLoginHandoff({disableAutoLogin,selectAccount,liff:button.hasAttribute('data-auth-liff')});}
-    catch(error){working=false;loginScreen(error.message);}
+    let authWindow;
+    try {
+      authWindow=authProvider.reserveTransferWindow?.();
+      await startLoginHandoff({disableAutoLogin,selectAccount,authWindow,liff:button.hasAttribute('data-auth-liff')});
+    }
+    catch(error){try{authWindow?.close();}catch{} working=false;loginScreen(error.message);}
     finally {working=false;}
   };
   authenticationButtons.forEach(button=>{button.dataset.actionFeedback='false';button.addEventListener('click',startAuthentication);});
@@ -302,7 +310,7 @@ async function resume() {
   if(working || document.hidden)return;
   // The app can be backgrounded while LINE handles authentication. Re-read
   // the shared encrypted session when the installed app becomes visible again.
-  if(!session && !getAuthContext()){await boot();return;}
+  if(!session){await boot();return;}
   if(hasIncompleteLineIdentity(session)){await boot();return;}
   // Re-render through the same guard so removed rights cannot leave an old page mounted.
   try {
@@ -319,8 +327,15 @@ window.addEventListener('pageshow',event=>{if(event.persisted){working=false;mas
 window.addEventListener('pagehide',()=>{mask(true);stopRouter();started=false;clearTimeout(timer);clearTimeout(permissionsRefresh);stopCalendarWatch();});
 window.addEventListener('hashchange',()=>{if(!session?.authenticated && !applicantMounted){rememberReturn();void boot();}});
 async function bootOnce() {
+  clearTimeout(timer);
   try {
     session=await verifySession();
+    if(session?.transferPending){
+      session=null;
+      loginScreen('รอผลยืนยันจาก LINE เมื่อยืนยันแล้วให้กลับมาที่แอป SIP เดิม');
+      if(!document.hidden)timer=setTimeout(()=>void boot(),3000);
+      return;
+    }
     if(session?.authenticated && sessionStorage.getItem(PWA_LINE_AUTH_POPUP_KEY)==='1') {
       sessionStorage.removeItem(PWA_LINE_AUTH_POPUP_KEY);
       try {window.close();} catch {}
@@ -335,7 +350,7 @@ async function mountVerifiedSession() {
     clearLoginRecovery();
     if(session.applicant) {
       stopRouter();started=false;
-      applicantMounted=true;const {mountRegistration}=await import('../pages/registration/index.js?v=1.3.447');
+      applicantMounted=true;const {mountRegistration}=await import('../pages/registration/index.js?v=1.3.448');
       if(!session?.applicant||!applicantMounted)return;
       const registrationRoot=document.createElement('div');page.replaceChildren(registrationRoot);
       await mountRegistration(registrationRoot,{logout});

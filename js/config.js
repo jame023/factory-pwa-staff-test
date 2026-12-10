@@ -1,5 +1,5 @@
 export const APP_NAME = "ระบบโรงงาน SIP";
-export const APP_VERSION = "1.3.447";
+export const APP_VERSION = "1.3.448";
 export const APP_MODE = "supabase-line"; // mock | development | supabase-line | production
 
 export const MOCK_SESSION_ROLE = "employee"; // fixed by the local preview process; never selected from browser storage or URL
@@ -7,6 +7,7 @@ export const MOCK_SESSION_GROUP = "สกรีน"; // local preview selection 
 export const API_BASE_URL = ""; // same-origin API only; production remains unavailable until a separately approved backend exists
 export const LINE_LIFF_ID = "2012093356-pVXpdyah"; // registered SIP LIFF app; parent channel verified in LINE Console
 export const LINE_LIFF_ENABLED = true; // local candidate: optional LIFF test path; publication requires separate approval
+export const LINE_PWA_RETURN_ENABLED = true; // 1.3.448 candidate; requires login_transfer.sql before publication
 export const LINE_LIFF_SUPABASE_PROVIDER = 'custom:factory-pwa-line-liff';
 export const SUPABASE_URL = "https://hpagibjbxdtmkuouitae.supabase.co";
 export const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_za00Jq-yghO3M_E1X9HKfg_Q8GrKp5_";

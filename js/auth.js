@@ -1,14 +1,14 @@
-import { clearAccountConfirmation } from './account-confirmation-state.js?v=1.3.447';
-import { loadSession, deleteSession, withSessionLock } from './session-vault.js?v=1.3.447';
-import { getAuthClient } from './supabase-auth-client.js?v=1.3.447';
+import { clearAccountConfirmation } from './account-confirmation-state.js?v=1.3.448';
+import { loadSession, deleteSession, withSessionLock } from './session-vault.js?v=1.3.448';
+import { getAuthClient } from './supabase-auth-client.js?v=1.3.448';
 import { APP_MODE, MOCK_USERS, ROLE_LABELS, MOCK_SESSION_ROLE, MOCK_SESSION_GROUP, LINE_LIFF_ID, API_BASE_URL,
-  SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_LINE_PROVIDER, LINE_LIFF_ENABLED, LINE_LIFF_SUPABASE_PROVIDER } from "./config.js?v=1.3.447";
-import { startPkceOAuth, completePkceOAuth, supersedePkceOAuth, claimLiffOAuth } from "./pkce-oauth.js?v=1.3.447";
+  SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_LINE_PROVIDER, LINE_LIFF_ENABLED, LINE_LIFF_SUPABASE_PROVIDER, LINE_PWA_RETURN_ENABLED } from "./config.js?v=1.3.448";
+import { startPkceOAuth, completePkceOAuth, supersedePkceOAuth, claimLiffOAuth } from "./pkce-oauth.js?v=1.3.448";
 
-import { requestReadOnly } from "./read-only-api.js?v=1.3.447";
-import { normalizeRole, normalizeGroup } from "./permissions.js?v=1.3.447";
-import { ACTIVE_DIRECTORY_NAMES, DIRECTORY_SNAPSHOT_DATE } from './directory-snapshot.js?v=1.3.447';
-import { getStore } from './state.js?v=1.3.447';
+import { requestReadOnly } from "./read-only-api.js?v=1.3.448";
+import { normalizeRole, normalizeGroup } from "./permissions.js?v=1.3.448";
+import { ACTIVE_DIRECTORY_NAMES, DIRECTORY_SNAPSHOT_DATE } from './directory-snapshot.js?v=1.3.448';
+import { getStore } from './state.js?v=1.3.448';
 
 const MOCK_LOGIN_KEY = "factory-pwa-demo-login-v1";
 const LINE_SIGNED_OUT_KEY = "factory-pwa-line-signed-out-v1";
@@ -214,6 +214,10 @@ async function supabaseRequest(path, { method = "GET", token, body } = {}) {
 let currentAccessToken = '';
 let currentAccessExpiry = 0;
 async function clearStoredSession() {
+  if(typeof LINE_PWA_RETURN_ENABLED !== 'undefined' && LINE_PWA_RETURN_ENABLED){
+    const {cancelLoginTransfer}=await import('./login-transfer.js?v=1.3.448');
+    await cancelLoginTransfer();
+  }
   currentAccessToken = ''; currentAccessExpiry = 0;
   sessionStorage.removeItem(SUPABASE_SESSION_KEY);
   sessionStorage.removeItem('factory-pwa-machine-supabase-session-v1');
@@ -266,8 +270,30 @@ function roleForGroups(groups) {
 }
 
 export class SupabaseLineAuthProvider extends AuthProvider {
-  async loginLiff() {
-    const { liffEntryUrl } = await import('./liff-login.js?v=1.3.447');
+  reserveTransferWindow() {
+    if(typeof LINE_PWA_RETURN_ENABLED === 'undefined' || !LINE_PWA_RETURN_ENABLED)return null;
+    const authWindow=globalThis.open('about:blank','_blank');
+    if(!authWindow)throw new Error('กรุณาอนุญาตให้เปิดหน้ายืนยัน LINE แล้วลองอีกครั้ง');
+    authWindow.opener=null;
+    return authWindow;
+  }
+  async loginLiff({authWindow=null}={}) {
+    return typeof LINE_PWA_RETURN_ENABLED !== 'undefined' && LINE_PWA_RETURN_ENABLED ? this.loginTransfer(authWindow || this.reserveTransferWindow()) : this.legacyLoginLiff();
+  }
+  async loginTransfer(authWindow) {
+    if(!authWindow)throw new Error('กรุณากดเข้าสู่ระบบจากแอป SIP อีกครั้ง');
+    const {beginLoginTransfer}=await import('./login-transfer.js?v=1.3.448');
+    const url=await withSessionLock(async()=>{
+      localStorage.removeItem('factory-pwa-session-signed-out');
+      await supersedePkceOAuth();
+      return beginLoginTransfer();
+    });
+    // Keep the originating PWA document and its private recipient key intact.
+    authWindow.location.replace(url);
+    return {transfer:true};
+  }
+  async legacyLoginLiff() {
+    const { liffEntryUrl } = await import('./liff-login.js?v=1.3.448');
     const config={enabled: LINE_LIFF_ENABLED, liffId: LINE_LIFF_ID, provider: LINE_LIFF_SUPABASE_PROVIDER};
     liffEntryUrl(config); // validate before changing any selected authentication flow
     await withSessionLock(async () => localStorage.removeItem('factory-pwa-session-signed-out'));
@@ -292,13 +318,16 @@ export class SupabaseLineAuthProvider extends AuthProvider {
   }
 
   async login({disableAutoLogin = false,selectAccount = false,authWindow = null} = {}) {
+    if (typeof LINE_PWA_RETURN_ENABLED !== 'undefined' && LINE_PWA_RETURN_ENABLED === true) {
+      return this.loginTransfer(authWindow || this.reserveTransferWindow());
+    }
     if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY || !SUPABASE_LINE_PROVIDER) {
       try { authWindow?.close(); } catch {}
       throw new Error("การตั้งค่า LINE Login ยังไม่ครบ");
     }
     if (typeof LINE_LIFF_ENABLED !== 'undefined' && LINE_LIFF_ENABLED === true &&
         (globalThis.liff || globalThis.location?.search?.includes('sip_liff=1'))) {
-      const {openLiffBrowserFallback,liffBrowserState}=await import('./liff-login.js?v=1.3.447');
+      const {openLiffBrowserFallback,liffBrowserState}=await import('./liff-login.js?v=1.3.448');
       if(openLiffBrowserFallback({selectAccount})) {
         try {authWindow?.close();} catch {}
         return {external:true};
@@ -331,10 +360,16 @@ export class SupabaseLineAuthProvider extends AuthProvider {
       if(localStorage.getItem('factory-pwa-session-signed-out')==='1')return null;
       const client=getAuthClient();
       let signedInWithLiff=false;
+      if(typeof LINE_PWA_RETURN_ENABLED !== 'undefined' && LINE_PWA_RETURN_ENABLED){
+        const {receiveLoginTransfer}=await import('./login-transfer.js?v=1.3.448');
+        const transfer=await receiveLoginTransfer(client);
+        if(transfer==='pending')return {transferPending:true};
+        signedInWithLiff=transfer===true;
+      }
       if (globalThis.location?.search?.includes('sip_liff=')) {
         const params = new URLSearchParams(globalThis.location.search);
         if (params.get('sip_liff') === '1') {
-          const { completeLiffSignIn, requireLiffConfiguration } = await import('./liff-login.js?v=1.3.447');
+          const { completeLiffSignIn, requireLiffConfiguration } = await import('./liff-login.js?v=1.3.448');
           const config={enabled: LINE_LIFF_ENABLED, liffId: LINE_LIFF_ID, provider: LINE_LIFF_SUPABASE_PROVIDER};
           requireLiffConfiguration(config);
           const incomingFlow=params.get('sip_liff_flow') || new URL(params.get('liff.state')||'',globalThis.location.origin).searchParams.get('sip_liff_flow');

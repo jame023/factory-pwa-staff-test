@@ -1,8 +1,9 @@
-import { APP_MODE, LINE_LIFF_ENABLED, LINE_LIFF_ID } from "../js/config.js?v=1.3.447";
-import { escapeHtml } from "../js/utils.js?v=1.3.447";
+import { APP_MODE, LINE_LIFF_ENABLED, LINE_LIFF_ID, LINE_PWA_RETURN_ENABLED } from "../js/config.js?v=1.3.448";
+import { escapeHtml } from "../js/utils.js?v=1.3.448";
 
 export function renderLoginScreen(message = "", {allowBrowserRetry=false,allowAccountSwitch=false} = {}) {
   const mock = APP_MODE === "mock";
+  const returnsToApp=typeof LINE_PWA_RETURN_ENABLED !== 'undefined' && LINE_PWA_RETURN_ENABLED===true;
   const heading = mock ? "เข้าสู่ระบบตัวอย่าง" : "เข้าสู่ระบบด้วย LINE";
   const signedOut = message === "ออกจากระบบสำเร็จ";
   const lineHint = APP_MODE === 'supabase-line'
@@ -13,11 +14,11 @@ export function renderLoginScreen(message = "", {allowBrowserRetry=false,allowAc
     (message ? '<p class="notice ' + (signedOut ? 'notice-success" role="status' : 'notice-warning" role="alert') + '">' + escapeHtml(message) + '</p>' : '') +
     '<div class="login-actions">' +
       (APP_MODE === 'supabase-line' && typeof LINE_LIFF_ENABLED !== 'undefined' && LINE_LIFF_ENABLED === true && /^2012093356-[A-Za-z0-9]+$/.test(LINE_LIFF_ID || '')
-        ? '<button class="button" type="button" data-auth-liff>เปิดผ่าน LINE (LIFF)</button><p class="login-description">อาจเปิด SIP ใน LINE หรือเบราว์เซอร์อื่น หากใช้ไม่ได้ให้เลือกเข้าสู่ระบบด้วย LINE</p>' : '') +
+        ? '<button class="button" type="button" data-auth-liff>เปิดผ่าน LINE (LIFF)</button><p class="login-description">'+(returnsToApp?'ยืนยันบัญชีใน LINE แล้วแตะไอคอน SIP กลับมาใช้งานในแอปเดิม':'อาจเปิด SIP ใน LINE หรือเบราว์เซอร์อื่น หากใช้ไม่ได้ให้เลือกเข้าสู่ระบบด้วย LINE')+'</p>' : '') +
       '<button class="button button-primary login-submit" type="button" data-auth-login>' + (mock ? "\u0e40\u0e02\u0e49\u0e32\u0e2a\u0e39\u0e48\u0e23\u0e30\u0e1a\u0e1a\u0e15\u0e31\u0e27\u0e2d\u0e22\u0e48\u0e32\u0e07" : "\u0e40\u0e02\u0e49\u0e32\u0e2a\u0e39\u0e48\u0e23\u0e30\u0e1a\u0e1a\u0e14\u0e49\u0e27\u0e22\u0020\u004c\u0049\u004e\u0045") + '</button>' +
       (!mock && allowAccountSwitch ? '<button class="button login-account-switch" type="button" data-auth-switch-account>\u0e43\u0e0a\u0e49\u0020\u004c\u0049\u004e\u0045\u0020\u0e2d\u0e37\u0e48\u0e19</button>' : '') +
       (mock ? '' : '<button class="button login-register" type="button" data-auth-register>สมัครสมาชิก</button>') +
     (!mock && allowBrowserRetry ? '<button class="button" type="button" data-auth-browser-retry>\u0e25\u0e2d\u0e07\u0e22\u0e37\u0e19\u0e22\u0e31\u0e19\u0020\u004c\u0049\u004e\u0045\u0020\u0e2d\u0e35\u0e01\u0e04\u0e23\u0e31\u0e49\u0e07</button><p class="login-description">\u0e2b\u0e32\u0e01\u0e41\u0e2d\u0e1b\u0020\u004c\u0049\u004e\u0045\u0020\u0e44\u0e21\u0e48\u0e40\u0e1b\u0e34\u0e14\u0020\u0e43\u0e2b\u0e49\u0e25\u0e2d\u0e07\u0e22\u0e37\u0e19\u0e22\u0e31\u0e19\u0e2d\u0e35\u0e01\u0e04\u0e23\u0e31\u0e49\u0e07\u0e43\u0e19\u0e2b\u0e19\u0e49\u0e32\u0e15\u0e48\u0e32\u0e07\u0e02\u0e2d\u0e07\u0e41\u0e2d\u0e1b\u0020\u0053\u0049\u0050</p>' : '') +
-    '</div>' + lineHint + (!mock ? '<p class="login-description">\u0e2b\u0e32\u0e01\u0e22\u0e37\u0e19\u0e22\u0e31\u0e19\u0e44\u0e21\u0e48\u0e2a\u0e33\u0e40\u0e23\u0e47\u0e08\u0020\u0e43\u0e2b\u0e49\u0e01\u0e25\u0e31\u0e1a\u0e21\u0e32\u0e17\u0e35\u0e48\u0e41\u0e2d\u0e1b\u0020\u0053\u0049\u0050\u0020\u0e41\u0e25\u0e49\u0e27\u0e25\u0e2d\u0e07\u0e2d\u0e35\u0e01\u0e04\u0e23\u0e31\u0e49\u0e07</p>' : '') +
+    '</div>' + (returnsToApp?'<p class="login-description">ทั้งสองปุ่มส่งผลยืนยันกลับมาที่ SIP เดิม หากต้องการใช้บัญชีอื่น ให้เปลี่ยนบัญชีใน LINE ก่อนเริ่มใหม่</p>':lineHint) + (!mock ? '<p class="login-description">\u0e2b\u0e32\u0e01\u0e22\u0e37\u0e19\u0e22\u0e31\u0e19\u0e44\u0e21\u0e48\u0e2a\u0e33\u0e40\u0e23\u0e47\u0e08\u0020\u0e43\u0e2b\u0e49\u0e01\u0e25\u0e31\u0e1a\u0e21\u0e32\u0e17\u0e35\u0e48\u0e41\u0e2d\u0e1b\u0020\u0053\u0049\u0050\u0020\u0e41\u0e25\u0e49\u0e27\u0e25\u0e2d\u0e07\u0e2d\u0e35\u0e01\u0e04\u0e23\u0e31\u0e49\u0e07</p>' : '') +
     '</section>';
 }

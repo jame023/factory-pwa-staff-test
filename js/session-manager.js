@@ -1,5 +1,5 @@
-import { authProvider, clearSupabaseSession } from './auth.js?v=1.3.447';
-import { loadSession } from './session-vault.js?v=1.3.447';
+import { authProvider, clearSupabaseSession } from './auth.js?v=1.3.448';
+import { loadSession } from './session-vault.js?v=1.3.448';
 
 let state='unknown', context=null, pending=null, revision=0, ending=false;
 const subscribers=new Set();
@@ -52,6 +52,7 @@ export function verifySession({forceRefresh=false,background=false}={}) {
       const latest=await authProvider.getSession({forceRefresh,onPhase:phase=>{if(!silent && version===revision)publish('checking',{phase});}});
       if(version!==revision) return null;
       if(latest?.redirecting) {context=null;publish('redirecting');return null;}
+      if(latest?.transferPending) {context=null;publish('unauthenticated');return latest;}
       if(!latest) {context=null;if(hadSession)await revokeSession('session_expired');else publish('unauthenticated');return null;}
       if(latest.applicant) {context=null;publish('unauthenticated',{applicant:latest});return latest;}
       const changed=previous && JSON.stringify([previous.employee_id,previous.main_group,previous.user.role,previous.groups])!==JSON.stringify([latest.employee_id,latest.main_group,latest.user.role,latest.groups]);

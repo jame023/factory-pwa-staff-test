@@ -472,3 +472,13 @@ test('network failure blocks protected routes until verified LINE authorization 
   h.setResult(()=>lineContext(h));h.emit('focus');await flush();
   assert.ok(h.roots.get('page-root').innerHTML.startsWith('route:'));assert.equal(h.notificationStarts,1);
 });
+test('pending LINE transfer masks the old session without revoking the pending request; resume opens original SIP',async()=>{
+  const h=await harness({app:true,storedInitially:true});
+  h.setResult(()=>({transferPending:true}));h.entry.startSessionApp();await flush();
+  assert.equal(h.manager.getAuthContext(),null);
+  assert.equal(h.notificationStarts,0);
+  assert.match(h.roots.get('page-root').innerHTML,/LINE/);
+  h.setResult(()=>lineContext(h));h.emit('focus');await flush();
+  assert.ok(h.roots.get('page-root').innerHTML.startsWith('route:'));
+  assert.equal(h.notificationStarts,1);
+});
