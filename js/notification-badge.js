@@ -1,5 +1,5 @@
-import { escapeHtml } from './utils.js?v=1.3.446';
-import { iconMarkup } from './ui-icons.js?v=1.3.446';
+import { escapeHtml } from './utils.js?v=1.3.447';
+import { iconMarkup } from './ui-icons.js?v=1.3.447';
 
 let state = { count: null, error: false };
 

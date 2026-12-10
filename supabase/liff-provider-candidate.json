@@ -1,0 +1,11 @@
+{
+  "identifier": "custom:factory-pwa-line-liff",
+  "name": "Factory SIP LIFF",
+  "provider_type": "oidc",
+  "client_id": "2012093356",
+  "issuer": "https://access.line.me",
+  "scopes": ["openid", "profile"],
+  "email_optional": true,
+  "skip_nonce_check": false,
+  "enabled": true
+}

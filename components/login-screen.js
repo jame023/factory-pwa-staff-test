@@ -1,5 +1,5 @@
-import { APP_MODE } from "../js/config.js?v=1.3.446";
-import { escapeHtml } from "../js/utils.js?v=1.3.446";
+import { APP_MODE, LINE_LIFF_ENABLED, LINE_LIFF_ID } from "../js/config.js?v=1.3.447";
+import { escapeHtml } from "../js/utils.js?v=1.3.447";
 
 export function renderLoginScreen(message = "", {allowBrowserRetry=false,allowAccountSwitch=false} = {}) {
   const mock = APP_MODE === "mock";
@@ -12,6 +12,8 @@ export function renderLoginScreen(message = "", {allowBrowserRetry=false,allowAc
     (mock ? '<p class="login-description">พื้นที่สาธิตสำหรับทดลองใช้งาน</p>' : '') +
     (message ? '<p class="notice ' + (signedOut ? 'notice-success" role="status' : 'notice-warning" role="alert') + '">' + escapeHtml(message) + '</p>' : '') +
     '<div class="login-actions">' +
+      (APP_MODE === 'supabase-line' && typeof LINE_LIFF_ENABLED !== 'undefined' && LINE_LIFF_ENABLED === true && /^2012093356-[A-Za-z0-9]+$/.test(LINE_LIFF_ID || '')
+        ? '<button class="button" type="button" data-auth-liff>เปิดผ่าน LINE (LIFF)</button><p class="login-description">อาจเปิด SIP ใน LINE หรือเบราว์เซอร์อื่น หากใช้ไม่ได้ให้เลือกเข้าสู่ระบบด้วย LINE</p>' : '') +
       '<button class="button button-primary login-submit" type="button" data-auth-login>' + (mock ? "\u0e40\u0e02\u0e49\u0e32\u0e2a\u0e39\u0e48\u0e23\u0e30\u0e1a\u0e1a\u0e15\u0e31\u0e27\u0e2d\u0e22\u0e48\u0e32\u0e07" : "\u0e40\u0e02\u0e49\u0e32\u0e2a\u0e39\u0e48\u0e23\u0e30\u0e1a\u0e1a\u0e14\u0e49\u0e27\u0e22\u0020\u004c\u0049\u004e\u0045") + '</button>' +
       (!mock && allowAccountSwitch ? '<button class="button login-account-switch" type="button" data-auth-switch-account>\u0e43\u0e0a\u0e49\u0020\u004c\u0049\u004e\u0045\u0020\u0e2d\u0e37\u0e48\u0e19</button>' : '') +
       (mock ? '' : '<button class="button login-register" type="button" data-auth-register>สมัครสมาชิก</button>') +

@@ -16,6 +16,7 @@ function pkceHarness() {
   const location = { assigned: '', assign(url) { this.assigned = url; events.push('redirect'); } };
   const authWindow = {location:{assigned:'',assign(url){this.assigned=url;events.push('popup-redirect');}},sessionStorage:{setItem(){}}};
   const context = vm.createContext({crypto:webcrypto, Uint8Array, TextEncoder, btoa, URL, URLSearchParams, Date, location,
+    localStorage:{setItem:(key,value)=>storage.set('local:'+key,value),getItem:key=>storage.get('local:'+key)||null},
     withOAuthLock:action=>action(), saveOAuthAttempt:async attempt=>{events.push('saved');return attempt;},
     sessionStorage:{setItem:(key,value)=>storage.set(key,value),removeItem:key=>storage.delete(key)}});
   const {startPkceOAuth} = vm.runInContext(`(function(){${source('js/pkce-oauth.js')};return {startPkceOAuth};})()`, context);
@@ -224,13 +225,14 @@ test('retry is offered only after a failed handoff and uses no SIP credential fo
 });
 
 test('validated LINE identity and profile are retained for employees and applicants',async()=>{
-  for(const applicant of [false,true]) {
-    const provider='custom:factory-pwa-line',sub='U'+'a'.repeat(32),expiry=Math.floor(Date.now()/1000)+3600;
+  for(const applicant of [false,true]) for(const provider of ['custom:factory-pwa-line','custom:factory-pwa-line-liff']) {
+    const sub='U'+'a'.repeat(32),expiry=Math.floor(Date.now()/1000)+3600;
     const claims={session_id:'session-1',iat:1,app_metadata:applicant?{employee_status:'not_found',role:'applicant'}:{role:'employee'}};
     const token='header.'+Buffer.from(JSON.stringify(claims)).toString('base64url')+'.signature';
     const user={id:'auth-1',user_metadata:{name:'not the source',picture:'https://evil.invalid/profile'},
       identities:[{provider,identity_data:{sub,name:'Current LINE name',picture:'https://profile.line-scdn.net/current'}}]};
-    const context=vm.createContext({APP_MODE:'supabase-line',SUPABASE_URL:'https://example.supabase.co',SUPABASE_PUBLISHABLE_KEY:'test',SUPABASE_LINE_PROVIDER:provider,
+    const context=vm.createContext({APP_MODE:'supabase-line',SUPABASE_URL:'https://example.supabase.co',SUPABASE_PUBLISHABLE_KEY:'test',SUPABASE_LINE_PROVIDER:'custom:factory-pwa-line',
+      LINE_LIFF_ENABLED:true,LINE_LIFF_SUPABASE_PROVIDER:'custom:factory-pwa-line-liff',
       ROLE_LABELS:{employee:'พนักงาน'},URL,URLSearchParams,atob,Date,withSessionLock:action=>action(),completePkceOAuth:async()=>null,
       localStorage:{getItem:()=>null},sessionStorage:{setItem(){}},
       getAuthClient:()=>({auth:{getSession:async()=>({data:{session:{access_token:token,expires_at:expiry}}}),getUser:async()=>({data:{user}})}}),
@@ -243,5 +245,12 @@ test('validated LINE identity and profile are retained for employees and applica
     assert.equal(session.lineAccount.id,'auth-1');assert.equal(session.lineAccount.name,'Current LINE name');
     assert.equal(session.lineAccount.picture,'https://profile.line-scdn.net/current');
     assert.equal(Boolean(session.applicant),applicant);
+    user.identities.push({provider:'custom:factory-pwa-line',identity_data:{sub:'U'+'b'.repeat(32)}});
+    await assert.rejects(authProvider.getSession(),{code:'invalid_identity'});
+    user.identities.pop();
+    if(provider==='custom:factory-pwa-line-liff') {
+      context.LINE_LIFF_ENABLED=false;
+      await assert.rejects(authProvider.getSession(),{code:'invalid_identity'});
+    }
   }
 });

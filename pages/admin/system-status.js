@@ -1,7 +1,7 @@
-import { getLiveAdminContext } from '../../js/live-admin-context.js?v=1.3.446';
-import { escapeHtml, thaiDateTime } from '../../js/utils.js?v=1.3.446';
-import { APP_VERSION } from '../../js/config.js?v=1.3.446';
-import { LEAVE_WINDOW_MESSAGE } from '../../js/leave-rules.js?v=1.3.446';
+import { getLiveAdminContext } from '../../js/live-admin-context.js?v=1.3.447';
+import { escapeHtml, thaiDateTime } from '../../js/utils.js?v=1.3.447';
+import { APP_VERSION } from '../../js/config.js?v=1.3.447';
+import { LEAVE_WINDOW_MESSAGE } from '../../js/leave-rules.js?v=1.3.447';
 
 const stamp = value => value ? thaiDateTime(value) : 'ยังไม่มีข้อมูล';
 const number = value => Number.isSafeInteger(value) && value >= 0 ? String(value) : 'ยังตรวจสอบไม่ได้';

@@ -63,7 +63,7 @@ async function harness({app=false,storedInitially=true,storageRecords=new Map(),
   const stubs={
     'js/auth.js':{authProvider:provider,PWA_LINE_AUTH_POPUP_KEY:'factory-pwa-line-auth-popup-v1',clearSupabaseSession:clearAuthSession||(async()=>{stored=false;}),getSupabaseLineAccessToken:()=> 'test-token'},
     'js/config.js':{APP_MODE:'supabase-line',APP_NAME:'Factory SIP',ROLE_LABELS:{employee:'พนักงาน',admin:'Admin'},SUPABASE_URL:'https://example.invalid',SUPABASE_PUBLISHABLE_KEY:'test-key',SUPABASE_LINE_PROVIDER:'test-provider'},
-    'js/pkce-oauth.js':{startPkceOAuth(){},completePkceOAuth(){}},
+    'js/pkce-oauth.js':{startPkceOAuth(){},completePkceOAuth(){},supersedePkceOAuth(){},claimLiffOAuth(){}},
     'js/session-vault.js':{loadSession:async()=>stored?{expires_at:expiry/1000}:null},
     'js/router.js':{startRouter:async options=>{beforeRoute=options.beforeRoute;await renderRoute();},stopRouter(){},
       refreshRoute:()=>renderRoute(),invalidateRoute(){invalidations++;document.getElementById('page-root').replaceChildren();},canNavigateBack:()=>false,navigateBack(){}},
@@ -110,6 +110,28 @@ async function harness({app=false,storedInitially=true,storageRecords=new Map(),
     }throw new Error('Unexpected timer loop');}
   };
 }
+
+test('LIFF redirect preserves stored credentials without granting access or setting sign-out',async()=>{
+ for(const app of [false,true]) {
+  const records=new Map(),h=await harness({app,storageRecords:records,storedInitially:true});
+  h.setResult(async()=>({redirecting:true}));
+  if(app){h.entry.startSessionApp();await flush();assert.equal(h.roots.get('page-loading').hidden,false);}
+  else assert.equal(await h.manager.verifySession(),null);
+  assert.equal(h.manager.getAuthContext(),null);
+  assert.equal(records.get('factory-pwa-session-signed-out'),undefined);
+  assert.ok(h.events.some(e=>e.state==='redirecting'));
+  assert.ok(!h.events.some(e=>e.reason==='session_expired'));
+  if(app){await h.advance(15000);assert.match(h.roots.get('page-root').innerHTML,/:account-switch/);assert.equal(records.get('factory-pwa-session-signed-out'),undefined);}
+ }
+});
+
+test('LIFF rejection offers account switching in a new browser context without a recovery marker',async()=>{
+ const h=await harness({app:true,storedInitially:false});
+ h.setResult(async()=>{throw Object.assign(new Error('Cannot verify account'),{code:'oauth_liff_exchange_failed'});});
+ h.entry.startSessionApp();await flush();
+ assert.match(h.roots.get('page-root').innerHTML,/:account-switch/);
+ assert.equal(h.manager.getAuthContext(),null);
+});
 
 test('first verification remains foreground, even when background is requested',async()=>{
   const h=await harness(); await h.manager.verifySession({background:true});

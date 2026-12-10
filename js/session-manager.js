@@ -1,5 +1,5 @@
-import { authProvider, clearSupabaseSession } from './auth.js?v=1.3.446';
-import { loadSession } from './session-vault.js?v=1.3.446';
+import { authProvider, clearSupabaseSession } from './auth.js?v=1.3.447';
+import { loadSession } from './session-vault.js?v=1.3.447';
 
 let state='unknown', context=null, pending=null, revision=0, ending=false;
 const subscribers=new Set();
@@ -51,6 +51,7 @@ export function verifySession({forceRefresh=false,background=false}={}) {
       const hadSession=await getStoredSession();
       const latest=await authProvider.getSession({forceRefresh,onPhase:phase=>{if(!silent && version===revision)publish('checking',{phase});}});
       if(version!==revision) return null;
+      if(latest?.redirecting) {context=null;publish('redirecting');return null;}
       if(!latest) {context=null;if(hadSession)await revokeSession('session_expired');else publish('unauthenticated');return null;}
       if(latest.applicant) {context=null;publish('unauthenticated',{applicant:latest});return latest;}
       const changed=previous && JSON.stringify([previous.employee_id,previous.main_group,previous.user.role,previous.groups])!==JSON.stringify([latest.employee_id,latest.main_group,latest.user.role,latest.groups]);
@@ -62,7 +63,7 @@ export function verifySession({forceRefresh=false,background=false}={}) {
       if(String(error.code||'').startsWith('oauth_')) {
         // A failed/stale callback must not revoke an existing account session
         // shared with another tab or the installed PWA.
-        context=null;publish('unauthenticated',{reason:error.message});throw error;
+        context=null;publish('unauthenticated',{reason:error.message,code:error.code});throw error;
       }
       const transient=error instanceof TypeError || error.name==='AuthRetryableFetchError' || error.status>=500 || error.status===429 || error.code==='NETWORK_ERROR' || ['TimeoutError','AbortError'].includes(error.name);
       if(transient) {context=null;publish('error',{reason:'ไม่สามารถตรวจสอบ Session ได้ กรุณาตรวจอินเทอร์เน็ตแล้วลองใหม่'});throw error;}

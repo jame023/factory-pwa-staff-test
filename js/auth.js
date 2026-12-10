@@ -1,14 +1,14 @@
-import { clearAccountConfirmation } from './account-confirmation-state.js?v=1.3.446';
-import { loadSession, deleteSession, withSessionLock } from './session-vault.js?v=1.3.446';
-import { getAuthClient } from './supabase-auth-client.js?v=1.3.446';
+import { clearAccountConfirmation } from './account-confirmation-state.js?v=1.3.447';
+import { loadSession, deleteSession, withSessionLock } from './session-vault.js?v=1.3.447';
+import { getAuthClient } from './supabase-auth-client.js?v=1.3.447';
 import { APP_MODE, MOCK_USERS, ROLE_LABELS, MOCK_SESSION_ROLE, MOCK_SESSION_GROUP, LINE_LIFF_ID, API_BASE_URL,
-  SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_LINE_PROVIDER } from "./config.js?v=1.3.446";
-import { startPkceOAuth, completePkceOAuth } from "./pkce-oauth.js?v=1.3.446";
+  SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_LINE_PROVIDER, LINE_LIFF_ENABLED, LINE_LIFF_SUPABASE_PROVIDER } from "./config.js?v=1.3.447";
+import { startPkceOAuth, completePkceOAuth, supersedePkceOAuth, claimLiffOAuth } from "./pkce-oauth.js?v=1.3.447";
 
-import { requestReadOnly } from "./read-only-api.js?v=1.3.446";
-import { normalizeRole, normalizeGroup } from "./permissions.js?v=1.3.446";
-import { ACTIVE_DIRECTORY_NAMES, DIRECTORY_SNAPSHOT_DATE } from './directory-snapshot.js?v=1.3.446';
-import { getStore } from './state.js?v=1.3.446';
+import { requestReadOnly } from "./read-only-api.js?v=1.3.447";
+import { normalizeRole, normalizeGroup } from "./permissions.js?v=1.3.447";
+import { ACTIVE_DIRECTORY_NAMES, DIRECTORY_SNAPSHOT_DATE } from './directory-snapshot.js?v=1.3.447';
+import { getStore } from './state.js?v=1.3.447';
 
 const MOCK_LOGIN_KEY = "factory-pwa-demo-login-v1";
 const LINE_SIGNED_OUT_KEY = "factory-pwa-line-signed-out-v1";
@@ -266,6 +266,15 @@ function roleForGroups(groups) {
 }
 
 export class SupabaseLineAuthProvider extends AuthProvider {
+  async loginLiff() {
+    const { liffEntryUrl } = await import('./liff-login.js?v=1.3.447');
+    const config={enabled: LINE_LIFF_ENABLED, liffId: LINE_LIFF_ID, provider: LINE_LIFF_SUPABASE_PROVIDER};
+    liffEntryUrl(config); // validate before changing any selected authentication flow
+    await withSessionLock(async () => localStorage.removeItem('factory-pwa-session-signed-out'));
+    const flowId=await supersedePkceOAuth();
+    globalThis.location.assign(liffEntryUrl(config,flowId));
+    return null;
+  }
   reserveLoginWindow() {
     if (!isStandaloneMobilePwa()) return null;
     let alreadyInAuthWindow = false;
@@ -286,6 +295,17 @@ export class SupabaseLineAuthProvider extends AuthProvider {
     if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY || !SUPABASE_LINE_PROVIDER) {
       try { authWindow?.close(); } catch {}
       throw new Error("การตั้งค่า LINE Login ยังไม่ครบ");
+    }
+    if (typeof LINE_LIFF_ENABLED !== 'undefined' && LINE_LIFF_ENABLED === true &&
+        (globalThis.liff || globalThis.location?.search?.includes('sip_liff=1'))) {
+      const {openLiffBrowserFallback,liffBrowserState}=await import('./liff-login.js?v=1.3.447');
+      if(openLiffBrowserFallback({selectAccount})) {
+        try {authWindow?.close();} catch {}
+        return {external:true};
+      }
+      if(globalThis.location?.search?.includes('sip_liff=1') && liffBrowserState()!=='external') {
+        throw new Error('หากยืนยัน LINE ไม่สำเร็จ ให้ใช้เมนูเปิดในเบราว์เซอร์ แล้วเลือกเข้าสู่ระบบอีกครั้ง');
+      }
     }
     // Open OAuth from the user's tap inside installed mobile PWAs so the
     // callback can return to the app context on iOS and Android.
@@ -310,9 +330,29 @@ export class SupabaseLineAuthProvider extends AuthProvider {
     return withSessionLock(async()=>{
       if(localStorage.getItem('factory-pwa-session-signed-out')==='1')return null;
       const client=getAuthClient();
+      let signedInWithLiff=false;
+      if (globalThis.location?.search?.includes('sip_liff=')) {
+        const params = new URLSearchParams(globalThis.location.search);
+        if (params.get('sip_liff') === '1') {
+          const { completeLiffSignIn, requireLiffConfiguration } = await import('./liff-login.js?v=1.3.447');
+          const config={enabled: LINE_LIFF_ENABLED, liffId: LINE_LIFF_ID, provider: LINE_LIFF_SUPABASE_PROVIDER};
+          requireLiffConfiguration(config);
+          const incomingFlow=params.get('sip_liff_flow') || new URL(params.get('liff.state')||'',globalThis.location.origin).searchParams.get('sip_liff_flow');
+          const result = await completeLiffSignIn({
+            config,
+            client, redirectUri: globalThis.location.origin + globalThis.location.pathname,
+            claimFlow: () => claimLiffOAuth(incomingFlow),
+            isSignedOut: () => localStorage.getItem('factory-pwa-session-signed-out') === '1'
+          });
+          if (result.redirecting) return {redirecting:true};
+          signedInWithLiff=true;
+          // Remove LIFF login intent only after Supabase has issued its session.
+          history.replaceState(null, '', globalThis.location.pathname + globalThis.location.hash);
+        }
+      }
       // Serialize callback import and all session reads with logout. The callback
       // contains Supabase tokens only; never persist provider tokens.
-      const callback=await completePkceOAuth({supabaseUrl:SUPABASE_URL,publishableKey:SUPABASE_PUBLISHABLE_KEY});
+      const callback=signedInWithLiff ? null : await completePkceOAuth({supabaseUrl:SUPABASE_URL,publishableKey:SUPABASE_PUBLISHABLE_KEY});
       if(localStorage.getItem('factory-pwa-session-signed-out')==='1')return null;
       if (callback?.error) {const error=new Error(callback.error);error.code=callback.errorCode||'oauth_exchange_failed';throw error;}
       if (callback?.accessToken) {
@@ -326,7 +366,10 @@ export class SupabaseLineAuthProvider extends AuthProvider {
     onPhase('กำลังตรวจสอบบัญชี');
     let authUser=await client.auth.getUser(saved.access_token);
     if(authUser.error) throw authUser.error;
-    const identity=(authUser.data.user?.identities || []).find(i=>i.provider===SUPABASE_LINE_PROVIDER);
+    const identities=(authUser.data.user?.identities || []).filter(i=>i.provider===SUPABASE_LINE_PROVIDER ||
+      (typeof LINE_LIFF_ENABLED !== 'undefined' && LINE_LIFF_ENABLED === true && i.provider===LINE_LIFF_SUPABASE_PROVIDER));
+    const identity=identities[0];
+    if (new Set(identities.map(i=>i.identity_data?.sub)).size > 1) throw authFailure('invalid_identity');
     if(!identity || !/^U[0-9a-fA-F]{32}$/.test(identity.identity_data?.sub||'')) throw authFailure('invalid_identity');
     // Display-only data from the server-validated LINE identity. Never use it
     // for permissions or persist provider tokens/profile data in the vault.

@@ -1,14 +1,14 @@
-import { startCalendarNotifications } from "./notifications.js?v=1.3.446";
-import { authProvider, clearSupabaseSession, checkSupabaseSession } from "./auth.js?v=1.3.446";
-import { renderAppHeader } from "../components/app-header.js?v=1.3.446";
-import { renderLoginScreen } from "../components/login-screen.js?v=1.3.446";
-import { renderBottomNav } from "../components/bottom-nav.js?v=1.3.446";
-import { currentRoute, startRouter, refreshRoute } from "./router.js?v=1.3.446";
-import { subscribeStore } from './state.js?v=1.3.446';
-import { showToast } from "../components/toast.js?v=1.3.446";
-import { registerServiceWorker, setOfflineNotice, watchConnection } from "./offline.js?v=1.3.446";
-import { APP_MODE, APP_VERSION } from "./config.js?v=1.3.446";
-import { installActionFeedback, showActionPopup } from "../components/action-popup.js?v=1.3.446";
+import { startCalendarNotifications } from "./notifications.js?v=1.3.447";
+import { authProvider, clearSupabaseSession, checkSupabaseSession } from "./auth.js?v=1.3.447";
+import { renderAppHeader } from "../components/app-header.js?v=1.3.447";
+import { renderLoginScreen } from "../components/login-screen.js?v=1.3.447";
+import { renderBottomNav } from "../components/bottom-nav.js?v=1.3.447";
+import { currentRoute, startRouter, refreshRoute } from "./router.js?v=1.3.447";
+import { subscribeStore } from './state.js?v=1.3.447';
+import { showToast } from "../components/toast.js?v=1.3.447";
+import { registerServiceWorker, setOfflineNotice, watchConnection } from "./offline.js?v=1.3.447";
+import { APP_MODE, APP_VERSION } from "./config.js?v=1.3.447";
+import { installActionFeedback, showActionPopup } from "../components/action-popup.js?v=1.3.447";
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.addEventListener("message", event => {
     if (event.data?.type !== "SIP_GET_APP_VERSION") return;
@@ -147,7 +147,7 @@ function watchRealSession() {
 async function mountApp() {
   if (session?.applicant) {
     headerRoot.replaceChildren(); navRoot.replaceChildren(); loadingRoot.hidden=true;
-    const {mountRegistration}=await import('../pages/registration/index.js?v=1.3.446');
+    const {mountRegistration}=await import('../pages/registration/index.js?v=1.3.447');
     await mountRegistration(pageRoot,{logout:signOut});
     setTimeout(()=>void endRealSession('Session หมดอายุ กรุณายืนยัน LINE ใหม่'),Math.max(0,Date.parse(session.session_expiry)-Date.now()));
     window.addEventListener('storage',event=>{if(event.key==='factory-pwa-session-signed-out'&&event.newValue==='1')location.reload();});
@@ -192,7 +192,7 @@ async function start() {
 if(APP_MODE==='supabase-line') {
   installActionFeedback();
   setOfflineNotice(message=>showToast(message,'error'));watchConnection();
-const {startSessionApp}=await import('./session-app.js?v=1.3.446');
+const {startSessionApp}=await import('./session-app.js?v=1.3.447');
   startSessionApp();
   void registerServiceWorker();
 } else {start();}

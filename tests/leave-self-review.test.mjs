@@ -59,7 +59,8 @@ test('employee leave and Admin leave-detail screens apply the same self-review g
   assert.match(manager,/canReview&&!own/);
   assert.match(legacy,/reviewControls\(item,context\.user\.id\)/);
   assert.match(admin,/leaveReviewPanelMarkup\(leaveDetail,context\.user\?\.role,context\.user\?\.id\)/);
-  assert.match(worker,/\.\/js\/leave-review-policy\.js\?v=1\.3\.446/);
+  const version=/APP_VERSION\s*=\s*"([^"]+)"/.exec(read('js/config.js'))[1];
+  assert.ok(worker.includes('./js/leave-review-policy.js?v='+version));
   assert.match(domHarness,/env\.run\('js\/leave-review-policy\.js'\)/);
   assert.match(domHarness,/user:\{id:selfId,role:'admin'/);
   for(const source of [leave,legacy,admin])assert.match(source,/isOwnLeaveRequest\(/);

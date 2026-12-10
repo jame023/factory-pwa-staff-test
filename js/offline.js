@@ -1,5 +1,5 @@
-import { installAppUpdateTracking, readAppUpdateState } from './app-update-guard.js?v=1.3.446';
-import { confirmAction } from '../components/modal.js?v=1.3.446';
+import { installAppUpdateTracking, readAppUpdateState } from './app-update-guard.js?v=1.3.447';
+import { confirmAction } from '../components/modal.js?v=1.3.447';
 let offlineNotice = () => {};
 let updateReady = false;
 let updateRegistration=null,checkingForUpdate=null;
@@ -53,7 +53,7 @@ export async function registerServiceWorker() {
   if (!("serviceWorker" in navigator) || location.protocol === "file:") return null;
   installAppUpdateTracking();
   try {
-    const registration = await navigator.serviceWorker.register("./sw.js?v=1.3.446", { scope: "./" });
+    const registration = await navigator.serviceWorker.register("./sw.js?v=1.3.447", { scope: "./" });
     updateRegistration=registration;
     let activeUpdatePending = false, applying = false, approval = null, reloaded = false;
     let knownController = navigator.serviceWorker.controller;
