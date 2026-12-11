@@ -1,7 +1,7 @@
-import { createReadStatus } from '../../components/read-status.js?v=1.3.448';
-import { escapeHtml } from '../../js/utils.js?v=1.3.448';
-import { getLiveAdminContext, loginToMachineAdmin } from '../../js/live-admin-context.js?v=1.3.448';
-import { showStatusModal } from '../../components/status-modal.js?v=1.3.448';
+import { createReadStatus } from '../../components/read-status.js?v=1.3.449';
+import { escapeHtml } from '../../js/utils.js?v=1.3.449';
+import { getLiveAdminContext, loginToMachineAdmin } from '../../js/live-admin-context.js?v=1.3.449';
+import { showStatusModal } from '../../components/status-modal.js?v=1.3.449';
 
 const GROUPS = Object.freeze(['ออฟฟิศ', 'สกรีน', 'ผลิต', 'ขนส่ง', 'ผู้บริหาร', 'Admin']);
 const text = value => typeof value === 'string' ? value.trim() : '';

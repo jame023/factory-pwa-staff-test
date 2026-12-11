@@ -1,6 +1,6 @@
-import {SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,LINE_LIFF_ID,LINE_LIFF_SUPABASE_PROVIDER} from './config.js?v=1.3.448';
-import {readDraftRecord,writeDraftRecord} from './session-vault.js?v=1.3.448';
-import {recipient,secret,digest,seal,unseal} from './login-transfer-crypto.js?v=1.3.448';
+import {SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,LINE_LIFF_ID,LINE_LIFF_SUPABASE_PROVIDER} from './config.js?v=1.3.449';
+import {readDraftRecord,writeDraftRecord} from './session-vault.js?v=1.3.449';
+import {recipient,secret,digest,seal,unseal} from './login-transfer-crypto.js?v=1.3.449';
 const RECORD='line-login-transfer-v1';
 const OWNER='sip-login-transfer-owner-v1';
 export async function relay(action,values={}) {

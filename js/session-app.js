@@ -1,19 +1,19 @@
-import { clearAccountConfirmation } from './account-confirmation-state.js?v=1.3.448';
-import { notificationRouteWithTarget } from './notification-destination.js?v=1.3.448';
-import { normalizeRoute, safeReturnRoute } from './route-policy.js?v=1.3.448';
-import { requireAccess, getAuthContext as accessContext, resolveDefaultRoute } from './access-context.js?v=1.3.448';
-import { authProvider, PWA_LINE_AUTH_POPUP_KEY } from './auth.js?v=1.3.448';
-import { verifySession,refreshSession,revokeSession,listenAuthState,getAuthContext } from './session-manager.js?v=1.3.448';
-import { startRouter,stopRouter,refreshRoute,invalidateRoute,canNavigateBack,navigateBack } from './router.js?v=1.3.448';
-import { renderAppHeader } from '../components/app-header.js?v=1.3.448';
-import { renderBottomNav } from '../components/bottom-nav.js?v=1.3.448';
-import { renderLoginScreen } from '../components/login-screen.js?v=1.3.448';
-import { showStatusModal,isStatusModalOpen } from '../components/status-modal.js?v=1.3.448';
-import { showToast } from '../components/toast.js?v=1.3.448';
-import { hideActionPopup } from '../components/action-popup.js?v=1.3.448';
-import { escapeHtml } from './utils.js?v=1.3.448';
-import { startCalendarNotifications } from './notifications.js?v=1.3.448';
-import { disableDeviceNotifications, enableDeviceNotifications, readDeviceNotificationState } from './notification-client.js?v=1.3.448';
+import { clearAccountConfirmation } from './account-confirmation-state.js?v=1.3.449';
+import { notificationRouteWithTarget } from './notification-destination.js?v=1.3.449';
+import { normalizeRoute, safeReturnRoute } from './route-policy.js?v=1.3.449';
+import { requireAccess, getAuthContext as accessContext, resolveDefaultRoute } from './access-context.js?v=1.3.449';
+import { authProvider, PWA_LINE_AUTH_POPUP_KEY } from './auth.js?v=1.3.449';
+import { verifySession,refreshSession,revokeSession,listenAuthState,getAuthContext } from './session-manager.js?v=1.3.449';
+import { startRouter,stopRouter,refreshRoute,invalidateRoute,canNavigateBack,navigateBack } from './router.js?v=1.3.449';
+import { renderAppHeader } from '../components/app-header.js?v=1.3.449';
+import { renderBottomNav } from '../components/bottom-nav.js?v=1.3.449';
+import { renderLoginScreen } from '../components/login-screen.js?v=1.3.449';
+import { showStatusModal,isStatusModalOpen } from '../components/status-modal.js?v=1.3.449';
+import { showToast } from '../components/toast.js?v=1.3.449';
+import { hideActionPopup } from '../components/action-popup.js?v=1.3.449';
+import { escapeHtml } from './utils.js?v=1.3.449';
+import { startCalendarNotifications } from './notifications.js?v=1.3.449';
+import { disableDeviceNotifications, enableDeviceNotifications, readDeviceNotificationState } from './notification-client.js?v=1.3.449';
 
 const page=document.getElementById('page-root'),header=document.getElementById('header-root'),nav=document.getElementById('nav-root'),loading=document.getElementById('page-loading');
 let modal,session,stopNotifications,timer,working=false,started=false,applicantMounted=false;
@@ -49,6 +49,10 @@ async function startLoginHandoff({disableAutoLogin=false,selectAccount=false,aut
   const handoff=liff ? await authProvider.loginLiff({authWindow}) : await authProvider.login({disableAutoLogin,...(selectAccount?{selectAccount:true}:{}),...(authWindow?{authWindow}:{})});
   if(handoff?.transfer){
     loginScreen('กรุณายืนยันใน LINE แล้วแตะไอคอน SIP กลับมา แอปจะรับผลต่อโดยไม่ต้องล็อกอินใหม่');
+    // A popup or app handoff may not deliver a focus event to the original PWA.
+    // Receive only while visible; background/resume and logout use the same timer.
+    clearTimeout(timer);
+    if(!document.hidden)timer=setTimeout(()=>{if(!working&&!document.hidden)void boot();},3000);
     return;
   }
   // The OAuth window returns to this app and closes after saving a verified session.
@@ -350,7 +354,7 @@ async function mountVerifiedSession() {
     clearLoginRecovery();
     if(session.applicant) {
       stopRouter();started=false;
-      applicantMounted=true;const {mountRegistration}=await import('../pages/registration/index.js?v=1.3.448');
+      applicantMounted=true;const {mountRegistration}=await import('../pages/registration/index.js?v=1.3.449');
       if(!session?.applicant||!applicantMounted)return;
       const registrationRoot=document.createElement('div');page.replaceChildren(registrationRoot);
       await mountRegistration(registrationRoot,{logout});

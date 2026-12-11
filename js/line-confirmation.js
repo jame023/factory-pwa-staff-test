@@ -1,6 +1,6 @@
-import {loadLiffSdk} from './liff-login.js?v=1.3.448';
-import {LINE_LIFF_ID} from './config.js?v=1.3.448';
-import {sendLoginTransfer} from './login-transfer.js?v=1.3.448';
+import {loadLiffSdk} from './liff-login.js?v=1.3.449';
+import {LINE_LIFF_ID} from './config.js?v=1.3.449';
+import {sendLoginTransfer} from './login-transfer.js?v=1.3.449';
 const root=document.getElementById('page-root');
 document.getElementById('header-root')?.replaceChildren();
 document.getElementById('nav-root')?.replaceChildren();
@@ -9,6 +9,7 @@ root.replaceChildren();
 const panel=document.createElement('section');panel.className='card';
 const title=document.createElement('h1');title.textContent='ยืนยันบัญชีเพื่อกลับเข้าแอป SIP';
 const message=document.createElement('p');message.textContent='กำลังเชื่อมต่อ LINE…';
+message.setAttribute('role','status');message.setAttribute('aria-live','polite');
 panel.append(title,message);root.append(panel);
 try {
   const sdk=await loadLiffSdk();await sdk.init({liffId:LINE_LIFF_ID});
@@ -31,9 +32,9 @@ try {
         let token=sdk.getIDToken();
         try{await sendLoginTransfer(id,writer,token);}finally{token=null;}
         history.replaceState(null,'',location.pathname+'?sip_liff=1');
-        confirm.remove();message.textContent='ส่งผลยืนยันแล้ว ให้แตะไอคอนแอป SIP เดิมเพื่อเข้าใช้งาน ไม่ต้องล็อกอินใหม่';
+        confirm.remove();message.textContent='ส่งผลยืนยันแล้ว ให้แตะไอคอนแอป SIP เดิม แอปจะรับผลและตรวจสิทธิ์เพื่อเปิดหน้าทำงาน หากเกิน 5 นาทีหลังเริ่มเข้าสู่ระบบ ให้เริ่มใหม่จาก SIP';
         if(sdk.isInClient()){
-          const close=document.createElement('button');close.className='button';close.textContent='ปิดหน้านี้ยืนยัน';close.onclick=()=>sdk.closeWindow();panel.append(close);
+          const close=document.createElement('button');close.className='button';close.textContent='ปิดหน้ายืนยัน';close.onclick=()=>sdk.closeWindow();panel.append(close);
         }
       }catch{message.textContent='ส่งผลไม่สำเร็จหรือคำขอหมดเวลา กรุณากลับไปเริ่มใหม่ที่แอป SIP';confirm.remove();}
     };

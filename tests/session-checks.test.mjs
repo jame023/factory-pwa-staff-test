@@ -9,7 +9,7 @@ import path from 'node:path';
 const root = process.env.SIP_SOURCE_ROOT || path.resolve(import.meta.dirname, '..');
 const flush = async () => { for (let i = 0; i < 8; i++) await new Promise(setImmediate); };
 const deferred = () => { let resolve, reject; const promise = new Promise((a,b) => { resolve=a; reject=b; }); return {promise,resolve,reject}; };
-async function harness({app=false,storedInitially=true,storageRecords=new Map(),clockStart=Date.UTC(2026,10,28),pathname='/factory-pwa/',reserveLoginWindow=()=>null,clearAuthSession=null}={}) {
+async function harness({app=false,storedInitially=true,storageRecords=new Map(),clockStart=Date.UTC(2026,10,28),pathname='/factory-pwa/',reserveLoginWindow=()=>null,clearAuthSession=null,loginResult}={}) {
   let now=clockStart, nextId=0, stored=storedInitially, expiry=now+3600000;
   const timers=new Map(), listeners=new Map(), docListeners=new Map(), storage=storageRecords;
   const calls=[], loginCalls=[], events=[], modals=[], toasts=[], roots=new Map(), returnStorage=new Map();
@@ -21,7 +21,7 @@ async function harness({app=false,storedInitially=true,storageRecords=new Map(),
     if(nextResult) return nextResult(options);
     if(options.forceRefresh) expiry=now+3600000;
     return fixture();
-  }, async login(options) {loginCalls.push(options);},reserveLoginWindow(){return reserveLoginWindow();}};
+  }, async login(options) {loginCalls.push(options);return loginResult;},reserveLoginWindow(){return reserveLoginWindow();}};
   const accountButtons=new Map();
   const element=()=>({hidden:false,inert:false,innerHTML:'',isConnected:true,dataset:{},disabled:false,
     replaceChildren(){this.innerHTML='';},querySelector(selector){
@@ -29,7 +29,8 @@ async function harness({app=false,storedInitially=true,storageRecords=new Map(),
         const button=element();accountButtons.set(selector,button);return button;
       }
       return /data-access-(retry|logout)/.test(selector)?element():null;
-    },querySelectorAll(){return [];},addEventListener(type,listener){if(type==='click')this.click=listener;}});
+    },querySelectorAll(selector){return this.innerHTML.startsWith('login:')&&selector.includes('[data-auth-login]')?[loginButton]:[];},addEventListener(type,listener){if(type==='click')this.click=listener;}});
+  const loginButton={dataset:{},disabled:false,setAttribute(){},hasAttribute(){return false;},addEventListener(type,listener){if(type==='click')this.click=listener;}};
   const header=element();
   const logoutButton={setAttribute(){},addEventListener(){}};
   header.button=null;header.workspace=null;
@@ -101,7 +102,7 @@ async function harness({app=false,storedInitially=true,storageRecords=new Map(),
     setResult:fn=>{nextResult=fn;},expire:()=>{now=expiry;},get expiry(){return expiry;},get now(){return now;},
     get invalidations(){return invalidations;},get notificationStarts(){return starts;},get notificationStops(){return stops;},get registrations(){return registrations;},
     async loadModule(id){const m=getModule(id);if(m.status==='unlinked')await m.link(link);await m.evaluate();return m.namespace;},
-    navigate:()=>beforeRoute({}),emit:type=>win.dispatchEvent({type}),
+    navigate:()=>beforeRoute({}),emit:type=>win.dispatchEvent({type}),clickLogin:()=>loginButton.click({currentTarget:loginButton}),
     openBusinessModal:options=>stubs['components/status-modal.js'].showStatusModal(options),
     visible(hidden){document.hidden=hidden;for(const fn of docListeners.get('visibilitychange')||[])fn({});},
     async advance(ms){const end=now+ms;for(let safety=0;safety<500;safety++){
@@ -481,4 +482,32 @@ test('pending LINE transfer masks the old session without revoking the pending r
   h.setResult(()=>lineContext(h));h.emit('focus');await flush();
   assert.ok(h.roots.get('page-root').innerHTML.startsWith('route:'));
   assert.equal(h.notificationStarts,1);
+});
+
+test('starting LINE handoff receives a ready result while SIP stays visible without a focus event',async()=>{
+  const h=await harness({app:true,storedInitially:false,loginResult:{transfer:true}});
+  h.setResult(()=>null);h.entry.startSessionApp();await flush();
+  await h.clickLogin();
+  assert.equal(h.loginCalls.length,1);
+  h.setResult(()=>({transferPending:true}));
+  await h.advance(3000);
+  assert.equal(h.manager.getAuthContext(),null);
+  assert.ok(h.roots.get('page-root').innerHTML.startsWith('login:'));
+  h.setResult(()=>lineContext(h));
+  await h.advance(3000);
+  assert.ok(h.roots.get('page-root').innerHTML.startsWith('route:'));
+  const calls=h.calls.length;
+  await h.advance(30000);
+  assert.equal(h.calls.length,calls,'completed handoff stops polling');
+});
+
+test('new LINE handoff does not poll while SIP is hidden and resumes when visible',async()=>{
+  const h=await harness({app:true,storedInitially:false,loginResult:{transfer:true}});
+  h.setResult(()=>null);h.entry.startSessionApp();await flush();
+  await h.clickLogin();h.visible(true);
+  const calls=h.calls.length;h.setResult(()=>lineContext(h));
+  await h.advance(30000);
+  assert.equal(h.calls.length,calls);
+  h.visible(false);await flush();
+  assert.ok(h.roots.get('page-root').innerHTML.startsWith('route:'));
 });
