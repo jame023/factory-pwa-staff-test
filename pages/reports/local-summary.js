@@ -1,6 +1,6 @@
-import * as reportApi from "../../adapters/package06.js?v=1.3.449";
-import { statCard } from "../../components/app-card.js?v=1.3.449";
-import { escapeHtml } from "../../js/utils.js?v=1.3.449";
+import * as reportApi from "../../adapters/package06.js?v=1.3.450";
+import { statCard } from "../../components/app-card.js?v=1.3.450";
+import { escapeHtml } from "../../js/utils.js?v=1.3.450";
 
 const periods = [
   { key: "today", label: "วันนี้" },

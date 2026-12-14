@@ -1,6 +1,6 @@
-import {loadLiffSdk} from './liff-login.js?v=1.3.449';
-import {LINE_LIFF_ID} from './config.js?v=1.3.449';
-import {sendLoginTransfer} from './login-transfer.js?v=1.3.449';
+import {loadLiffSdk} from './liff-login.js?v=1.3.450';
+import {LINE_LIFF_ID} from './config.js?v=1.3.450';
+import {sendLoginTransfer} from './login-transfer.js?v=1.3.450';
 const root=document.getElementById('page-root');
 document.getElementById('header-root')?.replaceChildren();
 document.getElementById('nav-root')?.replaceChildren();
@@ -23,6 +23,17 @@ try {
     sdk.login({redirectUri:redirect.href});
   } else {
     const profile=await sdk.getProfile();
+    const account=document.createElement('div');account.className='line-confirmation-profile';account.setAttribute('data-line-profile','');
+    const picture=document.createElement('img');picture.width=72;picture.height=72;picture.alt='รูปบัญชี LINE';picture.referrerPolicy='no-referrer';
+    const fallback='./assets/icons/sip-logo.png';let pictureUrl=fallback;
+    try{
+      const url=new URL(profile.pictureUrl);
+      if(url.protocol==='https:'&&!url.username&&!url.password&&!url.port&&
+        (url.hostname==='line-scdn.net'||url.hostname.endsWith('.line-scdn.net')))pictureUrl=url.href;
+    }catch{}
+    picture.src=pictureUrl;picture.onerror=()=>{picture.onerror=null;picture.src=fallback;};
+    const name=document.createElement('strong');name.textContent=profile.displayName||'บัญชีปัจจุบัน';
+    account.append(picture,name);panel.insertBefore(account,message);
     message.textContent='บัญชี LINE: '+(profile.displayName||'บัญชีปัจจุบัน')+' — ยืนยันเฉพาะเมื่อคุณกดเริ่มจากไอคอน SIP ด้วยตัวเองบนเครื่องนี้ ห้ามยืนยันลิงก์ที่ผู้อื่นส่งมา';
     const confirm=document.createElement('button');confirm.className='button button-primary';confirm.textContent='ยืนยันและส่งผลกลับแอป SIP';
     panel.append(confirm);

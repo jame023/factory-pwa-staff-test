@@ -1158,3 +1158,7 @@ body.is-status-modal-open .item-name-admin .item-overlay{visibility:hidden}
 
 .sip-ui #page-root .screen-history-date-filter { margin: 1rem 0; }
 .sip-ui #page-root .screen-history-date-filter .field { max-width: 24rem; }
+
+.line-confirmation-profile { display: flex; align-items: center; gap: 1rem; margin: 1rem 0; }
+.line-confirmation-profile img { flex: 0 0 72px; border-radius: 50%; object-fit: cover; }
+.line-confirmation-profile strong { overflow-wrap: anywhere; }

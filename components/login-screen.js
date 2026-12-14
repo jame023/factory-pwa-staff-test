@@ -1,5 +1,5 @@
-import { APP_MODE, LINE_LIFF_ENABLED, LINE_LIFF_ID, LINE_PWA_RETURN_ENABLED } from "../js/config.js?v=1.3.449";
-import { escapeHtml } from "../js/utils.js?v=1.3.449";
+import { APP_MODE, LINE_LIFF_ENABLED, LINE_LIFF_ID, LINE_PWA_RETURN_ENABLED } from "../js/config.js?v=1.3.450";
+import { escapeHtml } from "../js/utils.js?v=1.3.450";
 
 export function renderLoginScreen(message = "", {allowBrowserRetry=false,allowAccountSwitch=false} = {}) {
   const mock = APP_MODE === "mock";

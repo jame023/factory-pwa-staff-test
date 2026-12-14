@@ -13,6 +13,7 @@ async function setup(){
  const db=new PGlite();
  await db.exec('create schema private;create role anon;create role authenticated;');
  await db.exec(read('supabase/changes/login_transfer.sql'));
+ await db.exec(read('supabase/changes/login_transfer_resilience_1_3_450.sql'));
  const rpc=async(action,id,reader=null,writer=null,key=null,payload=null)=>(await db.query('select public.factory_login_transfer($1,$2,$3,$4,$5,$6) as result',[action,id,reader,writer,key,payload])).rows[0].result;
  return {db,rpc};
 }

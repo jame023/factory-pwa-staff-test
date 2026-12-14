@@ -6,7 +6,7 @@ import hashlib, json, re, zipfile, subprocess
 root=Path(__file__).resolve().parent.parent
 bundle=root/'factory-pwa-staff-test-bundle.zip'
 version=re.search(r'APP_VERSION = "([^"]+)"',(root/'js/config.js').read_text(encoding='utf-8')).group(1)
-baseline='1b2ecdcd47fa570614e1a983d31e28f0776a663f'
+baseline='46751b0af74305394bebb9a9af733eac99202178'
 added={'js/login-entry.js','js/login-transfer.js','js/login-transfer-crypto.js','js/line-confirmation.js'}
 with zipfile.ZipFile(bundle) as archive:
     names=set(archive.namelist())|added
@@ -18,7 +18,7 @@ def build(path,files):
         for name in sorted(files):
             p=PurePosixPath(name)
             assert not p.is_absolute() and '..' not in p.parts and ':' not in name and '\\' not in name,name
-            info=zipfile.ZipInfo(name,(2026,12,11,0,0,0));info.compress_type=zipfile.ZIP_DEFLATED
+            info=zipfile.ZipInfo(name,(2026,12,14,0,0,0));info.compress_type=zipfile.ZIP_DEFLATED
             archive.writestr(info,(root/name).read_bytes())
     with zipfile.ZipFile(path) as archive:
         assert archive.testzip() is None
