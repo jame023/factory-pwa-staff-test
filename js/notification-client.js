@@ -1,6 +1,6 @@
-import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from './config.js?v=1.3.451';
-import { getSupabaseLineAccessToken } from './auth.js?v=1.3.451';
-import { decodeVapidKey } from './report-push-subscription.js?v=1.3.451';
+import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from './config.js?v=1.3.452';
+import { getSupabaseLineAccessToken } from './auth.js?v=1.3.452';
+import { decodeVapidKey } from './report-push-subscription.js?v=1.3.452';
 
 const FUNCTION_URL = SUPABASE_URL.replace(/\/+$/, '') + '/functions/v1/factory-notifications';
 

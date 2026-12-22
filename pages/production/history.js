@@ -1,6 +1,6 @@
-import { readScreenHistory } from '../../adapters/package01.js?v=1.3.451';
-import { validateScreenHistoryRange, summarizeScreenHistory } from '../../js/screen-history-service.js?v=1.3.451';
-import { bangkokToday, escapeHtml as e, thaiDate, thaiDateTime } from '../../js/utils.js?v=1.3.451';
+import { readScreenHistory } from '../../adapters/package01.js?v=1.3.452';
+import { validateScreenHistoryRange, summarizeScreenHistory } from '../../js/screen-history-service.js?v=1.3.452';
+import { bangkokToday, escapeHtml as e, thaiDate, thaiDateTime } from '../../js/utils.js?v=1.3.452';
 
 const PAGE_SIZE = 25;
 function rowMarkup(row) {

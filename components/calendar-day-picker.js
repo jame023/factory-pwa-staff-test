@@ -1,4 +1,4 @@
-import { escapeHtml, thaiDate } from '../js/utils.js?v=1.3.451';
+import { escapeHtml, thaiDate } from '../js/utils.js?v=1.3.452';
 
 let activePicker;
 export function openCalendarDayPicker({anchor,date,group,value,onChoose,isCurrent=()=>true,signal}) {

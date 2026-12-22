@@ -1164,3 +1164,13 @@ body.is-status-modal-open .item-name-admin .item-overlay{visibility:hidden}
 .line-confirmation-profile strong { overflow-wrap: anywhere; }
 
 .login-actions .login-dashboard{grid-column:1/-1;display:flex;align-items:center;justify-content:center;text-decoration:none;background:#e9f3f7;border-color:#abc9d5;color:#123e53;min-height:44px;font-weight:700}
+
+/* SIP 1.3.452 – compact sign-in, scoped to the original login component. */
+.sip-login-refresh{max-width:440px;margin:clamp(1rem,5vh,3.5rem) auto;padding:clamp(18px,5vw,30px);border-radius:24px;background:#fff;border:1px solid #dce8e8;box-shadow:0 14px 40px rgba(16,55,70,.09)}
+.sip-login-refresh .login-brand{flex-direction:column;align-items:center;text-align:center;gap:12px;margin-bottom:24px}
+.sip-login-refresh .login-brand img{width:72px;height:72px}.sip-login-refresh .login-brand h1{font-size:clamp(1.4rem,5vw,1.75rem);line-height:1.35;color:#17394a}.sip-login-refresh .eyebrow{color:#517578;font-size:.85rem}
+.sip-login-refresh .login-actions{display:flex;flex-direction:column;gap:10px}.sip-login-refresh .login-actions .button{width:100%;min-height:52px;height:auto;margin:0;border-radius:12px;font-weight:650;white-space:normal}
+.sip-login-refresh .login-submit{background:#087c42;border-color:#087c42;color:white;font-size:1.05rem}.sip-login-refresh .login-actions .login-liff{background:#edf7ef;color:#17633a;border-color:#d1e9d8}
+.sip-login-refresh .login-actions .login-description{font-size:.83rem;line-height:1.5;margin:0 3px 4px}.sip-login-refresh .login-actions .login-dashboard{justify-content:space-between;padding:12px 15px;background:#eef6f7;color:#164e57;border-color:#c7e1e2;text-align:left}.sip-login-refresh .login-dashboard strong,.sip-login-refresh .login-dashboard small{display:block}.sip-login-refresh .login-dashboard small{font-size:.78rem;font-weight:400;margin-top:3px;color:#496970}
+.sip-login-refresh .login-help{margin-top:18px;border-top:1px solid #e4ecee;padding-top:14px;color:#45606a;font-size:.85rem}.sip-login-refresh .login-help summary{cursor:pointer;font-weight:600;min-height:32px}.sip-login-refresh .login-help .login-description{margin:8px 0;line-height:1.6;font-size:.85rem}
+@media(max-width:380px){.sip-login-refresh{padding:16px;border-radius:18px}.sip-login-refresh .login-brand{margin-bottom:16px}.sip-login-refresh .login-brand img{width:56px;height:56px}}

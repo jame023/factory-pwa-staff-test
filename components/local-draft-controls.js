@@ -1,6 +1,6 @@
-import {createLocalDraftStore} from '../js/local-drafts.js?v=1.3.451';
-import {thaiDateTime} from '../js/utils.js?v=1.3.451';
-import {registerAppUpdateProtection} from '../js/app-update-guard.js?v=1.3.451';
+import {createLocalDraftStore} from '../js/local-drafts.js?v=1.3.452';
+import {thaiDateTime} from '../js/utils.js?v=1.3.452';
+import {registerAppUpdateProtection} from '../js/app-update-guard.js?v=1.3.452';
 
 // Explicit saves keep photos, credentials and in-flight server requests out of
 // local drafts. Callers provide a strict allowlist of business fields.

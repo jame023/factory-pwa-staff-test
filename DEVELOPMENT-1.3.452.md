@@ -1,0 +1,10 @@
+# SIP 1.3.452 – Login, PIN and Admin dashboard navigation
+
+Status: local review candidate, not deployed. Baseline: clean local 1.3.451 R3 bb07bbf (published system remains 1.3.450 as documented in R3). No production Supabase mutation, GitHub push or paid service.
+
+- Sign-in: original LINE primary button first, optional LIFF, registration, retry and account-switch retained with original conditions; contextual help collapsed by default; separate PIN dashboard entry. No new identity flow.
+- PIN: compact mobile form, masked six-digit input, numeric keypad including clear/backspace, device name, feedback while awaiting the same RPC, existing remembered-device and revocation logic. No change to the PIN or device authorization contract.
+- Admin: direct link to existing dashboard management on /admin and /admin/manage, only when role is admin and existing route guard permits. Executive/employee menu does not include it. Existing account check and server RPC authorization remain. Return from management targets Admin menu. Existing header shortcuts retained.
+- Version/cache references updated to 1.3.452. SQL and rollback identities from 1.3.451 are retained byte-for-byte: they are prerequisites if 1.3.451 has not already been applied. No new 1.3.452 migrations.
+
+Verification: all 339 local tests passed with --experimental-vm-modules and existing DOM/PGlite dependencies (first invocation lacked VM flag, corrected rerun passed); includes new admin menu role matrix and LINE selector preservation, existing PIN mocked workflow and SQL permission tests. Chrome headless offline fixture at 320/390/768px: all six combinations had no horizontal overflow and controls visible. Authentication, session and SQL source compared against R3; exactly five frontend files have changes beyond version substitutions. No live LINE/device hardware/production RPC testing in this candidate. Independent review and codex review remain pending; do not deploy until prerequisites, review and separate approval are satisfied.
