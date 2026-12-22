@@ -1162,3 +1162,5 @@ body.is-status-modal-open .item-name-admin .item-overlay{visibility:hidden}
 .line-confirmation-profile { display: flex; align-items: center; gap: 1rem; margin: 1rem 0; }
 .line-confirmation-profile img { flex: 0 0 72px; border-radius: 50%; object-fit: cover; }
 .line-confirmation-profile strong { overflow-wrap: anywhere; }
+
+.login-actions .login-dashboard{grid-column:1/-1;display:flex;align-items:center;justify-content:center;text-decoration:none;background:#e9f3f7;border-color:#abc9d5;color:#123e53;min-height:44px;font-weight:700}

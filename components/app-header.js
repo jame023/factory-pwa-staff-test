@@ -1,7 +1,7 @@
-import { APP_MODE, APP_NAME, ROLE_LABELS } from "../js/config.js?v=1.3.450";
-import { escapeHtml } from "../js/utils.js?v=1.3.450";
-import { notificationBellMarkup } from '../js/notification-badge.js?v=1.3.450';
-import { iconMarkup } from '../js/ui-icons.js?v=1.3.450';
+import { APP_MODE, APP_NAME, ROLE_LABELS } from "../js/config.js?v=1.3.451";
+import { escapeHtml } from "../js/utils.js?v=1.3.451";
+import { notificationBellMarkup } from '../js/notification-badge.js?v=1.3.451';
+import { iconMarkup } from '../js/ui-icons.js?v=1.3.451';
 
 export function renderAppHeader(user) {
   return '<div class="app-header"><div class="header-inner sip-header-layout">' +
@@ -19,6 +19,8 @@ export function renderAppHeader(user) {
         (APP_MODE === "mock" && user.groups?.length ? '<span class="badge badge-info" aria-label="กลุ่มจำลอง">' + escapeHtml(user.groups.join(" / ")) + '</span>' : '') +
       '</div>' +
       '<div class="header-actions">' +
+        (APP_MODE === 'supabase-line' && ['admin','executive'].includes(user.role) ? '<a class="button button-small" href="./dashboard.html?account=1">ดูข้อมูลโรงงาน</a>' : '') +
+        (APP_MODE === 'supabase-line' && user.role === 'admin' ? '<a class="button button-small" href="./dashboard.html?manage=1">จัดการ PIN</a>' : '') +
         (APP_MODE === 'supabase-line' ?
           '<button class="button button-small notification-header-toggle" type="button" role="switch" aria-checked="false" aria-label="กำลังโหลดสถานะการแจ้งเตือน" data-device-notification-toggle data-action-feedback="false" disabled><span class="header-action-icon" aria-hidden="true">'+iconMarkup('bell')+'</span><span>แจ้งเตือน</span><span class="notification-switch-track" aria-hidden="true"><span></span></span><span data-device-notification-state>กำลังโหลด</span></button>' : '') +
         (APP_MODE !== "development" ? '<button class="button button-small" type="button" data-auth-logout>ออกจากระบบ</button>' : '') +

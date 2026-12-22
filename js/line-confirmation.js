@@ -1,6 +1,6 @@
-import {loadLiffSdk} from './liff-login.js?v=1.3.450';
-import {LINE_LIFF_ID} from './config.js?v=1.3.450';
-import {sendLoginTransfer} from './login-transfer.js?v=1.3.450';
+import {loadLiffSdk} from './liff-login.js?v=1.3.451';
+import {LINE_LIFF_ID} from './config.js?v=1.3.451';
+import {sendLoginTransfer} from './login-transfer.js?v=1.3.451';
 const root=document.getElementById('page-root');
 document.getElementById('header-root')?.replaceChildren();
 document.getElementById('nav-root')?.replaceChildren();

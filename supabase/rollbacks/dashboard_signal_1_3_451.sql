@@ -1,0 +1,15 @@
+begin;
+drop trigger if exists sip_dashboard_notify on public.factory_records;
+drop trigger if exists sip_dashboard_notify on public.employee_rfid_scan_events;
+drop trigger if exists sip_dashboard_notify on public.factory_production_work;
+drop trigger if exists sip_dashboard_notify on public.factory_screen_work;
+drop trigger if exists sip_dashboard_notify on public.factory_screen_work_items;
+drop trigger if exists sip_dashboard_notify on public.employees;
+drop trigger if exists sip_dashboard_notify on private.factory_dashboard_devices;
+drop policy if exists sip_dashboard_signal_read on realtime.messages;
+drop function if exists private.factory_dashboard_notify();
+drop function if exists private.factory_dashboard_topic_allowed(text);
+drop function if exists private.factory_dashboard_current_topic();
+drop function if exists private.factory_dashboard_topic_at(text,timestamptz);
+drop table if exists private.factory_dashboard_signal;
+commit;
