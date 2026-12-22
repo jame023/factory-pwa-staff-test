@@ -25,6 +25,7 @@ async function setup(){
  create function private.factory_leave_days(p jsonb) returns table(date date,period text,amount numeric,label text) language sql as $$select (p->>'startDate')::date,'morning'::text,0.5::numeric,'ครึ่งวันเช้า'::text$$;
  create function private.factory_delivery_payload_event_at(t text) returns timestamptz language sql as $$select t::timestamptz$$;
  create table public.employees(id uuid,employee_name text,main_group text,active boolean);
+ create table public.employee_groups(employee_id uuid,group_name text,active boolean);
  create table public.factory_records(id uuid,category text,owner_id uuid,group_name text,payload jsonb,bill_number text,quantity numeric,event_at timestamptz,created_at timestamptz default now(),updated_at timestamptz default now());
  create table public.employee_rfid_scan_events(employee_id uuid,employee_name text,group_name text,scan_direction text,scanned_at timestamptz,late_minutes int,attendance_status text,card_id uuid);
  create view public.employee_rfid_daily_attendance as
@@ -108,5 +109,73 @@ test('private refresh signals contain no data, rotate on revocation even if tran
  await db.exec(read('supabase/rollbacks/dashboard_data_1_3_451.sql'));
  await db.exec(read('supabase/rollbacks/dashboard_signal_1_3_451.sql'));
  await db.exec("update public.employees set employee_name='After rollback'");
+ }finally{await db.close();}
+});
+
+test('attendance excludes executive primary and active secondary groups, before counts and scan limit; rollback restores previous definition',async()=>{
+ const db=await setup();try{
+  const ids={primary:'88888888-8888-4888-8888-888888888881',secondary:'88888888-8888-4888-8888-888888888882',former:'88888888-8888-4888-8888-888888888883',admin:'88888888-8888-4888-8888-888888888884',historical:'88888888-8888-4888-8888-888888888885'};
+  for(const [id,name,group] of [[ids.primary,'Executive primary','ผู้บริหาร'],[ids.secondary,'Executive secondary','สกรีน'],[ids.former,'Former executive','ผลิต'],[ids.admin,'Admin only','Admin'],[ids.historical,'Historical executive scan','ผลิต']]){
+   await db.query('insert into public.employees values($1,$2,$3,true)',[id,name,group]);
+  }
+  await db.query("insert into public.employee_groups values($1,'ผู้บริหาร',true),($2,'ผู้บริหาร',false),($3,'Admin',true)",[ids.secondary,ids.former,ids.admin]);
+  const scan=async(id,name,group,stamp)=>db.query("insert into public.employee_rfid_scan_events(employee_id,employee_name,group_name,scan_direction,scanned_at,late_minutes,attendance_status) values($1,$2,$3,'IN',$4,0,'ON_TIME')",[id,name,group,stamp]);
+  await scan(actor,'Worker','ผลิต','2026-12-21T00:00:01Z');
+  await scan(ids.primary,'Executive primary','สกรีน','2026-12-21T00:00:02Z');
+  await scan(ids.secondary,'Executive secondary','สกรีน','2026-12-21T00:00:03Z');
+  await scan(ids.former,'Former executive','ผลิต','2026-12-21T00:00:04Z');
+  await scan(ids.admin,'Admin only','Admin','2026-12-21T00:00:05Z');
+  await scan(ids.historical,'Historical executive scan','ผู้บริหาร','2026-12-21T00:00:06Z');
+  for(let i=0;i<31;i++)await scan(ids.secondary,'Executive secondary','สกรีน',new Date(Date.UTC(2026,11,21,1,0,i)).toISOString());
+  const before=await request(db,token,'attendance');assert.equal(before.rows.length,6);assert.equal(before.extra.recentScans.length,30);assert.ok(before.extra.recentScans.every(x=>x.name==='Executive secondary'));
+  const otherBefore=await request(db,token,'production');
+  await db.exec(read('supabase/changes/dashboard_attendance_exclude_executives_1_3_455.sql'));
+  for(const viewer of [token,null]){
+   if(!viewer)await db.query("select set_config('test.uid',$1,false),set_config('test.role','executive',false)",[actor]);
+   const result=await request(db,viewer,'attendance');
+   assert.equal(result.ok,true);
+   assert.deepEqual(result.rows.map(r=>r.name).sort(),['Admin only','Former executive','Worker']);
+   assert.deepEqual(result.extra.recentScans.map(r=>r.name),['Admin only','Former executive','Worker']);
+   assert.ok(!JSON.stringify(result).includes(ids.secondary));
+  }
+  const otherAfter=await request(db,token,'production');assert.deepEqual(otherAfter.rows,otherBefore.rows);assert.deepEqual(otherAfter.extra,otherBefore.extra);
+  assert.equal((await request(db,'bad','attendance')).ok,false);
+  await db.exec(read('supabase/rollbacks/dashboard_attendance_exclude_executives_1_3_455.sql'));
+  assert.equal((await request(db,token,'attendance')).rows.length,6);
+ }finally{await db.close();}
+});
+
+test('one stable approved exception remains in attendance and recent scans, while a same-name executive does not',async()=>{
+ const db=await setup();try{
+  const {createHash}=await import('node:crypto');
+  const privateId=process.env.SIP_TEST_ATTENDANCE_EXCEPTION_ID;
+  const id=privateId||'88888888-8888-4888-8888-888888888890';
+  const other='88888888-8888-4888-8888-888888888891';
+  const hash=createHash('md5').update(id).digest('hex');
+  const migration=read('supabase/changes/dashboard_attendance_exclude_executives_1_3_455.sql');
+  const expectedKey=migration.match(/md5\(e\.id::text\)='([a-f0-9]{32})'/)[1];
+  assert.ok(migration.includes("md5(s0.employee_id::text)='"+expectedKey+"'"));
+  if(privateId)assert.equal(hash,expectedKey);
+  // In ordinary CI use a synthetic UUID; private verification uses the exact reviewed SQL.
+  const sql=privateId?migration:migration.replaceAll(expectedKey,hash);
+  await db.query("insert into public.employees values($1,'Same name','Admin',true),($2,'Same name','ผู้บริหาร',true)",[id,other]);
+  await db.query("insert into public.employee_groups values($1,'ผู้บริหาร',true),($2,'ผู้บริหาร',true)",[id,other]);
+  await db.query("insert into public.employee_rfid_scan_events(employee_id,employee_name,group_name,scan_direction,scanned_at,late_minutes,attendance_status) values($1,'Exception scan','ผู้บริหาร','IN','2026-12-21T00:00:01Z',0,'ON_TIME'),($2,'Other executive scan','Admin','IN','2026-12-21T00:00:02Z',0,'ON_TIME')",[id,other]);
+  await db.exec(sql);
+  for(const viewer of [token,null]){
+   if(!viewer)await db.query("select set_config('test.uid',$1,false),set_config('test.role','admin',false)",[actor]);
+   const result=await request(db,viewer,'attendance');
+   assert.equal(result.rows.length,2); // Worker plus exactly one of the duplicate names.
+   assert.equal(result.rows.filter(r=>r.name==='Same name').length,1);
+   assert.deepEqual(result.extra.recentScans.map(r=>r.name),['Exception scan']);
+  }
+  await db.query("update public.employees set employee_name='Renamed exception' where id=$1",[id]);
+  assert.ok((await request(db,token,'attendance')).rows.some(r=>r.name==='Renamed exception'));
+  await db.query("update public.employees set active=false where id=$1",[id]);
+  assert.equal((await request(db,token,'attendance')).rows.length,1);
+  if(privateId){
+   await db.exec(read('supabase/rollbacks/dashboard_attendance_exclude_executives_1_3_455.sql'));
+   assert.equal((await request(db,token,'attendance')).rows.length,2);
+  }
  }finally{await db.close();}
 });
