@@ -1,19 +1,19 @@
-import { clearAccountConfirmation } from './account-confirmation-state.js?v=1.3.453';
-import { notificationRouteWithTarget } from './notification-destination.js?v=1.3.453';
-import { normalizeRoute, safeReturnRoute } from './route-policy.js?v=1.3.453';
-import { requireAccess, getAuthContext as accessContext, resolveDefaultRoute } from './access-context.js?v=1.3.453';
-import { authProvider, PWA_LINE_AUTH_POPUP_KEY } from './auth.js?v=1.3.453';
-import { verifySession,refreshSession,revokeSession,listenAuthState,getAuthContext } from './session-manager.js?v=1.3.453';
-import { startRouter,stopRouter,refreshRoute,invalidateRoute,canNavigateBack,navigateBack } from './router.js?v=1.3.453';
-import { renderAppHeader } from '../components/app-header.js?v=1.3.453';
-import { renderBottomNav } from '../components/bottom-nav.js?v=1.3.453';
-import { renderLoginScreen } from '../components/login-screen.js?v=1.3.453';
-import { showStatusModal,isStatusModalOpen } from '../components/status-modal.js?v=1.3.453';
-import { showToast } from '../components/toast.js?v=1.3.453';
-import { hideActionPopup } from '../components/action-popup.js?v=1.3.453';
-import { escapeHtml } from './utils.js?v=1.3.453';
-import { startCalendarNotifications } from './notifications.js?v=1.3.453';
-import { disableDeviceNotifications, enableDeviceNotifications, readDeviceNotificationState } from './notification-client.js?v=1.3.453';
+import { clearAccountConfirmation } from './account-confirmation-state.js?v=1.3.454';
+import { notificationRouteWithTarget } from './notification-destination.js?v=1.3.454';
+import { normalizeRoute, safeReturnRoute } from './route-policy.js?v=1.3.454';
+import { requireAccess, getAuthContext as accessContext, resolveDefaultRoute } from './access-context.js?v=1.3.454';
+import { authProvider, PWA_LINE_AUTH_POPUP_KEY } from './auth.js?v=1.3.454';
+import { verifySession,refreshSession,revokeSession,listenAuthState,getAuthContext } from './session-manager.js?v=1.3.454';
+import { startRouter,stopRouter,refreshRoute,invalidateRoute,canNavigateBack,navigateBack } from './router.js?v=1.3.454';
+import { renderAppHeader } from '../components/app-header.js?v=1.3.454';
+import { renderBottomNav } from '../components/bottom-nav.js?v=1.3.454';
+import { renderLoginScreen } from '../components/login-screen.js?v=1.3.454';
+import { showStatusModal,isStatusModalOpen } from '../components/status-modal.js?v=1.3.454';
+import { showToast } from '../components/toast.js?v=1.3.454';
+import { hideActionPopup } from '../components/action-popup.js?v=1.3.454';
+import { escapeHtml } from './utils.js?v=1.3.454';
+import { startCalendarNotifications } from './notifications.js?v=1.3.454';
+import { disableDeviceNotifications, enableDeviceNotifications, readDeviceNotificationState } from './notification-client.js?v=1.3.454';
 
 const page=document.getElementById('page-root'),header=document.getElementById('header-root'),nav=document.getElementById('nav-root'),loading=document.getElementById('page-loading');
 let modal,session,stopNotifications,timer,working=false,started=false,applicantMounted=false;
@@ -354,7 +354,7 @@ async function mountVerifiedSession() {
     clearLoginRecovery();
     if(session.applicant) {
       stopRouter();started=false;
-      applicantMounted=true;const {mountRegistration}=await import('../pages/registration/index.js?v=1.3.453');
+      applicantMounted=true;const {mountRegistration}=await import('../pages/registration/index.js?v=1.3.454');
       if(!session?.applicant||!applicantMounted)return;
       const registrationRoot=document.createElement('div');page.replaceChildren(registrationRoot);
       await mountRegistration(registrationRoot,{logout});

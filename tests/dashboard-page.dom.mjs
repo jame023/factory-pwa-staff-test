@@ -25,7 +25,20 @@ test('PIN entry, attendance default, section navigation, data responses and logo
  await wait(()=>document.querySelector('#data')?.textContent.includes('Demo Worker'));
  assert.equal(document.querySelector('[data-section="attendance"]').getAttribute('aria-current'),'true');
  assert.equal(document.querySelectorAll('[data-section]').length,6);
- assert.deepEqual([...document.querySelector('.sip-header-meta').children].map(x=>x.id),['connection']);
+ assert.deepEqual([...document.querySelector('.sip-header-meta').children].map(x=>x.id),['clock','connection']);
+ assert.equal(document.querySelector('#updated'),null);
+ assert.equal(document.querySelector('#clock').getAttribute('aria-live'),'off');
+ const clockNow=Date.now;const selected='2026-12-01';const filter=document.querySelector('#date');filter.value=selected;filter.dispatchEvent(new dom.window.Event('change'));
+ await wait(()=>document.querySelector('#data')?.textContent.includes('Demo Worker'));
+ try{
+  Date.now=()=>Date.parse('2026-12-22T16:59:58Z');ticks[0]();
+  assert.equal(document.querySelector('#clock-time').textContent,'23:59:58');
+  const thaiDate=document.querySelector('#clock-date').textContent;assert.match(thaiDate,/22.*2569/);
+  Date.now=()=>Date.parse('2026-12-22T16:59:59Z');ticks[0]();assert.equal(document.querySelector('#clock-time').textContent,'23:59:59');
+  Date.now=()=>Date.parse('2026-12-22T17:00:00Z');ticks[0]();assert.equal(document.querySelector('#clock-time').textContent,'00:00:00');assert.match(document.querySelector('#clock-date').textContent,/23.*2569/);assert.equal(filter.value,selected,'live clock must not change selected historical date');
+ }finally{Date.now=clockNow;}
+ document.querySelector('#today').click();await wait(()=>document.querySelector('#data')?.textContent.includes('Demo Worker'));
+ assert.ok(document.querySelector('#date').value);
  assert.equal(document.querySelector('#connection').className,'sip-status green');
  assert.ok(document.querySelector('#date'),'data date filter remains available');
  assert.ok(document.querySelector('#refresh'),'manual refresh remains available');

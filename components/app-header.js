@@ -1,7 +1,7 @@
-import { APP_MODE, APP_NAME, ROLE_LABELS } from "../js/config.js?v=1.3.453";
-import { escapeHtml } from "../js/utils.js?v=1.3.453";
-import { notificationBellMarkup } from '../js/notification-badge.js?v=1.3.453';
-import { iconMarkup } from '../js/ui-icons.js?v=1.3.453';
+import { APP_MODE, APP_NAME, ROLE_LABELS } from "../js/config.js?v=1.3.454";
+import { escapeHtml } from "../js/utils.js?v=1.3.454";
+import { notificationBellMarkup } from '../js/notification-badge.js?v=1.3.454';
+import { iconMarkup } from '../js/ui-icons.js?v=1.3.454';
 
 export function renderAppHeader(user) {
   return '<div class="app-header"><div class="header-inner sip-header-layout">' +

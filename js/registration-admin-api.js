@@ -1,5 +1,5 @@
-import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js?v=1.3.453';
-import { getSupabaseLineAccessToken, checkSupabaseSession } from './auth.js?v=1.3.453';
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js?v=1.3.454';
+import { getSupabaseLineAccessToken, checkSupabaseSession } from './auth.js?v=1.3.454';
 
 export const ORDINARY_GROUPS = Object.freeze(['ออฟฟิศ','สกรีน','ผลิต','ขนส่ง']);
 const messages = {

@@ -16,12 +16,12 @@ test('login prioritizes original LINE button, retains LIFF/registration/retry/sw
  assert.equal(d.querySelector('.login-dashboard').getAttribute('href'),'./dashboard.html');assert.ok(d.querySelector('details.login-help'));
  assert.equal(d.querySelector('input'),null);dom.window.close();
 });
-test('dashboard management link is available only in Admin hub and Admin management menu',()=>{
+test('both Dashboard links appear exactly once only in Admin management menu',()=>{
  for(const role of ['admin','executive','employee'])for(const hash of ['#/admin','#/admin/manage','#/executive/manage']){
   const root={innerHTML:''};const context=vm.createContext({location:{hash},normalizeRoute:x=>x.replace(/^#/,'') ,canAccessRoute:()=>role==='admin',iconMarkup:()=>'',routeIcon:()=>'',escapeHtml});
   const render=vm.runInContext(`(()=>{${read('pages/access/index.js')};return renderAdminHome;})()`,context);
   render(root,{role,employee_name:'Test'},[]);
   const dom=new JSDOM(root.innerHTML);const links=dom.window.document.querySelectorAll('a[href="./dashboard.html?manage=1"]');
-  assert.equal(links.length,Number(role==='admin'&&hash!=='#/executive/manage'),role+' '+hash);dom.window.close();
+  const expected=Number(role==='admin'&&hash==='#/admin/manage');assert.equal(links.length,expected,role+' '+hash);assert.equal(dom.window.document.querySelectorAll('a[href="./dashboard.html?account=1"]').length,expected,role+' '+hash);dom.window.close();
  }
 });

@@ -1,12 +1,12 @@
-import {SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY} from './config.js?v=1.3.453';
-import {DashboardState,DASHBOARD_SECTIONS,bangkokDate} from './dashboard-state.js?v=1.3.453';
-import {createDashboardApi} from './dashboard-api.js?v=1.3.453';
-import {LABELS,esc,renderDashboardData} from './dashboard-view.js?v=1.3.453';
-import {loadViewer,pendingViewerToken,rememberViewer,queueViewerLogout,forgetViewer} from './dashboard-device.js?v=1.3.453';
-import {liveUpdates} from './dashboard-live.js?v=1.3.453';
+import {SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY} from './config.js?v=1.3.454';
+import {DashboardState,DASHBOARD_SECTIONS,bangkokDate} from './dashboard-state.js?v=1.3.454';
+import {createDashboardApi} from './dashboard-api.js?v=1.3.454';
+import {LABELS,esc,renderDashboardData} from './dashboard-view.js?v=1.3.454';
+import {loadViewer,pendingViewerToken,rememberViewer,queueViewerLogout,forgetViewer} from './dashboard-device.js?v=1.3.454';
+import {liveUpdates} from './dashboard-live.js?v=1.3.454';
 let signalClient;
 const live=liveUpdates(async()=>{
- const {createClient}=await import('../vendor/supabase-js-2.118.0.js?v=1.3.453');
+ const {createClient}=await import('../vendor/supabase-js-2.118.0.js?v=1.3.454');
  return signalClient??=createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{storageKey:'sip-dashboard-signal',persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
 },()=>{if(active&&state.connection==='online')refresh();});
 const root=document.getElementById('sip-dashboard-root');
@@ -15,6 +15,8 @@ const api=createDashboardApi({url:SUPABASE_URL,key:SUPABASE_PUBLISHABLE_KEY});
 function pref(key,value){try{if(value!==undefined)localStorage.setItem('sip-dashboard-'+key,value);return localStorage.getItem('sip-dashboard-'+key);}catch{return null;}}
 const state=new DashboardState({section:pref('section')});
 const dateFormat=new Intl.DateTimeFormat('th-TH',{timeZone:'Asia/Bangkok',dateStyle:'medium',timeStyle:'medium'});
+const clockDateFormat=new Intl.DateTimeFormat('th-TH',{timeZone:'Asia/Bangkok',calendar:'buddhist',numberingSystem:'latn',dateStyle:'medium'});
+const clockTimeFormat=new Intl.DateTimeFormat('th-TH',{timeZone:'Asia/Bangkok',numberingSystem:'latn',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
 let revoking=false,pendingRevocation=null,nextPollAt=0,failures=0;let manualScrollUntil=0;let queued=false;let token=null,auth=null,lineToken=null,busy=false,active=false,auto=pref('scroll')==='auto',size=pref('size')||'',leaveDate=null,search='',group='',rangeStart='',rangeEnd='',epoch=0,hadOffline=false;
 const get=id=>document.getElementById(id);
 const message=code=>({INVALID_PIN:'PIN ไม่ถูกต้อง',RATE_LIMITED:'ลองหลายครั้งเกินไป กรุณารอสักครู่',DISABLED:'ยังไม่ได้เปิดใช้งาน PIN',FORBIDDEN:'ไม่มีสิทธิ์เข้าถึง',UNAUTHENTICATED:'สิทธิ์หมดอายุหรือถูกยกเลิก',NETWORK_ERROR:'ไม่สามารถเชื่อมต่อได้',INVALID_INPUT:'ตรวจสอบข้อมูลอีกครั้ง',PIN_NOT_CONFIGURED:'กรุณาตั้ง PIN ก่อนเปิดใช้งาน'})[code]||'ไม่สามารถดำเนินการได้ กรุณาลองใหม่';
@@ -49,7 +51,7 @@ function range(){
 }
 function showBoard(){
  active=true;root.className='sip-layout '+(['large','xl'].includes(size)?'sip-size-'+size:'');
- root.innerHTML='<aside class="sip-sidebar"><div class="sip-brand"><img src="./assets/icons/sip-logo.png" alt="">ระบบโรงงาน SIP</div><nav class="sip-menu" aria-label="หมวดข้อมูล">'+DASHBOARD_SECTIONS.map(s=>'<button type="button" data-section="'+s+'" aria-current="'+(state.section===s)+'">'+LABELS[s]+'</button>').join('')+'</nav><div class="sip-sidebar-footer"><section class="sip-display-settings" aria-label="ตั้งค่าการแสดงผล"><h2>การแสดงผล</h2><label class="sip-size-control" for="size">ขนาดตัวอักษร<select id="size"><option value="">ปกติ</option><option value="large">ใหญ่</option><option value="xl">ใหญ่มาก</option></select></label><label class="sip-auto-control"><input type="checkbox" id="auto" role="switch"><span class="sip-switch-track" aria-hidden="true"></span><span>เลื่อนตารางอัตโนมัติ</span></label></section><a class="sip-sidebar-back" href="./index.html"><span aria-hidden="true">←</span> กลับสู่ SIP</a>'+(!account?'<button id="rename-device">เปลี่ยนชื่ออุปกรณ์</button><button id="logout" class="sip-sidebar-logout">ออกจากหน้าจอนี้</button>':'')+'</div></aside><section class="sip-main"><header class="sip-header"><h1 id="heading"></h1><div class="sip-header-meta"><span class="sip-status" id="connection"></span></div></header><div class="sip-toolbar"><label>วันที่ <input id="date" type="date"></label><button id="today">วันนี้</button><button id="refresh">รีเฟรช</button><span id="filters"></span></div><div id="notice" role="status"></div><div id="data"></div></section>';
+ root.innerHTML='<aside class="sip-sidebar"><div class="sip-brand"><img src="./assets/icons/sip-logo.png" alt="">ระบบโรงงาน SIP</div><nav class="sip-menu" aria-label="หมวดข้อมูล">'+DASHBOARD_SECTIONS.map(s=>'<button type="button" data-section="'+s+'" aria-current="'+(state.section===s)+'">'+LABELS[s]+'</button>').join('')+'</nav><div class="sip-sidebar-footer"><section class="sip-display-settings" aria-label="ตั้งค่าการแสดงผล"><h2>การแสดงผล</h2><label class="sip-size-control" for="size">ขนาดตัวอักษร<select id="size"><option value="">ปกติ</option><option value="large">ใหญ่</option><option value="xl">ใหญ่มาก</option></select></label><label class="sip-auto-control"><input type="checkbox" id="auto" role="switch"><span class="sip-switch-track" aria-hidden="true"></span><span>เลื่อนตารางอัตโนมัติ</span></label></section><a class="sip-sidebar-back" href="./index.html"><span aria-hidden="true">←</span> กลับสู่ SIP</a>'+(!account?'<button id="rename-device">เปลี่ยนชื่ออุปกรณ์</button><button id="logout" class="sip-sidebar-logout">ออกจากหน้าจอนี้</button>':'')+'</div></aside><section class="sip-main"><header class="sip-header"><h1 id="heading"></h1><div class="sip-header-meta"><time id="clock" class="sip-clock" aria-live="off"><span id="clock-date"></span><strong id="clock-time"></strong></time><span class="sip-status" id="connection"></span></div></header><div class="sip-toolbar"><label>วันที่ <input id="date" type="date"></label><button id="today">วันนี้</button><button id="refresh">รีเฟรช</button><span id="filters"></span></div><div id="notice" role="status"></div><div id="data"></div></section>';
  get('size').value=size;get('auto').checked=auto;
  root.querySelectorAll('[data-section]').forEach(btn=>btn.onclick=()=>{state.select(btn.dataset.section);pref('section',state.section);rangeStart=rangeEnd='';leaveDate=null;search='';group='';setupFilters();paint();refresh();});
  get('date').onchange=()=>{if(!get('date').value)return;state.chooseDate(get('date').value);rangeStart=rangeEnd='';leaveDate=null;setupFilters();paint();refresh();};
@@ -81,9 +83,9 @@ function setupFilters(){
  if(['screen','production','delivery'].includes(state.section)){f.innerHTML='<label>จาก <input type="date" id="from"></label> <label>ถึง <input type="date" id="to"></label> <button id="apply-range">ดูช่วงวันที่</button>';get('from').value=rangeStart||state.date;get('to').value=rangeEnd||state.date;get('apply-range').onclick=()=>{const a=get('from').value,b=get('to').value;if(!a||!b||a>b||(Date.parse(b)-Date.parse(a))/86400000>365){get('notice').textContent='เลือกช่วงวันที่ไม่เกิน 366 วัน';return;}rangeStart=a;rangeEnd=b;state.invalidate();paint();refresh();};}
  if(state.section==='delivery'){const input=document.createElement('input');input.placeholder='ค้นหารหัสใบเสร็จ';input.setAttribute('aria-label','ค้นหารหัสใบเสร็จ');input.value=search;input.oninput=()=>{search=input.value;paint();};f.append(input);}
 }
-function metadata(){if(!active)return;get('date').value=state.date;get('connection').textContent=({online:'เชื่อมต่อ',offline:'ออฟไลน์',checking:'กำลังตรวจสอบ',revoked:'ไม่มีสิทธิ์'})[state.connection];get('connection').className='sip-status '+(state.connection==='online'?'green':state.connection==='offline'?'amber':'neutral');}
+function metadata(){if(!active)return;const now=new Date(Date.now());get('clock').dateTime=now.toISOString();get('clock-date').textContent=clockDateFormat.format(now);get('clock-time').textContent=clockTimeFormat.format(now);get('date').value=state.date;get('connection').textContent=({online:'เชื่อมต่อ',offline:'ออฟไลน์',checking:'กำลังตรวจสอบ',revoked:'ไม่มีสิทธิ์'})[state.connection];get('connection').className='sip-status '+(state.connection==='online'?'green':state.connection==='offline'?'amber':'neutral');}
 function paint(){if(!active)return;metadata();const data=state.visible(),el=get('data');const scrolls=Array.from(el.querySelectorAll('[data-scroll-key]'),x=>[x.dataset.scrollKey,x.scrollTop,x.scrollLeft]);try{el.innerHTML=data?renderDashboardData(data,{calendarGroup:group||null,leaveDate,search}):'<section class="sip-card sip-empty">'+(state.connection==='offline'?'ไม่มีข้อมูลออฟไลน์ที่ยังใช้ได้':'กำลังโหลดข้อมูล')+'</section>';}catch{state.invalidate();el.innerHTML='<section class="sip-card sip-empty">ไม่สามารถแสดงข้อมูลชุดนี้ได้ กรุณารีเฟรช</section>';}for(const x of el.querySelectorAll('[data-scroll-key]')){const old=scrolls.find(s=>s[0]===x.dataset.scrollKey);if(old){x.scrollTop=old[1];x.scrollLeft=old[2];}}get('notice').className=state.connection==='offline'?'sip-offline-warning':'';get('notice').textContent=state.connection==='offline'?'แสดงข้อมูลล่าสุดได้ไม่เกิน 15 นาทีเมื่อขาดการเชื่อมต่อ':'';}
-async function lineSession(){auth??=await import('./auth.js?v=1.3.453');const s=await auth.authProvider.getSession();if(!s||!['admin','executive'].includes(s.user?.role)||(manage&&s.user.role!=='admin'))throw Object.assign(new Error(),{code:'FORBIDDEN'});lineToken=auth.getSupabaseLineAccessToken();if(!lineToken)throw Object.assign(new Error(),{code:'UNAUTHENTICATED'});}
+async function lineSession(){auth??=await import('./auth.js?v=1.3.454');const s=await auth.authProvider.getSession();if(!s||!['admin','executive'].includes(s.user?.role)||(manage&&s.user.role!=='admin'))throw Object.assign(new Error(),{code:'FORBIDDEN'});lineToken=auth.getSupabaseLineAccessToken();if(!lineToken)throw Object.assign(new Error(),{code:'UNAUTHENTICATED'});}
 async function refresh(force=false){
  if(!active||document.hidden)return;if(busy){queued=true;return;}busy=true;const ticket=epoch;
  try{
@@ -165,5 +167,5 @@ setInterval(()=>{if(active&&!busy&&!document.hidden&&Date.now()>=nextPollAt)refr
 window.addEventListener('offline',()=>{if(active){live.stop();state.offline();paint();}});
 window.addEventListener('online',()=>{if(active){state.reconnect();paint();refresh(true);}else if(!account){void flushPendingLogout();}});
 document.addEventListener('visibilitychange',()=>{if(active&&document.hidden){live.stop();state.reconnect();paint();}if(active&&!document.hidden){state.reconnect();paint();refresh(true);}});
-navigator.serviceWorker?.addEventListener('message',e=>{if(e.data?.type==='SIP_GET_APP_VERSION')e.ports?.[0]?.postMessage({type:'SIP_APP_VERSION',version:'1.3.453'});});
+navigator.serviceWorker?.addEventListener('message',e=>{if(e.data?.type==='SIP_GET_APP_VERSION')e.ports?.[0]?.postMessage({type:'SIP_APP_VERSION',version:'1.3.454'});});
 start();

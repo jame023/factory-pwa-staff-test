@@ -1,12 +1,12 @@
-import { iconMarkup, routeIcon } from '../../js/ui-icons.js?v=1.3.453';
-import { getAuthContext, canAccessRoute, selectActiveGroup, availableWorkspaces } from '../../js/access-context.js?v=1.3.453';
-import { ROUTES, normalizeRoute, workspaceGroups, groupRoute } from '../../js/route-policy.js?v=1.3.453';
-import { escapeHtml } from '../../js/utils.js?v=1.3.453';
-import { showStatusModal } from '../../components/status-modal.js?v=1.3.453';
-import { getMachineAdminSession } from '../../js/machine-admin-auth.js?v=1.3.453';
-import { createSupabaseMachineRepository } from '../../js/machine-admin-repository.js?v=1.3.453';
-import { createSupabaseItemNameRepository } from '../../js/item-name-admin-repository.js?v=1.3.453';
-import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from '../../js/config.js?v=1.3.453';
+import { iconMarkup, routeIcon } from '../../js/ui-icons.js?v=1.3.454';
+import { getAuthContext, canAccessRoute, selectActiveGroup, availableWorkspaces } from '../../js/access-context.js?v=1.3.454';
+import { ROUTES, normalizeRoute, workspaceGroups, groupRoute } from '../../js/route-policy.js?v=1.3.454';
+import { escapeHtml } from '../../js/utils.js?v=1.3.454';
+import { showStatusModal } from '../../components/status-modal.js?v=1.3.454';
+import { getMachineAdminSession } from '../../js/machine-admin-auth.js?v=1.3.454';
+import { createSupabaseMachineRepository } from '../../js/machine-admin-repository.js?v=1.3.454';
+import { createSupabaseItemNameRepository } from '../../js/item-name-admin-repository.js?v=1.3.454';
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from '../../js/config.js?v=1.3.454';
 const adminMenuPresentation = Object.freeze({
   '/admin/system-status': {tone:'teal',hint:'ตรวจเครื่องอ่านบัตร รายงานอัตโนมัติ และการส่งแจ้งเตือน',icon:'<path d="M3 12h4l3-8 4 16 3-8h4"/>'},
   '/admin/employees': {tone:'blue',hint:'ข้อมูลพนักงานและสถานะการใช้งาน',icon:'<circle cx="9" cy="8" r="3"/><path d="M3 21v-3a6 6 0 0 1 12 0v3M16 5a3 3 0 0 1 0 6M21 21v-3a6 6 0 0 0-4-5.65"/>'},
@@ -47,8 +47,8 @@ function renderAdminHome(root,context,links) {
     return route?{...route,...adminMenuPresentation[path]}:null;
   }).filter(Boolean)}));
   const dashboardItem={path:'/admin/dashboard-pin',label:'จัดการ Dashboard / PIN',tone:'teal',hint:'ตั้ง PIN เปิด–ปิด Dashboard และดูแลสิทธิ์อุปกรณ์'};
-  if(context.role==='admin'&&!executive&&canAccessRoute('/admin/manage')){
-    if(managing)managementSections[0].items.push(dashboardItem);else categoryItems.push({path:'/admin/dashboard-view',label:'ดูข้อมูลโรงงาน',tone:'blue',hint:'เปิด Dashboard แบบอ่านอย่างเดียว'},dashboardItem);
+  if(managing&&context.role==='admin'&&!executive&&canAccessRoute('/admin/manage')){
+    managementSections[0].items.push({path:'/admin/dashboard-view',label:'ดูข้อมูลโรงงาน',tone:'blue',hint:'เปิด Dashboard แบบอ่านอย่างเดียว'},dashboardItem);
   }
   const menuMarkup=managing?managementSections.map(section=>'<section class="admin-management-section"><div class="admin-management-section-heading"><div><h2>'+escapeHtml(section.title)+'</h2><p>'+escapeHtml(section.description)+'</p></div></div><nav class="admin-hub-grid" aria-label="'+escapeHtml(section.title)+'">'+section.items.map(adminHubCardMarkup).join('')+'</nav></section>').join(''):'<div class="workspace-section-title"><h2>หมวดการใช้งาน</h2></div><nav class="admin-hub-grid" aria-label="เลือกหมวดการใช้งาน">'+categoryItems.map(adminHubCardMarkup).join('')+'</nav>';
   const title=executive?'เมนูจัดการของผู้บริหาร':managing?'เมนูจัดการของ Admin':'เลือกพื้นที่ใช้งาน';
