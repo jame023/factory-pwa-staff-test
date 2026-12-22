@@ -1,4 +1,4 @@
-import {createWorkCalendar,summarizeOutput} from './dashboard-data.js?v=1.3.452';
+import {createWorkCalendar,summarizeOutput} from './dashboard-data.js?v=1.3.453';
 export const LABELS=Object.freeze({attendance:'เวลาเข้างาน',leave:'การลา',screen:'งานสกรีน',production:'งานผลิต',delivery:'งานขนส่ง',calendar:'ปฏิทินการมาทำงาน'});
 export const esc=value=>String(value??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=value=>typeof value==='number'?new Intl.NumberFormat('th-TH',{maximumFractionDigits:3}).format(value):esc(value);

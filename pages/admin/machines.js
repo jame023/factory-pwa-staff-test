@@ -1,10 +1,10 @@
-import { createReadStatus } from '../../components/read-status.js?v=1.3.452';
-import { escapeHtml } from '../../js/utils.js?v=1.3.452';
-import { showStatusModal, isStatusModalOpen } from '../../components/status-modal.js?v=1.3.452';
-import { confirmAction } from '../../components/modal.js?v=1.3.452';
-import { createSupabaseMachineRepository } from '../../js/machine-admin-repository.js?v=1.3.452';
-import { APP_MODE, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from '../../js/config.js?v=1.3.452';
-import { getMachineAdminSession, loginToMachineAdmin, logoutFromMachineAdmin } from '../../js/machine-admin-auth.js?v=1.3.452';
+import { createReadStatus } from '../../components/read-status.js?v=1.3.453';
+import { escapeHtml } from '../../js/utils.js?v=1.3.453';
+import { showStatusModal, isStatusModalOpen } from '../../components/status-modal.js?v=1.3.453';
+import { confirmAction } from '../../components/modal.js?v=1.3.453';
+import { createSupabaseMachineRepository } from '../../js/machine-admin-repository.js?v=1.3.453';
+import { APP_MODE, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from '../../js/config.js?v=1.3.453';
+import { getMachineAdminSession, loginToMachineAdmin, logoutFromMachineAdmin } from '../../js/machine-admin-auth.js?v=1.3.453';
 
 const GROUPS = Object.freeze(['สกรีน', 'ผลิต', 'ขนส่ง', 'ออฟฟิศ', 'ผู้บริหาร', 'Admin']);
 const DATE = new Intl.DateTimeFormat('th-TH', { timeZone: 'Asia/Bangkok', dateStyle: 'medium', timeStyle: 'short' });

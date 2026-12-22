@@ -1,12 +1,12 @@
-import {SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY} from './config.js?v=1.3.452';
-import {DashboardState,DASHBOARD_SECTIONS,bangkokDate} from './dashboard-state.js?v=1.3.452';
-import {createDashboardApi} from './dashboard-api.js?v=1.3.452';
-import {LABELS,esc,renderDashboardData} from './dashboard-view.js?v=1.3.452';
-import {loadViewer,pendingViewerToken,rememberViewer,queueViewerLogout,forgetViewer} from './dashboard-device.js?v=1.3.452';
-import {liveUpdates} from './dashboard-live.js?v=1.3.452';
+import {SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY} from './config.js?v=1.3.453';
+import {DashboardState,DASHBOARD_SECTIONS,bangkokDate} from './dashboard-state.js?v=1.3.453';
+import {createDashboardApi} from './dashboard-api.js?v=1.3.453';
+import {LABELS,esc,renderDashboardData} from './dashboard-view.js?v=1.3.453';
+import {loadViewer,pendingViewerToken,rememberViewer,queueViewerLogout,forgetViewer} from './dashboard-device.js?v=1.3.453';
+import {liveUpdates} from './dashboard-live.js?v=1.3.453';
 let signalClient;
 const live=liveUpdates(async()=>{
- const {createClient}=await import('../vendor/supabase-js-2.118.0.js?v=1.3.452');
+ const {createClient}=await import('../vendor/supabase-js-2.118.0.js?v=1.3.453');
  return signalClient??=createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{storageKey:'sip-dashboard-signal',persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
 },()=>{if(active&&state.connection==='online')refresh();});
 const root=document.getElementById('sip-dashboard-root');
@@ -49,7 +49,7 @@ function range(){
 }
 function showBoard(){
  active=true;root.className='sip-layout '+(['large','xl'].includes(size)?'sip-size-'+size:'');
- root.innerHTML='<aside class="sip-sidebar"><div class="sip-brand"><img src="./assets/icons/sip-logo.png" alt="">ระบบโรงงาน SIP</div><nav class="sip-menu" aria-label="หมวดข้อมูล">'+DASHBOARD_SECTIONS.map(s=>'<button type="button" data-section="'+s+'" aria-current="'+(state.section===s)+'">'+LABELS[s]+'</button>').join('')+'</nav><div class="sip-sidebar-footer"><label>ขนาดตัวอักษร <select id="size"><option value="">ปกติ</option><option value="large">ใหญ่</option><option value="xl">ใหญ่มาก</option></select></label><label><input type="checkbox" id="auto"> เลื่อนตารางอัตโนมัติ</label><a href="./index.html">กลับสู่ SIP</a>'+(!account?'<button id="rename-device">เปลี่ยนชื่ออุปกรณ์</button><button id="logout">ออกจากหน้าจอนี้</button>':'')+'</div></aside><section class="sip-main"><header class="sip-header"><h1 id="heading"></h1><div class="sip-header-meta"><span id="clock"></span><span class="sip-status" id="connection"></span><small id="updated"></small></div></header><div class="sip-toolbar"><label>วันที่ <input id="date" type="date"></label><button id="today">วันนี้</button><button id="refresh">รีเฟรช</button><span id="filters"></span></div><div id="notice" role="status"></div><div id="data"></div></section>';
+ root.innerHTML='<aside class="sip-sidebar"><div class="sip-brand"><img src="./assets/icons/sip-logo.png" alt="">ระบบโรงงาน SIP</div><nav class="sip-menu" aria-label="หมวดข้อมูล">'+DASHBOARD_SECTIONS.map(s=>'<button type="button" data-section="'+s+'" aria-current="'+(state.section===s)+'">'+LABELS[s]+'</button>').join('')+'</nav><div class="sip-sidebar-footer"><section class="sip-display-settings" aria-label="ตั้งค่าการแสดงผล"><h2>การแสดงผล</h2><label class="sip-size-control" for="size">ขนาดตัวอักษร<select id="size"><option value="">ปกติ</option><option value="large">ใหญ่</option><option value="xl">ใหญ่มาก</option></select></label><label class="sip-auto-control"><input type="checkbox" id="auto" role="switch"><span class="sip-switch-track" aria-hidden="true"></span><span>เลื่อนตารางอัตโนมัติ</span></label></section><a class="sip-sidebar-back" href="./index.html"><span aria-hidden="true">←</span> กลับสู่ SIP</a>'+(!account?'<button id="rename-device">เปลี่ยนชื่ออุปกรณ์</button><button id="logout" class="sip-sidebar-logout">ออกจากหน้าจอนี้</button>':'')+'</div></aside><section class="sip-main"><header class="sip-header"><h1 id="heading"></h1><div class="sip-header-meta"><span class="sip-status" id="connection"></span></div></header><div class="sip-toolbar"><label>วันที่ <input id="date" type="date"></label><button id="today">วันนี้</button><button id="refresh">รีเฟรช</button><span id="filters"></span></div><div id="notice" role="status"></div><div id="data"></div></section>';
  get('size').value=size;get('auto').checked=auto;
  root.querySelectorAll('[data-section]').forEach(btn=>btn.onclick=()=>{state.select(btn.dataset.section);pref('section',state.section);rangeStart=rangeEnd='';leaveDate=null;search='';group='';setupFilters();paint();refresh();});
  get('date').onchange=()=>{if(!get('date').value)return;state.chooseDate(get('date').value);rangeStart=rangeEnd='';leaveDate=null;setupFilters();paint();refresh();};
@@ -81,9 +81,9 @@ function setupFilters(){
  if(['screen','production','delivery'].includes(state.section)){f.innerHTML='<label>จาก <input type="date" id="from"></label> <label>ถึง <input type="date" id="to"></label> <button id="apply-range">ดูช่วงวันที่</button>';get('from').value=rangeStart||state.date;get('to').value=rangeEnd||state.date;get('apply-range').onclick=()=>{const a=get('from').value,b=get('to').value;if(!a||!b||a>b||(Date.parse(b)-Date.parse(a))/86400000>365){get('notice').textContent='เลือกช่วงวันที่ไม่เกิน 366 วัน';return;}rangeStart=a;rangeEnd=b;state.invalidate();paint();refresh();};}
  if(state.section==='delivery'){const input=document.createElement('input');input.placeholder='ค้นหารหัสใบเสร็จ';input.setAttribute('aria-label','ค้นหารหัสใบเสร็จ');input.value=search;input.oninput=()=>{search=input.value;paint();};f.append(input);}
 }
-function metadata(){if(!active)return;get('clock').textContent=dateFormat.format(new Date());get('date').value=state.date;get('connection').textContent=({online:'เชื่อมต่อ',offline:'ออฟไลน์',checking:'กำลังตรวจสอบ',revoked:'ไม่มีสิทธิ์'})[state.connection];get('connection').className='sip-status '+(state.connection==='online'?'green':state.connection==='offline'?'amber':'neutral');get('updated').textContent=state.asOf?'อัปเดต '+dateFormat.format(new Date(state.asOf)):'ยังไม่มีข้อมูลล่าสุด';}
+function metadata(){if(!active)return;get('date').value=state.date;get('connection').textContent=({online:'เชื่อมต่อ',offline:'ออฟไลน์',checking:'กำลังตรวจสอบ',revoked:'ไม่มีสิทธิ์'})[state.connection];get('connection').className='sip-status '+(state.connection==='online'?'green':state.connection==='offline'?'amber':'neutral');}
 function paint(){if(!active)return;metadata();const data=state.visible(),el=get('data');const scrolls=Array.from(el.querySelectorAll('[data-scroll-key]'),x=>[x.dataset.scrollKey,x.scrollTop,x.scrollLeft]);try{el.innerHTML=data?renderDashboardData(data,{calendarGroup:group||null,leaveDate,search}):'<section class="sip-card sip-empty">'+(state.connection==='offline'?'ไม่มีข้อมูลออฟไลน์ที่ยังใช้ได้':'กำลังโหลดข้อมูล')+'</section>';}catch{state.invalidate();el.innerHTML='<section class="sip-card sip-empty">ไม่สามารถแสดงข้อมูลชุดนี้ได้ กรุณารีเฟรช</section>';}for(const x of el.querySelectorAll('[data-scroll-key]')){const old=scrolls.find(s=>s[0]===x.dataset.scrollKey);if(old){x.scrollTop=old[1];x.scrollLeft=old[2];}}get('notice').className=state.connection==='offline'?'sip-offline-warning':'';get('notice').textContent=state.connection==='offline'?'แสดงข้อมูลล่าสุดได้ไม่เกิน 15 นาทีเมื่อขาดการเชื่อมต่อ':'';}
-async function lineSession(){auth??=await import('./auth.js?v=1.3.452');const s=await auth.authProvider.getSession();if(!s||!['admin','executive'].includes(s.user?.role)||(manage&&s.user.role!=='admin'))throw Object.assign(new Error(),{code:'FORBIDDEN'});lineToken=auth.getSupabaseLineAccessToken();if(!lineToken)throw Object.assign(new Error(),{code:'UNAUTHENTICATED'});}
+async function lineSession(){auth??=await import('./auth.js?v=1.3.453');const s=await auth.authProvider.getSession();if(!s||!['admin','executive'].includes(s.user?.role)||(manage&&s.user.role!=='admin'))throw Object.assign(new Error(),{code:'FORBIDDEN'});lineToken=auth.getSupabaseLineAccessToken();if(!lineToken)throw Object.assign(new Error(),{code:'UNAUTHENTICATED'});}
 async function refresh(force=false){
  if(!active||document.hidden)return;if(busy){queued=true;return;}busy=true;const ticket=epoch;
  try{
@@ -95,9 +95,69 @@ async function refresh(force=false){
  finally{busy=false;if(queued){queued=false;queueMicrotask(()=>refresh());}}
 }
 async function adminView(){
- root.className='sip-manage';root.innerHTML='<section class="sip-card"><h1>จัดการ PIN และอุปกรณ์</h1><p><a href="./index.html#/admin/manage">กลับสู่เมนู Admin</a></p><form id="setup"><label>PIN ใหม่ <input id="new-pin" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required></label> <button class="sip-primary">ตั้ง PIN / เปลี่ยน PIN</button></form><p id="admin-status"></p><div class="sip-control-row"><button data-action="enable">เปิดใช้งาน</button><button data-action="disable">ปิดใช้งาน</button><button data-action="revoke_all">ยกเลิกทุกอุปกรณ์</button><button data-action="list">รีเฟรช</button></div><p id="admin-message" role="alert"></p><div id="devices"></div></section>';
- async function action(a,fields={}){if(busy)return;busy=true;try{await lineSession();result(await api.admin({lineToken,action:a,...fields}));const r=result(await api.admin({lineToken,action:'list'}));get('admin-status').textContent=(r.enabled?'เปิดใช้งาน':'ปิดใช้งาน')+' • '+(r.configured?'ตั้ง PIN แล้ว':'ยังไม่ตั้ง PIN');get('admin-status').textContent+=' | '+r.devices.length+' \u0e2d\u0e38\u0e1b\u0e01\u0e23\u0e13\u0e4c';get('devices').innerHTML='<div class="sip-table-scroll"><table><thead><tr><th>ชื่ออุปกรณ์</th><th>การเชื่อมต่อ</th><th>ล่าสุด</th><th>จัดการ</th></tr></thead><tbody>'+r.devices.map(d=>'<tr><td>'+esc(d.name)+'</td><td>'+(d.online?'ออนไลน์':'ออฟไลน์')+'</td><td>'+esc(dateFormat.format(new Date(d.last_seen)))+'</td><td><button data-rename="'+esc(d.id)+'">เปลี่ยนชื่อ</button> <button data-revoke="'+esc(d.id)+'">ยกเลิกสิทธิ์</button></td></tr>').join('')+'</tbody></table></div>';get('admin-message').textContent='';}catch(e){get('admin-message').textContent=message(e.code);}finally{busy=false;}}
- get('setup').onsubmit=e=>{e.preventDefault();const p=get('new-pin'),pin=p.value;p.value='';if(confirm('เปลี่ยน PIN และยกเลิกสิทธิ์อุปกรณ์เดิมทั้งหมด?'))action('set_pin',{pin});};root.onclick=e=>{const d=e.target.dataset;if(d.action&&(!['disable','revoke_all'].includes(d.action)||confirm('ยืนยันยกเลิกสิทธิ์อุปกรณ์ทั้งหมด?')))action(d.action);if(d.revoke&&confirm('ยกเลิกสิทธิ์อุปกรณ์นี้?'))action('revoke',{deviceId:d.revoke});if(d.rename){const deviceName=prompt('ชื่ออุปกรณ์ใหม่');if(deviceName?.trim())action('rename',{deviceId:d.rename,deviceName:deviceName.trim()});}};await action('list');
+ root.className='sip-manage sip-admin';
+ root.innerHTML=`<header class="sip-admin-header">
+   <div class="sip-admin-nav"><a class="sip-admin-back" href="./index.html#/admin/manage"><span aria-hidden="true">←</span> กลับเมนู Admin</a><button class="sip-admin-refresh" type="button" data-action="list"><span aria-hidden="true">↻</span> รีเฟรช</button></div>
+   <div class="sip-admin-title"><img src="./assets/icons/sip-logo.png" alt="" width="56" height="56"><div><h1>จัดการ PIN และอุปกรณ์</h1><p>ควบคุมการเข้าถึง Dashboard โรงงานจากอุปกรณ์ที่ได้รับอนุญาต</p></div></div>
+ </header>
+ <div class="sip-admin-stats" id="admin-status" aria-live="polite">
+   <article class="sip-admin-stat"><span>สถานะ Dashboard</span><strong id="admin-enabled-value" class="sip-admin-status-value neutral">กำลังตรวจสอบ</strong><small id="admin-enabled-hint">กำลังโหลดสถานะ</small></article>
+   <article class="sip-admin-stat"><span>การตั้งรหัส PIN</span><strong id="admin-pin-value" class="sip-admin-status-value neutral">—</strong><small>รหัสสำหรับเปิดจอแสดงข้อมูล</small></article>
+   <article class="sip-admin-stat"><span>อุปกรณ์ที่มีสิทธิ์</span><strong id="admin-device-count" class="sip-admin-count">—</strong><small id="admin-device-summary">กำลังโหลดรายการ</small></article>
+ </div>
+ <p id="admin-message" class="sip-admin-notice" role="status" aria-live="polite" hidden></p>
+ <div class="sip-admin-settings">
+   <section class="sip-admin-panel" aria-labelledby="pin-settings-title"><h2 id="pin-settings-title">ตั้งรหัส PIN</h2><p>กำหนดรหัสตัวเลข 6 หลักสำหรับผู้เปิด Dashboard</p>
+     <form id="setup" class="sip-admin-pin-form"><label for="new-pin">PIN ใหม่</label><div class="sip-admin-pin-field"><input id="new-pin" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" placeholder="••••••" required disabled><button id="admin-pin-save" class="sip-primary" type="submit" disabled>ตั้ง PIN</button></div></form>
+     <p class="sip-admin-warning"><strong>ข้อควรทราบ:</strong> เปลี่ยน PIN แล้วอุปกรณ์เดิมทั้งหมดจะต้องยืนยัน PIN ใหม่</p>
+   </section>
+   <section class="sip-admin-panel" aria-labelledby="access-settings-title"><h2 id="access-settings-title">การเปิดใช้งาน Dashboard</h2><p id="admin-access-help">กำลังตรวจสอบการตั้งค่า</p>
+     <div class="sip-admin-access-actions"><button class="sip-primary" type="button" data-action="enable" disabled>เปิดใช้งาน</button><button class="sip-admin-danger-outline" type="button" data-action="disable" disabled>ปิดใช้งาน</button></div>
+     <p class="sip-admin-note">เมื่อปิดใช้งาน สิทธิ์ของอุปกรณ์ทั้งหมดจะถูกยกเลิก</p>
+   </section>
+ </div>
+ <section class="sip-admin-panel sip-admin-devices" aria-labelledby="device-list-title"><header class="sip-admin-panel-header"><div><h2 id="device-list-title">อุปกรณ์ที่ได้รับอนุญาต</h2><p>ดูสถานะล่าสุด เปลี่ยนชื่อ หรือยกเลิกสิทธิ์อุปกรณ์</p></div><button class="sip-admin-danger-outline" type="button" data-action="revoke_all" disabled>ยกเลิกสิทธิ์ทุกอุปกรณ์</button></header><div id="devices"><div class="sip-admin-empty" role="status">กำลังโหลดรายการอุปกรณ์…</div></div></section>`;
+ let current=null;
+ const successText={set_pin:'บันทึก PIN แล้ว อุปกรณ์เดิมต้องยืนยันใหม่',enable:'เปิดใช้งาน Dashboard แล้ว',disable:'ปิดใช้งาน Dashboard และยกเลิกสิทธิ์อุปกรณ์แล้ว',revoke_all:'ยกเลิกสิทธิ์ทุกอุปกรณ์แล้ว',revoke:'ยกเลิกสิทธิ์อุปกรณ์แล้ว',rename:'เปลี่ยนชื่ออุปกรณ์แล้ว'};
+ function notice(text='',tone='info'){const el=get('admin-message');el.textContent=text;el.hidden=!text;el.dataset.tone=tone;}
+ function statusValue(id,text,tone){const el=get(id);el.textContent=text;el.className='sip-admin-status-value '+tone;}
+ function syncControls(){
+   root.setAttribute('aria-busy',String(busy));
+   for(const el of root.querySelectorAll('button,input'))el.disabled=busy||!current;
+   root.querySelector('[data-action="list"]').disabled=busy;
+   if(!current||busy)return;
+   root.querySelector('[data-action="enable"]').disabled=current.enabled||!current.configured;
+   // Emergency controls must remain actionable after a status load: another Admin
+   // may enable access or a device may join while this snapshot is displayed.
+   // Busy/unknown-status gating, confirmation and server authorization remain in force.
+ }
+ function renderStatus(r){
+   current=r;
+   if(!r){statusValue('admin-enabled-value','ตรวจสอบไม่ได้','neutral');statusValue('admin-pin-value','—','neutral');get('admin-enabled-hint').textContent='รีเฟรชเพื่อตรวจสอบสถานะ';get('admin-device-count').textContent='—';get('admin-device-summary').textContent='ไม่ทราบสถานะล่าสุด';get('admin-access-help').textContent='รีเฟรชก่อนเปลี่ยนการตั้งค่า';get('devices').innerHTML='<div class="sip-admin-empty" role="status">ยังไม่สามารถโหลดรายการอุปกรณ์ได้</div>';return;}
+   statusValue('admin-enabled-value',r.enabled?'เปิดใช้งาน':'ปิดใช้งาน',r.enabled?'green':'neutral');
+   get('admin-enabled-hint').textContent=r.enabled?'อุปกรณ์ที่ได้รับสิทธิ์สามารถเปิดจอได้':'ไม่อนุญาตให้เปิดจอด้วย PIN';
+   statusValue('admin-pin-value',r.configured?'ตั้ง PIN แล้ว':'ยังไม่ตั้ง PIN',r.configured?'green':'amber');
+   get('admin-pin-save').textContent=r.configured?'เปลี่ยน PIN':'ตั้ง PIN';
+   get('admin-device-count').textContent=String(r.devices.length);
+   const online=r.devices.filter(d=>d.online===true).length;
+   get('admin-device-summary').textContent=online+' ออนไลน์ · '+(r.devices.length-online)+' ออฟไลน์';
+   get('admin-access-help').textContent=!r.configured?'ตั้ง PIN ให้เรียบร้อยก่อนเปิดใช้งาน':r.enabled?'เปิดรับการเข้าใช้งานด้วย PIN อยู่':'เปิดใช้งานเพื่อให้จอที่มี PIN เข้าถึง Dashboard ได้';
+   if(!r.devices.length){get('devices').innerHTML='<div class="sip-admin-empty"><div class="sip-admin-empty-symbol" aria-hidden="true">▣</div><strong>ยังไม่มีอุปกรณ์ที่ได้รับอนุญาต</strong><p>เมื่อตั้ง PIN และเปิดใช้งานแล้ว อุปกรณ์ที่ยืนยัน PIN สำเร็จจะแสดงในรายการนี้</p></div>';return;}
+   get('devices').innerHTML='<div class="sip-admin-table-wrap"><table class="sip-admin-table"><thead><tr><th scope="col">ชื่ออุปกรณ์</th><th scope="col">การเชื่อมต่อ</th><th scope="col">ล่าสุด</th><th scope="col">จัดการ</th></tr></thead><tbody>'+r.devices.map(d=>{const date=new Date(d.last_seen),last=Number.isFinite(date.getTime())?dateFormat.format(date):'—';return '<tr><td data-label="ชื่ออุปกรณ์"><strong class="sip-admin-device-name">'+esc(d.name)+'</strong></td><td data-label="การเชื่อมต่อ"><span class="sip-admin-device-status '+(d.online?'online':'offline')+'">'+(d.online?'ออนไลน์':'ออฟไลน์')+'</span></td><td data-label="ล่าสุด">'+esc(last)+'</td><td data-label="จัดการ"><div class="sip-admin-row-actions"><button type="button" data-rename="'+esc(d.id)+'">เปลี่ยนชื่อ</button><button class="sip-admin-danger-outline" type="button" data-revoke="'+esc(d.id)+'">ยกเลิกสิทธิ์</button></div></td></tr>';}).join('')+'</tbody></table></div>';
+ }
+ async function action(a,fields={}){
+   if(busy||(!current&&a!=='list'))return;
+   busy=true;syncControls();notice(a==='list'?'กำลังตรวจสอบข้อมูล…':'กำลังบันทึก…');let saved=false;
+   try{await lineSession();if(a!=='list'){result(await api.admin({lineToken,action:a,...fields}));saved=true;}
+     const r=result(await api.admin({lineToken,action:'list'}));if(!Array.isArray(r.devices)||typeof r.enabled!=='boolean'||typeof r.configured!=='boolean')throw Object.assign(new Error(),{code:'INVALID_INPUT'});
+     renderStatus(r);notice(a==='list'?'':successText[a]||'บันทึกแล้ว','success');
+   }catch(e){if(['FORBIDDEN','UNAUTHENTICATED'].includes(e.code)){busy=false;root.removeAttribute('aria-busy');root.onclick=null;blocked(message(e.code));return;}
+     renderStatus(null);notice((saved?'บันทึกแล้ว แต่โหลดสถานะล่าสุดไม่ได้ · ':'')+message(e.code)+' กรุณารีเฟรชก่อนดำเนินการอีกครั้ง','error');
+   }finally{busy=false;if(get('admin-status'))syncControls();}
+ }
+ get('setup').onsubmit=e=>{e.preventDefault();if(busy||!current)return;const p=get('new-pin'),pin=p.value;if(!/^\d{6}$/.test(pin)){notice('กรุณากรอก PIN เป็นตัวเลข 6 หลัก','error');return;}p.value='';if(confirm('ตั้งหรือเปลี่ยน PIN และยกเลิกสิทธิ์อุปกรณ์เดิมทั้งหมด?'))void action('set_pin',{pin});};
+ root.onclick=e=>{const btn=e.target.closest?.('button');if(!btn||!root.contains(btn)||btn.disabled||busy)return;const d=btn.dataset;if(d.action&&(!['disable','revoke_all'].includes(d.action)||confirm('ยืนยันยกเลิกสิทธิ์อุปกรณ์ทั้งหมด?')))void action(d.action);else if(d.revoke&&confirm('ยกเลิกสิทธิ์อุปกรณ์นี้?'))void action('revoke',{deviceId:d.revoke});else if(d.rename){const deviceName=prompt('ชื่ออุปกรณ์ใหม่');if(deviceName?.trim())void action('rename',{deviceId:d.rename,deviceName:deviceName.trim()});}};
+ await action('list');
 }
 async function start(){try{if(account){await lineSession();if(manage){await adminView();return;}}else{const cleared=await flushPendingLogout();token=pref('logout-pending')==='1'?null:await loadViewer();if(!token){showEntry(cleared?'':message('NETWORK_ERROR'));return;}result(await api.status(token));}state.authorize();showBoard();refresh();}catch(e){if(account||e.code==='NETWORK_ERROR')blocked(message(e.code));else{await forgetViewer();showEntry(message(e.code));}}}
 setInterval(()=>{if(!active)return;const previous=state.date,snapshot=state.snapshot;state.tick();if(previous!==state.date){rangeStart=rangeEnd='';leaveDate=null;setupFilters();paint();refresh();}else if(snapshot!==state.snapshot)paint();else metadata();if(auto&&Date.now()>=manualScrollUntil){for(const el of get('data').querySelectorAll('.sip-table-scroll')){if(el.scrollHeight>el.clientHeight)el.scrollTop=el.scrollTop>=el.scrollHeight-el.clientHeight-1?0:el.scrollTop+2;}}},1000);
@@ -105,5 +165,5 @@ setInterval(()=>{if(active&&!busy&&!document.hidden&&Date.now()>=nextPollAt)refr
 window.addEventListener('offline',()=>{if(active){live.stop();state.offline();paint();}});
 window.addEventListener('online',()=>{if(active){state.reconnect();paint();refresh(true);}else if(!account){void flushPendingLogout();}});
 document.addEventListener('visibilitychange',()=>{if(active&&document.hidden){live.stop();state.reconnect();paint();}if(active&&!document.hidden){state.reconnect();paint();refresh(true);}});
-navigator.serviceWorker?.addEventListener('message',e=>{if(e.data?.type==='SIP_GET_APP_VERSION')e.ports?.[0]?.postMessage({type:'SIP_APP_VERSION',version:'1.3.452'});});
+navigator.serviceWorker?.addEventListener('message',e=>{if(e.data?.type==='SIP_GET_APP_VERSION')e.ports?.[0]?.postMessage({type:'SIP_APP_VERSION',version:'1.3.453'});});
 start();

@@ -25,6 +25,10 @@ test('PIN entry, attendance default, section navigation, data responses and logo
  await wait(()=>document.querySelector('#data')?.textContent.includes('Demo Worker'));
  assert.equal(document.querySelector('[data-section="attendance"]').getAttribute('aria-current'),'true');
  assert.equal(document.querySelectorAll('[data-section]').length,6);
+ assert.deepEqual([...document.querySelector('.sip-header-meta').children].map(x=>x.id),['connection']);
+ assert.equal(document.querySelector('#connection').className,'sip-status green');
+ assert.ok(document.querySelector('#date'),'data date filter remains available');
+ assert.ok(document.querySelector('#refresh'),'manual refresh remains available');
  const scroller=document.querySelector('.sip-table-scroll');
  Object.defineProperty(scroller,'scrollHeight',{value:1000});
  Object.defineProperty(scroller,'clientHeight',{value:100});

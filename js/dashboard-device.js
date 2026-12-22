@@ -1,4 +1,4 @@
-import {readDraftRecord,writeDraftRecord} from './session-vault.js?v=1.3.452';
+import {readDraftRecord,writeDraftRecord} from './session-vault.js?v=1.3.453';
 const id='dashboard-viewer-v1';
 async function load(pending){
  try{const r=await readDraftRecord(id);if(!r?.key||!r.iv||!r.cipher||Boolean(r.pending)!==pending)return null;
