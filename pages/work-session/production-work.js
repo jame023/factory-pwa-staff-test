@@ -1,6 +1,6 @@
-import * as workApi from "../../adapters/package07.js?v=1.3.454";
-import { bangkokToday, escapeHtml, thaiDate, thaiDateTime } from "../../js/utils.js?v=1.3.454";
-import { showStatusModal, isStatusModalOpen } from "../../components/status-modal.js?v=1.3.454";
+import * as workApi from "../../adapters/package07.js?v=1.3.455";
+import { bangkokToday, escapeHtml, thaiDate, thaiDateTime } from "../../js/utils.js?v=1.3.455";
+import { showStatusModal, isStatusModalOpen } from "../../components/status-modal.js?v=1.3.455";
 
 const moneyless = value => new Intl.NumberFormat("th-TH").format(Number(value || 0));
 const versionOf = row => Number(row?.version || 0);

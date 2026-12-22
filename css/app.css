@@ -1165,7 +1165,7 @@ body.is-status-modal-open .item-name-admin .item-overlay{visibility:hidden}
 
 .login-actions .login-dashboard{grid-column:1/-1;display:flex;align-items:center;justify-content:center;text-decoration:none;background:#e9f3f7;border-color:#abc9d5;color:#123e53;min-height:44px;font-weight:700}
 
-/* SIP 1.3.454 – compact sign-in, scoped to the original login component. */
+/* SIP 1.3.455 – compact sign-in, scoped to the original login component. */
 .sip-login-refresh{max-width:440px;margin:clamp(1rem,5vh,3.5rem) auto;padding:clamp(18px,5vw,30px);border-radius:24px;background:#fff;border:1px solid #dce8e8;box-shadow:0 14px 40px rgba(16,55,70,.09)}
 .sip-login-refresh .login-brand{flex-direction:column;align-items:center;text-align:center;gap:12px;margin-bottom:24px}
 .sip-login-refresh .login-brand img{width:72px;height:72px}.sip-login-refresh .login-brand h1{font-size:clamp(1.4rem,5vw,1.75rem);line-height:1.35;color:#17394a}.sip-login-refresh .eyebrow{color:#517578;font-size:.85rem}

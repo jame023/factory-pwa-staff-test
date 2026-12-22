@@ -1,4 +1,4 @@
-import { request } from "../js/api.js?v=1.3.454";
+import { request } from "../js/api.js?v=1.3.455";
 export const readReport = period => request("package06", "reports.read", { period });
 
 export const readReportInbox = (kind="all") => request("package06","reports.inbox.read",{kind});

@@ -1,6 +1,6 @@
-import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js?v=1.3.454';
-import { getMachineAdminSession, loginToMachineAdmin } from './machine-admin-auth.js?v=1.3.454';
-import { createSupabaseEmployeeRepository } from './supabase-employee-repository.js?v=1.3.454';
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js?v=1.3.455';
+import { getMachineAdminSession, loginToMachineAdmin } from './machine-admin-auth.js?v=1.3.455';
+import { createSupabaseEmployeeRepository } from './supabase-employee-repository.js?v=1.3.455';
 
 export async function getLiveAdminContext() {
   const session = await getMachineAdminSession();

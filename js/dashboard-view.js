@@ -1,4 +1,4 @@
-import {createWorkCalendar,summarizeOutput} from './dashboard-data.js?v=1.3.454';
+import {createWorkCalendar,summarizeOutput} from './dashboard-data.js?v=1.3.455';
 export const LABELS=Object.freeze({attendance:'เวลาเข้างาน',leave:'การลา',screen:'งานสกรีน',production:'งานผลิต',delivery:'งานขนส่ง',calendar:'ปฏิทินการมาทำงาน'});
 export const esc=value=>String(value??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=value=>typeof value==='number'?new Intl.NumberFormat('th-TH',{maximumFractionDigits:3}).format(value):esc(value);
@@ -8,17 +8,18 @@ function status(value){const s=statusLabels[value]||value||'ยังไม่�
 function card(label,value,unit='',tone=''){return '<article class="sip-metric '+esc(tone)+'"><span>'+esc(label)+'</span><strong>'+fmt(value)+'</strong><small>'+esc(unit)+'</small></article>';}
 function metrics(items){return '<div class="sip-metrics">'+items.join('')+'</div>';}
 function table(title,headers,rows,{key='table'}={}){
- return '<section class="sip-card"><h2>'+esc(title)+'</h2><div class="sip-table-scroll" data-scroll-key="'+esc(key)+'" tabindex="0"><table><thead><tr>'+headers.map(x=>'<th scope="col">'+esc(x)+'</th>').join('')+'</tr></thead><tbody>'+
- (rows.length?rows.map(r=>'<tr>'+r.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join(''):'<tr><td colspan="'+headers.length+'" class="sip-empty">ไม่มีข้อมูลในช่วงที่เลือก</td></tr>')+'</tbody></table></div></section>';
+ return '<section class="sip-card"><h2>'+esc(title)+'</h2><div class="sip-table-scroll" data-scroll-key="'+esc(key)+'" tabindex="0"><table role="table"><thead role="rowgroup"><tr role="row">'+headers.map(x=>'<th role="columnheader" scope="col">'+esc(x)+'</th>').join('')+'</tr></thead><tbody role="rowgroup">'+
+ (rows.length?rows.map(r=>'<tr role="row">'+r.map((x,i)=>'<td role="cell" data-label="'+esc(headers[i])+'">'+x+'</td>').join('')+'</tr>').join(''):'<tr role="row"><td role="cell" colspan="'+headers.length+'" class="sip-empty">ไม่มีข้อมูลในช่วงที่เลือก</td></tr>')+'</tbody></table></div></section>';
 }
 function graph(title,rows,key){
  const series=new Map();for(const r of rows){if(r.total===null)continue;const group=series.get(r.unit)||[];group.push(r);series.set(r.unit,group);}
  return '<section class="sip-card"><h2>'+esc(title)+'</h2>'+([...series].map(([unit,values])=>{const max=Math.max(1,...values.map(r=>r.total));return '<div class="sip-graph-unit">'+esc(unit)+'</div><div class="sip-bars">'+values.map(r=>'<div class="sip-bar-row"><span>'+esc(r[key])+'</span><div class="sip-bar-track"><i style="width:'+Math.max(0,Math.min(100,r.total/max*100)).toFixed(2)+'%"></i></div><strong>'+fmt(r.total)+'</strong></div>').join('')+'</div>';}).join('')||'<p class="sip-empty">ไม่มีข้อมูล</p>')+'</section>';
 }
+const weekdayFormat=new Intl.DateTimeFormat('th-TH',{timeZone:'Asia/Bangkok',weekday:'short'});
 function calendarGrid(month,days,renderDay){
  const start=new Date(month+'-01T00:00:00Z').getUTCDay();
  return '<div class="sip-calendar"><div class="sip-week">'+['อา','จ','อ','พ','พฤ','ศ','ส'].map(d=>'<span>'+d+'</span>').join('')+'</div><div class="sip-days">'+Array.from({length:start},()=>'<div class="sip-day blank"></div>').join('')+
- days.map(day=>'<div class="sip-day"><button type="button" data-calendar-date="'+esc(day.date)+'" class="sip-day-number">'+Number(day.date.slice(-2))+'</button>'+renderDay(day)+'</div>').join('')+'</div></div>';
+ days.map(day=>'<div class="sip-day"><button type="button" data-calendar-date="'+esc(day.date)+'" class="sip-day-number" data-weekday="'+esc(weekdayFormat.format(new Date(day.date+'T00:00:00Z')))+'">'+Number(day.date.slice(-2))+'</button>'+renderDay(day)+'</div>').join('')+'</div></div>';
 }
 export function renderDashboardData(data,{calendarGroup=null,leaveDate=null,search=''}={}){
  if(!data?.ok||!Array.isArray(data.rows))return '<section class="sip-card sip-empty">ยังไม่มีข้อมูลที่ยืนยันแล้ว</section>';

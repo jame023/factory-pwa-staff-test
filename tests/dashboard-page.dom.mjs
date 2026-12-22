@@ -25,6 +25,7 @@ test('PIN entry, attendance default, section navigation, data responses and logo
  await wait(()=>document.querySelector('#data')?.textContent.includes('Demo Worker'));
  assert.equal(document.querySelector('[data-section="attendance"]').getAttribute('aria-current'),'true');
  assert.equal(document.querySelectorAll('[data-section]').length,6);
+ const settings=document.querySelector('#mobile-settings-toggle');assert.equal(settings.getAttribute('aria-expanded'),'false');assert.equal(settings.getAttribute('aria-controls'),'dashboard-settings');settings.click();assert.equal(settings.getAttribute('aria-expanded'),'true');settings.click();assert.equal(settings.getAttribute('aria-expanded'),'false');assert.ok(document.querySelector('#dashboard-settings #size'));assert.ok(document.querySelector('#dashboard-settings #auto'));assert.ok(document.querySelector('#dashboard-settings #logout'));
  assert.deepEqual([...document.querySelector('.sip-header-meta').children].map(x=>x.id),['clock','connection']);
  assert.equal(document.querySelector('#updated'),null);
  assert.equal(document.querySelector('#clock').getAttribute('aria-live'),'off');

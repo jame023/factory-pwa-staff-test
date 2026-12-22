@@ -1,5 +1,5 @@
-import { authProvider, clearSupabaseSession } from './auth.js?v=1.3.454';
-import { loadSession } from './session-vault.js?v=1.3.454';
+import { authProvider, clearSupabaseSession } from './auth.js?v=1.3.455';
+import { loadSession } from './session-vault.js?v=1.3.455';
 
 let state='unknown', context=null, pending=null, revision=0, ending=false;
 const subscribers=new Set();
